@@ -250,6 +250,7 @@ export const it: Messages = {
   termCheckNeedsExample: 'Aggiungi una frase di esempio, così si può determinare la categoria grammaticale.',
   termCheckExampleFound: (part, base) => `Trovato nel tuo esempio come ${part} (forma base «${base}»).`,
   termCheckExampleFoundPlain: 'Trovato nella tua frase di esempio.',
+  termCheckExampleOtherPart: (found, selected) => `Nel tuo esempio il termine è ${found}, non ${selected}. Con questa categoria grammaticale, questi usi non vengono rilevati.`,
   termCheckExampleMissing: 'Non trovato nella tua frase di esempio.',
   termCheckNoModel: 'Le forme flesse non possono essere riconosciute: il modello linguistico non è installato.',
   termCheckNoDictionary: 'I composti non possono essere riconosciuti: il dizionario tedesco non è installato.',

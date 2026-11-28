@@ -33,6 +33,11 @@ export function TermCheckNotes({
         return note.part && note.baseForm
           ? messages.termCheckExampleFound(messages.partOfSpeechName(note.part), note.baseForm)
           : messages.termCheckExampleFoundPlain
+      case 'exampleOtherPart':
+        return messages.termCheckExampleOtherPart(
+          messages.partOfSpeechName(note.part),
+          messages.partOfSpeechName(note.selected),
+        )
       case 'exampleMissing':
         return messages.termCheckExampleMissing
       case 'noModel':

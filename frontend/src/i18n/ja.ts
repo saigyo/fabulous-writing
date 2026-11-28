@@ -238,6 +238,7 @@ export const ja: Messages = {
   termCheckNeedsExample: '品詞を判定できるように、例文を追加しましょう。',
   termCheckExampleFound: (part, base) => `例文の中で${part}として見つかりました(基本形「${base}」)。`,
   termCheckExampleFoundPlain: '例文の中に見つかりました。',
+  termCheckExampleOtherPart: (found, selected) => `例文では、この用語は${found}であり、${selected}ではありません。この品詞では、そのような使い方は検出されません。`,
   termCheckExampleMissing: '例文の中に見つかりませんでした。',
   termCheckNoModel: '活用形は照合できません。言語モデルがインストールされていません。',
   termCheckNoDictionary: '複合語は照合できません。ドイツ語辞書がインストールされていません。',

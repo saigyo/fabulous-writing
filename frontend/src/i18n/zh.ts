@@ -236,6 +236,7 @@ export const zh: Messages = {
   termCheckNeedsExample: '添加一个例句,以便确定词性。',
   termCheckExampleFound: (part, base) => `在你的例句中找到,词性为${part}(原形“${base}”)。`,
   termCheckExampleFoundPlain: '在你的例句中找到。',
+  termCheckExampleOtherPart: (found, selected) => `在你的例句中,该术语是${found},而不是${selected}。选择这个词性时,这类用法不会被匹配。`,
   termCheckExampleMissing: '在你的例句中未找到。',
   termCheckNoModel: '无法匹配词形变化:未安装语言模型。',
   termCheckNoDictionary: '无法匹配复合词:未安装德语词典。',

@@ -862,6 +862,7 @@ The notes are:
 | "X" looks like an inflected form of "Y" | `base_form` is set |
 | Found in your example as a verb (base form "file"), or not found | an example sentence was sent; a hit without a part of speech or base form gives the plain "Found in your example sentence." |
 | Recognised as noun or verb, one button each | parts of speech were recognised and none is selected; a button sets the selection |
+| In your example the term is a noun, not a verb. With this part of speech, such uses are not matched | the example was found with a part of speech, a part of speech other than `other` is selected and the two differ (noun and proper noun count as equal); shown right after the example note, and the "not known as" note is then left out |
 | "X" is not known as a verb. Inflected forms of that kind may be missed. Add an example sentence to test it | a part of speech other than `other` is selected and none of the recognised ones matches it (noun and proper noun count as equal) |
 | "X" is not in the dictionary | `known` is `false` (English and Japanese only) |
 | Add an example sentence so that the part of speech can be determined | `needs_example` |

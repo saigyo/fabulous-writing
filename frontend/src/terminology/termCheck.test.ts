@@ -75,6 +75,25 @@ describe('termCheckNotes', () => {
     expect(kinds(term({ part_of_speech: 'proper_noun' }), noun)).toEqual([])
     expect(kinds(term({ part_of_speech: 'noun' }), proper)).toEqual([])
   })
+  it('7b: says when the example uses the term as another part of speech than the selected one', () => {
+    const r = result({
+      recognised: [{ part_of_speech: 'noun', source: 'dictionary' }],
+      example: { found: true, matched: 'file', part_of_speech: 'noun', base_form: 'file' },
+    })
+    expect(termCheckNotes(term({ part_of_speech: 'verb' }), 'en', r)).toEqual([
+      { kind: 'exampleFound', part: 'noun', baseForm: 'file' },
+      { kind: 'exampleOtherPart', part: 'noun', selected: 'verb' },
+    ])
+  })
+  it('7b: says nothing about the example when the parts agree or none is selected', () => {
+    const r = result({
+      example: { found: true, matched: 'file', part_of_speech: 'noun', base_form: 'file' },
+    })
+    expect(kinds(term({ part_of_speech: 'noun' }), r)).toEqual(['exampleFound'])
+    expect(kinds(term({ part_of_speech: 'proper_noun' }), r)).toEqual(['exampleFound'])
+    expect(kinds(term({ part_of_speech: 'other' }), r)).toEqual(['exampleFound'])
+    expect(kinds(term(), r)).toEqual(['exampleFound'])
+  })
   it('8: says the term is unknown only when known is false', () => {
     expect(kinds(term(), result({ known: false }))).toEqual(['unknown'])
     expect(kinds(term(), result({ known: true }))).toEqual([])

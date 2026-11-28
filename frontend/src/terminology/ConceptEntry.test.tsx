@@ -1149,6 +1149,30 @@ describe('ConceptEntry term details', () => {
     await waitFor(() => expect(note.textContent).toContain('“sign-in” is not known as an adverb.'))
   })
 
+  it('says the example uses the term as another part of speech than the selected one', async () => {
+    const user = userEvent.setup()
+    answerTermCheck(
+      json(200, {
+        recognised: [{ part_of_speech: 'noun', source: 'example' }],
+        known: null,
+        base_form: null,
+        example: { found: true, matched: 'sign-in', part_of_speech: 'noun', base_form: 'sign-in' },
+        needs_example: false,
+        inflections: 'supported',
+        compounds: 'supported',
+      }),
+    )
+    renderEntry({ concept: conceptOf({ sections: [section(71, 'en', [term(711, 'sign-in', { part_of_speech: 'verb' })])] }) })
+    await user.click(button(en.termDetailsOf('sign-in'), enSection()))
+    const note = await within(enSection()).findByRole('status')
+    await waitFor(() =>
+      expect(note.textContent).toContain(
+        'In your example the term is a noun, not a verb. With this part of speech, such uses are not matched.',
+      ),
+    )
+    expect(note.textContent).not.toContain('is not known as')
+  })
+
   it('adds and removes a term', async () => {
     const user = userEvent.setup()
     renderEntry()

@@ -239,6 +239,7 @@ export const en: Messages = {
   termCheckNeedsExample: 'Add an example sentence so that the part of speech can be determined.',
   termCheckExampleFound: (part, base) => `Found in your example as ${withArticle(part)} (base form “${base}”).`,
   termCheckExampleFoundPlain: 'Found in your example sentence.',
+  termCheckExampleOtherPart: (found, selected) => `In your example the term is ${withArticle(found)}, not ${withArticle(selected)}. With this part of speech, such uses are not matched.`,
   termCheckExampleMissing: 'Not found in your example sentence.',
   termCheckNoModel: 'Inflected forms cannot be matched: the language model is not installed.',
   termCheckNoDictionary: 'Compounds cannot be matched: the German dictionary is not installed.',
