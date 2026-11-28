@@ -303,13 +303,13 @@ def test_overlap_resolution_is_linear_in_the_number_of_findings() -> None:
     from app.checkers.terminology import _resolve_overlaps
 
     n = 40_000
-    status = [_finding_at(2 * i, 2 * i + 1, Severity.WARNING) for i in range(n)]
-    status.append(_finding_at(2 * n - 1, 2 * n, Severity.ERROR))
+    status = [(_finding_at(2 * i, 2 * i + 1, Severity.WARNING), 0) for i in range(n)]
+    status.append((_finding_at(2 * n - 1, 2 * n, Severity.ERROR), 0))
     casing = [_finding_at(2 * i, 2 * i + 1, Severity.ERROR) for i in range(n)]
     started = time.perf_counter()
     kept = _resolve_overlaps(status, casing)
     assert time.perf_counter() - started < 5.0
-    assert kept == status
+    assert kept == [f for f, _ in status]
 
 
 def test_overlap_lookup_keeps_touching_spans_and_sees_nested_ones() -> None:
@@ -323,7 +323,7 @@ def test_overlap_lookup_keeps_touching_spans_and_sees_nested_ones() -> None:
     casing_on_warning = _finding_at(11, 12, Severity.ERROR)
     casing_after_warning = _finding_at(12, 13, Severity.ERROR)
     kept = _resolve_overlaps(
-        [*errors, inside_outer, after_outer, before_last, across_last],
+        [(f, 0) for f in (*errors, inside_outer, after_outer, before_last, across_last)],
         [casing_on_warning, casing_after_warning],
     )
     assert kept == [*errors, after_outer, before_last, casing_after_warning]
