@@ -6,7 +6,7 @@ import type { TermDraft } from './conceptDraft'
 const DEBOUNCE_MS = 400
 
 export function useTermCheck(language: Language, term: TermDraft, enabled: boolean): TermCheckResult | null {
-  const [answer, setAnswer] = useState<{ key: string; result: TermCheckResult } | null>(null)
+  const [answer, setAnswer] = useState<TermCheckResult | null>(null)
   const text = term.text.trim()
   const active = enabled && text !== ''
   const request: TermCheckRequest = {
@@ -19,6 +19,7 @@ export function useTermCheck(language: Language, term: TermDraft, enabled: boole
     match_compounds: term.match_compounds ?? false,
   }
   const key = JSON.stringify(request)
+  if (!active && answer !== null) setAnswer(null)
 
   useEffect(() => {
     if (!active) return
@@ -26,9 +27,11 @@ export function useTermCheck(language: Language, term: TermDraft, enabled: boole
     const timer = setTimeout(() => {
       postTermCheck(JSON.parse(key) as TermCheckRequest, controller.signal).then(
         (result) => {
-          if (!controller.signal.aborted) setAnswer({ key, result })
+          if (!controller.signal.aborted) setAnswer(result)
         },
-        () => {},
+        () => {
+          if (!controller.signal.aborted) setAnswer(null)
+        },
       )
     }, DEBOUNCE_MS)
     return () => {
@@ -37,5 +40,5 @@ export function useTermCheck(language: Language, term: TermDraft, enabled: boole
     }
   }, [active, key])
 
-  return active && answer?.key === key ? answer.result : null
+  return active ? answer : null
 }

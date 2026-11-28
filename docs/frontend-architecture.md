@@ -832,8 +832,14 @@ which merge a server answer into the state. `ConceptList`, `ConceptEntry` and
 section cannot be saved" or "this link is unsaved" must not be re-implemented in a
 component.
 
-**Switches and term check in the term details.** Each term's details (`TermRow` in
-`LanguageSectionEditor.tsx`) hold two more checkboxes next to "Match case":
+**Switches and term check in the term details.** Each term row starts with a disclosure triangle (a `button` with `aria-expanded`,
+the term's "Details" name as `aria-label` and `title`; ▸ closed, ▾ open) in front of the term
+field; the column header has an empty first cell for it. The details panel has a fixed layout
+(grid in `App.css`): example sentence and source; then the part-of-speech selector with the
+checkboxes in one block to its right (match case, inflected forms, compounds), always in the
+same place; then the term check notes (at most 72 characters wide, wrapping), then the foot
+with "Move…". Below 40 rem the columns stack. The checkboxes beside "Match case" are
+two more switches:
 `match_inflections` ("Also match inflected forms"), shown for every language except
 Chinese, and `match_compounds` ("Also match inside compounds"), shown for German only
 (`showsInflections`, `showsCompounds` in `termCheck.ts`). Both are fields of `TermDraft`,
@@ -844,9 +850,10 @@ While the details are open, `useTermCheck(language, term, open)` sends
 `POST /api/terminology/term-check` (`postTermCheck`, see the
 [backend's term check](backend-architecture.md#the-term-check)) 400 ms after the last change
 of the text, part of speech, example sentence, usage status or either switch. The request
-is aborted when a newer one starts or the details close; the answer is kept with the request
-it belongs to and returned only while that is still the current one, so a late answer for
-older input is never shown. A failed request shows nothing. The check is advice: it never
+is aborted when a newer one starts or the details close; the last answer stays
+visible until the answer to the new input arrives (the notes do not flicker on every
+keystroke), and a late answer for older input is never applied. The answer is cleared when
+the hook is disabled (details closed or text blank) and when a request fails. The check is advice: it never
 blocks a save and never changes a draft by itself.
 
 `termCheckNotes(term, language, result)` in `termCheck.ts` decides which notes to show and

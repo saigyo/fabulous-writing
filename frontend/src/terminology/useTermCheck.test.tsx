@@ -106,14 +106,54 @@ describe('useTermCheck', () => {
     expect(result.current).toEqual(answer('file'))
   })
 
-  it('does not show the answer for an earlier text while the new one is pending', async () => {
-    post.mockResolvedValueOnce(answer('fil')).mockReturnValueOnce(deferred().promise)
+  it('keeps the previous answer while the answer to a change is pending', async () => {
+    const next = deferred()
+    post.mockResolvedValueOnce(answer('fil')).mockReturnValueOnce(next.promise)
     const { result, rerender } = renderHook(({ t }) => useTermCheck('en', t, true), {
       initialProps: { t: term({ text: 'fil' }) },
     })
     await act(async () => vi.advanceTimersByTimeAsync(400))
     expect(result.current).toEqual(answer('fil'))
     rerender({ t: term({ text: 'file' }) })
+    expect(result.current).toEqual(answer('fil'))
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    expect(result.current).toEqual(answer('fil'))
+    await act(async () => next.resolve(answer('file')))
+    expect(result.current).toEqual(answer('file'))
+  })
+
+  it('clears the answer when the request for a change fails', async () => {
+    post.mockResolvedValueOnce(answer('fil')).mockRejectedValueOnce(new Error('422'))
+    const { result, rerender } = renderHook(({ t }) => useTermCheck('en', t, true), {
+      initialProps: { t: term({ text: 'fil' }) },
+    })
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    expect(result.current).toEqual(answer('fil'))
+    rerender({ t: term({ text: 'file' }) })
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    expect(result.current).toBeNull()
+  })
+
+  it('clears the answer when the hook is disabled and does not bring it back when enabled again', async () => {
+    post.mockResolvedValueOnce(answer('file')).mockReturnValueOnce(deferred().promise)
+    const { result, rerender } = renderHook(({ on }) => useTermCheck('en', term(), on), {
+      initialProps: { on: true },
+    })
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    expect(result.current).toEqual(answer('file'))
+    rerender({ on: false })
+    expect(result.current).toBeNull()
+    rerender({ on: true })
+    expect(result.current).toBeNull()
+  })
+
+  it('clears the answer when the text becomes blank', async () => {
+    post.mockResolvedValue(answer('file'))
+    const { result, rerender } = renderHook(({ t }) => useTermCheck('en', t, true), {
+      initialProps: { t: term() },
+    })
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    rerender({ t: term({ text: ' ' }) })
     expect(result.current).toBeNull()
   })
 
