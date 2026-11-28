@@ -5526,3 +5526,112 @@ machine by the owner, committed afterwards.
 Verified: single machine, started, checks 1/1, image 0.9.0, `/api/health`
 200 reporting 0.9.0. The new functions were not tried on the live app
 from this side.
+
+## 2026-11-28 — Terminology T2, part 1: inflected forms and German compounds (PR #231)
+Commits: `d91b085`…`1cb4bf5`
+
+First of two pull requests for #206. This entry was written after the
+merge, in a pull request of its own, because the branch was merged before
+its last commit.
+
+**What was built**
+
+- Two switches per term, "also match inflected forms" and "also match
+  inside compounds", stored on `concept_terms`, logged, and carried by
+  move and merge. A save that does not send them keeps the stored values.
+- **Base-form pass.** For a switched-on forbidden or deprecated term the
+  checker compares base forms, in English, German, French, Spanish,
+  Italian and Japanese. Each token has a set of base forms from two
+  sources: the language pipeline and the Hunspell dictionary. The terms'
+  sequences sit in a trie that is walked once per domain.
+- **Compound pass** for German, confirmed with the German spelling
+  dictionary.
+- **One analysis per request.** `TextAnalysis` hands the same analysed
+  document to the rules checker and the terminology checker. Without a
+  switched-on term no analysis is requested and no pass runs.
+- **Term check** (`POST /api/terminology/term-check`) and its notes in the
+  term details: recognised parts of speech, a term not in its base form,
+  the test on the example sentence.
+- **Sidebar.** A base-form suggestion carries a note and offers "Suggest
+  fix"; fetched replacements are dropped when the finding changes.
+- Exact and casing matching are untouched. No dependency was added.
+
+**Decisions**
+
+- **Japanese is in**, because its tokenizer already reports base forms.
+  Japanese compounds (#227) and spelling variants (#228) are follow-ups.
+- **Spelling dictionary instead of CharSplit** for compounds. On 102
+  measured pairs the dictionary rule got 95 right and missed none;
+  CharSplit got 85. The PyPI name `charsplit` belongs to an unrelated
+  package and `compound-split` is a GPL fork.
+- **The dictionary as a second source of base forms** came from the
+  owner's trial: the small German pipeline leaves "Lösche", "löschst" and
+  "Handys" unreduced. The dictionary also links derivations ("Leitung" to
+  "leiten"), so a hit it alone supports is guarded: German by
+  capitalisation, the other languages by part of speech. At a sentence or
+  line start it is accepted everywhere, because the taggers misread
+  capitalised imperatives there. The owner accepted the false hits this
+  leaves: a nominalised verb may match its verb term.
+- **No part-of-speech suggestion for German and Italian without an example
+  sentence.** Measured on 200 common terms each: 84 % and 90 % against a
+  threshold of 95 %. The German pipeline tags 29 of 30 lone adjectives as
+  adverbs.
+- **French like Spanish in the term check**: its word list lacks 10 of 22
+  common verbs, so "not in the dictionary" is never reported for it.
+- **Replacements**: base form with a note here; generated forms for
+  English and Japanese in the second pull request; a check of LLM
+  replacements against the termbase is #229.
+
+**What the reviews found**
+
+- Plan review, two rounds: case-folded sequences matched through the
+  matcher's `LOWER` attribute, which keeps "ß"; the shared punctuation
+  lemma `--` let "(x)" match ", x,"; six tests that did not pin their rule.
+- R1 to R3: nothing proved that the request's analysis reached the
+  terminology checker; two untested routes of the compound pass; English
+  notes without article; no message when "Suggest fix" on a base form
+  found nothing.
+- Final review: a stored example sentence was analysed without a length
+  limit, and above one million characters every check on that domain
+  failed; the compound pass grew with terms times text length (2.5 s for
+  10,000 terms, 0.08 s after).
+- Review of the dictionary source: work per token grew with terms sharing
+  a first word (242 ms for 5,000 terms, 2.5 ms with the trie); outside
+  German the term check reported the misread part of speech.
+- Copilot: unbounded lookups in the compound pass; an older client's save
+  switched the switches off; stale fetched suggestions.
+- CodeQL: the dictionary's file name came from the caller's string. A
+  pattern check was not accepted as a barrier; a lookup in a table of the
+  known language codes was.
+- An instruction of the controller's own was wrong and corrected in the
+  next commit: case-folding in the compound code turned "ß" into "ss"
+  before dictionary lookups.
+
+**Verification**
+
+Backend 2089 passed on SQLite (about 26 s against 23 s before, above the
+plan's limit of 10 %, from about 200 more tests that load pipelines) and
+2546 on Postgres. Frontend 1407 tests, lint with the seven warnings that
+were there before, build. Browser trial on a scratch stack for German,
+English and Chinese. Live test of "Suggest fix" with `claude-haiku-5-5`:
+18 inflected hits in German, French, Spanish and Italian, each answered
+with the correctly inflected preferred term. Measured on 5,000 characters:
+1,000 switched-on terms add 3 to 4 ms with a warm cache; the first check
+after a start pays about 0.8 ms per term and 0.2 ms per distinct new word.
+The texts in French, Spanish, Italian, Japanese and Chinese were written
+and checked by models only.
+
+**Known limits**
+
+Reordered or separated phrases and German separable verbs in separated
+position are not found. Mid-sentence forms the tagger misreads outside
+German stay unfound ("Tú guardas", "Lei salva"). "Speicher" finds
+"Speicherung". The start of every line counts as a sentence start. Seven
+of 103 measured compound pairs are false hits.
+
+**Execution**
+
+Ten tasks by one agent each, three on the top tier (the base-form pass,
+the term check, the dictionary source), the rest on the mid tier. Five
+reviews on the top or mid tier, each with one fix round and a scoped
+re-check. Rulings, measurements and review results are in the plan.
