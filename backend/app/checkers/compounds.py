@@ -30,7 +30,7 @@ def _word_after(part: str, word_test: Callable[[str], bool]) -> bool:
 
 
 def is_compound_of(term: str, word: str, word_test: Callable[[str], bool]) -> bool:
-    word, term = word.casefold(), term.casefold()
+    word, term = word.lower(), term.lower()
     stems = [(term, False)]
     if term.endswith("e") and len(term) > 4:
         stems.append((term[:-1], True))
