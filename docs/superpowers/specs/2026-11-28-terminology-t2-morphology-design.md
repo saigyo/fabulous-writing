@@ -161,7 +161,7 @@ Measured on the installed pipelines:
 | Source | Result |
 |---|---|
 | The term inside its example sentence | Correct in every case tried, in all languages |
-| Dictionary | Japanese: reliable, also for recent words. English: lists every part of speech of a word ("file": noun, verb). French: usable. Spanish: small (8,000 nouns). German, Italian: none |
+| Dictionary | Japanese: reliable, also for recent words. English: lists every part of speech of a word ("file": noun, verb). French: usable for nouns and adjectives, but 10 of 22 common verbs were missing. Spanish: small (8,000 nouns). German, Italian: none |
 | The lone word | Often wrong: French "fichier" read as a verb, Spanish "archivo" as an adjective, Italian "file" as an adjective, German "Essen" as a proper noun |
 
 Chosen: dictionary and example sentence. The reading of a lone word is
@@ -474,7 +474,7 @@ to the builder.
 |---|---|---|---|
 | Japanese | tokenizer dictionary | yes | suggestion from the dictionary |
 | English | word list of the lemmatizer, all parts of speech | yes | suggestion from the dictionary |
-| French | word list of the lemmatizer | yes | suggestion from the dictionary |
+| French | word list of the lemmatizer, used when it contains the word | no, the list misses many verbs | suggestion if listed, otherwise `needs_example` |
 | Spanish | word list of the lemmatizer, used when it contains the word | no, the list is too small | suggestion if listed, otherwise `needs_example` |
 | German, Italian | none | no | `needs_example`; for German see 8.3 |
 
