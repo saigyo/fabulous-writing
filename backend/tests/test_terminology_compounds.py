@@ -281,3 +281,91 @@ def test_dictionary_sees_the_part_with_its_sharp_s():
 @pytest.mark.parametrize("code", ["../de", "de/../de", "DE", "deu", "", "d e"])
 def test_only_a_plain_language_code_names_a_dictionary(code):
     assert hunspell(code, DICTIONARIES) is None
+
+
+def handy_term() -> ConceptTerm:
+    return ConceptTerm(
+        id=1, uid="t1", text="Handy", usage_status=F, process_status=ProcessStatus.ACTIVE
+    )
+
+
+class SpyDictionary:
+    def __init__(self, dictionary) -> None:
+        self.dictionary, self.lookups = dictionary, []
+
+    def lookup(self, word: str):
+        self.lookups.append(word)
+        return self.dictionary.lookup(word)
+
+
+def test_a_very_long_word_is_skipped_without_any_lookup():
+    spy = SpyDictionary(hunspell("de", DICTIONARIES))
+    text = "Handy" + "a" * 10_000
+    assert list(_compound_hits(text, [handy_term()], is_word(spy), None)) == []
+    assert spy.lookups == []
+
+
+def test_dictionary_lookups_stay_within_the_bound():
+    spy = SpyDictionary(hunspell("de", DICTIONARIES))
+    text = " ".join(["Handyvertrag", "Handy" + "a" * 70, "Handy" + "a" * 5_000])
+    found = list(_compound_hits(text, [handy_term()], is_word(spy), None))
+    assert [(start, end) for _, start, end in found] == [(0, 12)]
+    assert spy.lookups and max(map(len, spy.lookups)) <= 64
+
+
+def test_a_part_is_tested_once_however_often_the_word_occurs():
+    calls: list[str] = []
+
+    def word_test(part: str) -> bool:
+        calls.append(part)
+        return part.startswith("vertrag")
+
+    other = ConceptTerm(
+        id=2, uid="t2", text="Telefon", usage_status=F, process_status=ProcessStatus.ACTIVE
+    )
+    text = " ".join(["Handyvertrag", "Telefonvertrag"] * 25)
+    found = list(_compound_hits(text, [handy_term(), other], word_test, None))
+    assert len(found) == 50
+    assert len(calls) == len(set(calls))
+
+
+def test_a_term_that_failed_is_not_tested_again_in_the_same_word():
+    calls: list[str] = []
+
+    def word_test(part: str) -> bool:
+        calls.append(part)
+        return False
+
+    text = "Handy" + "xHandy" * 9
+    assert list(_compound_hits(text, [handy_term()], word_test, None)) == []
+    assert len(calls) == len(set(calls))
+    assert calls
+
+
+def test_the_bound_is_sixty_four_characters():
+    def word_test(part: str) -> bool:
+        return set(part) == {"x"}
+
+    inside = "Handy" + "x" * 59
+    outside = "Handy" + "x" * 60
+    assert len(inside) == 64 and len(outside) == 65
+    assert [(s, e) for _, s, e in _compound_hits(inside, [handy_term()], word_test, None)] == [
+        (0, 64)
+    ]
+    assert list(_compound_hits(outside, [handy_term()], word_test, None)) == []
+
+
+def test_each_term_and_form_is_evaluated_once(monkeypatch):
+    import app.checkers.terminology as module
+
+    evaluated: list[tuple[str, str]] = []
+    original = module.is_compound_of
+
+    def spy(term: str, word: str, word_test) -> bool:
+        evaluated.append((term, word))
+        return original(term, word, word_test)
+
+    monkeypatch.setattr(module, "is_compound_of", spy)
+    text = " ".join(["Handy" + "xHandy" * 9] * 5)
+    assert list(_compound_hits(text, [handy_term()], lambda part: False, None)) == []
+    assert len(evaluated) == 1

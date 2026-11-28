@@ -1085,7 +1085,9 @@ The linking elements are "", "s", "es", "n", "en", "e", "er", "ens". A word has 
 letters and `dictionary.lookup(part.capitalize())` is true, with the dictionary the Hunspell
 `de.dic` from `app/nlp/dictionaries.py` (`hunspell`, loaded once per directory and shared
 with the spell gate in `vetting.py`). `case_sensitive` is ignored, because a term inside a
-compound loses its capital. The finding covers the whole candidate. Its message is `'W'
+compound loses its capital. A candidate or base form longer than `MAX_LOOKUP_WORD` (64) characters is skipped, with no lookup
+and no hit. Within one call each (term, candidate form) pair is evaluated once, and a word part is
+looked up at most once. The finding covers the whole candidate. Its message is `'W'
 contains 'T'.`, then `Use 'A' instead.` or `Use 'A' or 'B' instead.` if the section has
 replacements, then the term's status reason and the section's definition, joined by single
 spaces. It has no suggestions, because replacing the whole word with the preferred term

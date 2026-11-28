@@ -21,7 +21,7 @@ from app.checkers.term_forms import (
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
-from app.nlp.dictionaries import hunspell
+from app.nlp.dictionaries import MAX_LOOKUP_WORD, hunspell
 from app.services.terminology import (
     ConceptTerm,
     LanguageSection,
@@ -351,6 +351,14 @@ def _compound_hits(
     if not by_stem:
         return
     lengths = {len(stem) for stem in by_stem}
+    parts: dict[str, bool] = {}
+
+    def remembered(part: str) -> bool:
+        if part not in parts:
+            parts[part] = word_test(part)
+        return parts[part]
+
+    verdicts: dict[tuple[int, str], bool] = {}
     tokens = {token.idx: token for token in doc} if doc is not None else {}
     for candidate in _CANDIDATE.finditer(text):
         written = candidate.group()
@@ -360,10 +368,17 @@ def _compound_hits(
             forms.append(_lower_lemma(token))
         seen: set[int] = set()
         for form in dict.fromkeys(forms):
+            if len(form) > MAX_LOOKUP_WORD:
+                continue
             for position in range(len(form)):
                 for length in lengths:
                     for term in by_stem.get(form[position : position + length], ()):
-                        if id(term) not in seen and is_compound_of(term.text, form, word_test):
+                        if id(term) in seen:
+                            continue
+                        key = (id(term), form)
+                        if key not in verdicts:
+                            verdicts[key] = is_compound_of(term.text, form, remembered)
+                        if verdicts[key]:
                             seen.add(id(term))
                             yield term, candidate.start(), candidate.end()
 
