@@ -1,0 +1,620 @@
+[
+ {
+  "term": "Handy",
+  "word": "Handyvertrag",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Datei",
+  "word": "Dateiname",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Datei",
+  "word": "Konfigurationsdatei",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Arbeit",
+  "word": "Arbeitsvertrag",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Maschine",
+  "word": "Maschinenbau",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Kunde",
+  "word": "Kundennummer",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Vertrag",
+  "word": "Arbeitsvertrag",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Server",
+  "word": "Datenbankserver",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Passwort",
+  "word": "Passwortänderung",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Benutzer",
+  "word": "Benutzerkonto",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Konto",
+  "word": "Benutzerkonto",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Ordner",
+  "word": "Unterordner",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Rechner",
+  "word": "Großrechner",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Liebe",
+  "word": "Liebesbrief",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Kind",
+  "word": "Kindergarten",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Schule",
+  "word": "Schulbuch",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Sprache",
+  "word": "Sprachkurs",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Hilfe",
+  "word": "Hilfsmittel",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Speicher",
+  "word": "Arbeitsspeicherverwaltung",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Nutzer",
+  "word": "Nutzerdatenverwaltung",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Wach",
+  "word": "Wachstube",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Druck",
+  "word": "Druckerzeugnis",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Tor",
+  "word": "Motor",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Ei",
+  "word": "Datei",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Rat",
+  "word": "Ratte",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Bau",
+  "word": "Bauer",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Zeit",
+  "word": "Zeitung",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Tag",
+  "word": "Tagung",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Wert",
+  "word": "Wertung",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Fahrt",
+  "word": "Abfahrt",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Staub",
+  "word": "Staubecken",
+  "compound": false,
+  "rule": true
+ },
+ {
+  "term": "Drucker",
+  "word": "Druckerzeugnis",
+  "compound": false,
+  "rule": true
+ },
+ {
+  "term": "Rind",
+  "word": "Rinde",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Hand",
+  "word": "Handy",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Last",
+  "word": "Elastizität",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Ende",
+  "word": "Wende",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Amt",
+  "word": "Samt",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Leiter",
+  "word": "Begleiter",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Art",
+  "word": "Garten",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Tee",
+  "word": "Komitee",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Kasse",
+  "word": "Kassette",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Rose",
+  "word": "Prosecco",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Fenster",
+  "word": "Fensterbank",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Bank",
+  "word": "Fensterbank",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Auto",
+  "word": "Autobahn",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Bahn",
+  "word": "Autobahnraststätte",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Stadt",
+  "word": "Stadtverwaltung",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Stadt",
+  "word": "Hauptstadt",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Haus",
+  "word": "Haustür",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Tür",
+  "word": "Haustür",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Wasser",
+  "word": "Wasserflasche",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Flasche",
+  "word": "Flaschenhals",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Daten",
+  "word": "Datenschutz",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Schutz",
+  "word": "Datenschutzbeauftragter",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Geburt",
+  "word": "Geburtstag",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Tag",
+  "word": "Geburtstag",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Zeit",
+  "word": "Arbeitszeit",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Zeit",
+  "word": "Zeitplan",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Tisch",
+  "word": "Schreibtisch",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Buch",
+  "word": "Handbuch",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Netz",
+  "word": "Netzwerk",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Werk",
+  "word": "Netzwerkkabel",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Sonne",
+  "word": "Sonnenschein",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Katze",
+  "word": "Katzenfutter",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Schwein",
+  "word": "Schweinefleisch",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Ende",
+  "word": "Wochenende",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Woche",
+  "word": "Wochenende",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Tor",
+  "word": "Torwart",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Rat",
+  "word": "Stadtrat",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Amt",
+  "word": "Finanzamt",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Art",
+  "word": "Tierart",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Tag",
+  "word": "Tagebau",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Werk",
+  "word": "Werkzeug",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Mutter",
+  "word": "Muttersprache",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Sprache",
+  "word": "Muttersprache",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Lage",
+  "word": "Grundlage",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Zug",
+  "word": "Güterzug",
+  "compound": true,
+  "rule": true
+ },
+ {
+  "term": "Tor",
+  "word": "Autor",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Tor",
+  "word": "Rektor",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Rat",
+  "word": "Apparat",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Rat",
+  "word": "Quadrat",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Ei",
+  "word": "Polizei",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Art",
+  "word": "Karte",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Art",
+  "word": "Partei",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Amt",
+  "word": "Gesamtheit",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Bank",
+  "word": "Bankett",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Bahn",
+  "word": "Bahnen",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Wein",
+  "word": "Schwein",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Ende",
+  "word": "Spende",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Ende",
+  "word": "Legende",
+  "compound": false,
+  "rule": true
+ },
+ {
+  "term": "Uhr",
+  "word": "Fuhre",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Wand",
+  "word": "Verwandter",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Tisch",
+  "word": "politisch",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Buch",
+  "word": "Buche",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Mut",
+  "word": "Mutter",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Gabe",
+  "word": "Aufgabe",
+  "compound": false,
+  "rule": true
+ },
+ {
+  "term": "Gang",
+  "word": "Eingang",
+  "compound": false,
+  "rule": true
+ },
+ {
+  "term": "Lage",
+  "word": "Anlage",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Sicht",
+  "word": "Ansicht",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Sicht",
+  "word": "Übersicht",
+  "compound": false,
+  "rule": true
+ },
+ {
+  "term": "Schlag",
+  "word": "Vorschlag",
+  "compound": false,
+  "rule": true
+ },
+ {
+  "term": "Zug",
+  "word": "Anzug",
+  "compound": false,
+  "rule": false
+ },
+ {
+  "term": "Bande",
+  "word": "Armband",
+  "compound": false,
+  "rule": false
+ }
+]
