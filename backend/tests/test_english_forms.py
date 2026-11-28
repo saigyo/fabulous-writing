@@ -1,0 +1,101 @@
+import builtins
+import subprocess
+import sys
+
+import pytest
+
+from app.nlp import english_forms
+from app.nlp.english_forms import FORM_TAGS, inflect, lemmas
+from app.services.terminology.model import PartOfSpeech
+
+PAIRS = """
+document NNS documents · child NNS children · analysis NNS analyses · index NNS indexes|indices · policy NNS policies · box NNS boxes · leaf NNS leaves · person NNS people|persons · mouse NNS mice · criterion NNS criteria · datum NNS data · sheep NNS sheep · status NNS statuses · virus NNS viruses · directory NNS directories · save VBD saved · save VBG saving · save VBZ saves · save VBN saved · go VBD went · go VBN gone · write VBD wrote · write VBN written · run VBG running · stop VBD stopped · copy VBZ copies · copy VBD copied · set VBD set · choose VBD chose · be VBD was|were · have VBZ has · delete VBG deleting · log VBD logged · sign VBD signed · travel VBD traveled|travelled · panic VBG panicking · lie VBG lying · begin VBN begun · big JJR bigger · big JJS biggest · good JJR better · simple JJS simplest · easy JJR easier · fast JJR faster · dockerize VBD dockerized · dockerize VBG dockerizing · kubelet NNS kubelets · upsert VBD upserted · grok VBG grokking · webhook NNS webhooks · proxy NNS proxies · regex NNS regexes · repo NNS repos · schema NNS schemas|schemata · refactor VBD refactored · deploy VBZ deploys · sync VBG syncing · matrix NNS matrices|matrixes · bus NNS buses · quiz NNS quizzes
+"""
+
+CASES = []
+for item in PAIRS.split("·"):
+    lemma, tag, forms = item.split()
+    CASES.append((lemma, tag, frozenset(forms.split("|"))))
+
+PART = {
+    "NNS": PartOfSpeech.NOUN,
+    "JJR": PartOfSpeech.ADJECTIVE,
+    "JJS": PartOfSpeech.ADJECTIVE,
+}
+
+
+def test_there_are_sixty_pairs():
+    assert len(CASES) == 60
+
+
+@pytest.mark.parametrize(("lemma", "tag", "accepted"), CASES, ids=[f"{c[0]}-{c[1]}" for c in CASES])
+def test_inflect_and_round_trip(lemma, tag, accepted):
+    form = inflect(lemma, tag)
+    assert form in accepted
+    assert lemma in lemmas(form, PART.get(tag, PartOfSpeech.VERB))
+
+
+@pytest.mark.parametrize("lemma", ["", "c++", "a1", "🙂", "a" * 65])
+def test_odd_lemmas_give_none(lemma):
+    assert inflect(lemma, "NNS") is None
+
+
+def test_tag_outside_form_tags_gives_none():
+    assert "NN" not in FORM_TAGS
+    assert inflect("document", "NN") is None
+
+
+def test_missing_library_gives_none(monkeypatch):
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name.split(".")[0] == "lemminflect":
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    english_forms._inflect_cached.cache_clear()
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    try:
+        assert inflect("document", "NNS") is None
+        assert lemmas("documents", PartOfSpeech.NOUN) == frozenset()
+    finally:
+        english_forms._inflect_cached.cache_clear()
+
+
+def test_lemmas_of_common_forms():
+    assert "document" in lemmas("documents", PartOfSpeech.NOUN)
+    assert "go" in lemmas("went", PartOfSpeech.VERB)
+    assert "document" in lemmas("Documents", PartOfSpeech.PROPER_NOUN)
+
+
+def test_lemmas_empty_for_odd_input():
+    assert lemmas("", PartOfSpeech.NOUN) == frozenset()
+    assert lemmas("c++s", PartOfSpeech.NOUN) == frozenset()
+    assert lemmas("documents", PartOfSpeech.OTHER) == frozenset()
+
+
+def test_second_call_is_cached(monkeypatch):
+    import lemminflect
+
+    calls = []
+    real = lemminflect.getInflection
+
+    def counting(lemma, tag):
+        calls.append((lemma, tag))
+        return real(lemma, tag)
+
+    english_forms._inflect_cached.cache_clear()
+    monkeypatch.setattr(lemminflect, "getInflection", counting)
+    try:
+        assert inflect("cacheprobe", "NNS") == inflect("cacheprobe", "NNS")
+    finally:
+        english_forms._inflect_cached.cache_clear()
+    assert len(calls) == 1
+
+
+def test_importing_the_module_does_not_import_the_library():
+    code = (
+        "import sys; import app.nlp.english_forms; "
+        "sys.exit(1 if 'lemminflect' in sys.modules else 0)"
+    )
+    assert subprocess.run([sys.executable, "-c", code]).returncode == 0

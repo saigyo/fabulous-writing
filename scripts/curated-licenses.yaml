@@ -1,9 +1,10 @@
 # Hand-curated entries for distributed components no package manager
 # tracks: the Hunspell dictionaries, downloaded as raw files by
-# backend/scripts/install-dictionaries.sh at the revision below.
+# backend/scripts/install-dictionaries.sh at the revision below, and the
+# SPECIALIST Lexicon terms for the word data inside lemminflect.
 # license values verified against the fetched texts at implementation
-# time; text_file holds the full license text (committed, from that
-# same revision) — the generator hard-fails on a missing/empty file.
+# time; text_file holds the full license text (committed) — the generator
+# hard-fails on a missing/empty file. `revision` is the dictionaries'.
 revision: 8cfea406b505e4d7df52d5a19bce525df98c54ab
 entries:
   - name: hunspell-dictionary-en
@@ -31,3 +32,8 @@ entries:
     license: GPL-3.0-only
     source: https://github.com/wooorm/dictionaries
     text_file: scripts/curated-license-texts/it.txt
+  - name: specialist-lexicon-data (in lemminflect)
+    version: release not recorded by lemminflect
+    license: LicenseRef-NLM-SPECIALIST-Lexicon
+    source: https://lhncbc.nlm.nih.gov/LSG/Projects/lexicon/current/web/termsAndConditions.html
+    text_file: scripts/curated-license-texts/specialist-lexicon.txt
