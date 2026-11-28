@@ -188,9 +188,9 @@ export interface TermCheckResult {
   base_form: string | null
   example: {
     found: boolean
-    matched: string | null
+    matched: string
     part_of_speech: PartOfSpeech | null
-    base_form: string | null
+    base_form: string
   } | null
   needs_example: boolean
   inflections: 'supported' | 'no_model' | 'unsupported'

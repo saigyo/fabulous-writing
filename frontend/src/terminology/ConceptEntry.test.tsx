@@ -95,13 +95,29 @@ function json(status: number, body: unknown): Response {
   })
 }
 
+const TERM_CHECK = '/api/terminology/term-check'
+let queued: (Response | Promise<Response>)[] = []
+let termCheckReply: Response | null = null
+
+function dispatch(url: Parameters<typeof fetch>[0]): Promise<Response> {
+  if (new URL(String(url)).pathname === TERM_CHECK) {
+    return Promise.resolve(termCheckReply?.clone() ?? json(422, {}))
+  }
+  const next = queued.shift()
+  return next ? Promise.resolve(next) : Promise.reject(new Error('no response queued'))
+}
+
 function answer(...responses: Response[]) {
-  for (const response of responses) fetchMock.mockResolvedValueOnce(response)
+  queued.push(...responses)
+}
+
+function answerTermCheck(response: Response) {
+  termCheckReply = response
 }
 
 function pending(): (response: Response) => void {
   let resolve!: (response: Response) => void
-  fetchMock.mockReturnValueOnce(
+  queued.push(
     new Promise<Response>((r) => {
       resolve = r
     }),
@@ -177,7 +193,9 @@ async function replace(user: ReturnType<typeof userEvent.setup>, input: HTMLElem
 }
 
 beforeEach(() => {
-  fetchMock = vi.spyOn(globalThis, 'fetch')
+  queued = []
+  termCheckReply = null
+  fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => dispatch(url))
   useStore.setState({
     uiLocale: 'en',
     languages: FALLBACK_LANGUAGES,
@@ -1066,7 +1084,7 @@ describe('ConceptEntry term details', () => {
 
   it('offers the recognised parts of speech and a click sets the selection', async () => {
     const user = userEvent.setup()
-    answer(
+    answerTermCheck(
       json(200, {
         recognised: [
           { part_of_speech: 'noun', source: 'dictionary' },
@@ -1091,6 +1109,44 @@ describe('ConceptEntry term details', () => {
 
     await user.click(verb)
     expect(select.value).toBe('verb')
+  })
+
+  it('says an example was found even without a part of speech', async () => {
+    const user = userEvent.setup()
+    answerTermCheck(
+      json(200, {
+        recognised: [],
+        known: null,
+        base_form: null,
+        example: { found: true, matched: 'sign-ins', part_of_speech: null, base_form: '' },
+        needs_example: false,
+        inflections: 'supported',
+        compounds: 'supported',
+      }),
+    )
+    renderEntry()
+    await user.click(button(en.termDetailsOf('sign-in'), enSection()))
+    const note = await within(enSection()).findByRole('status')
+    await waitFor(() => expect(note.textContent).toBe('Found in your example sentence.'))
+  })
+
+  it('writes the article in the English note about a part of speech the term is not known as', async () => {
+    const user = userEvent.setup()
+    answerTermCheck(
+      json(200, {
+        recognised: [{ part_of_speech: 'noun', source: 'dictionary' }],
+        known: true,
+        base_form: null,
+        example: null,
+        needs_example: false,
+        inflections: 'supported',
+        compounds: 'supported',
+      }),
+    )
+    renderEntry({ concept: conceptOf({ sections: [section(71, 'en', [term(711, 'sign-in', { part_of_speech: 'adverb' })])] }) })
+    await user.click(button(en.termDetailsOf('sign-in'), enSection()))
+    const note = await within(enSection()).findByRole('status')
+    await waitFor(() => expect(note.textContent).toContain('“sign-in” is not known as an adverb.'))
   })
 
   it('adds and removes a term', async () => {

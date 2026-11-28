@@ -237,6 +237,7 @@ export const ja: Messages = {
   termCheckBaseForm: (text, base) => `「${text}」は「${base}」の活用形のようです。`,
   termCheckNeedsExample: '品詞を判定できるように、例文を追加しましょう。',
   termCheckExampleFound: (part, base) => `例文の中で${part}として見つかりました(基本形「${base}」)。`,
+  termCheckExampleFoundPlain: '例文の中に見つかりました。',
   termCheckExampleMissing: '例文の中に見つかりませんでした。',
   termCheckNoModel: '活用形は照合できません。言語モデルがインストールされていません。',
   termCheckNoDictionary: '複合語は照合できません。ドイツ語辞書がインストールされていません。',

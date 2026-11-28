@@ -11,6 +11,8 @@ const categories = {
   terminology: 'terminology',
 }
 
+const withArticle = (part: string) => (part === 'other' ? part : `${/^[aeiou]/.test(part) ? 'an' : 'a'} ${part}`)
+
 export const en: Messages = {
   viewEditor: 'Editor',
   viewRules: 'Rules',
@@ -231,11 +233,12 @@ export const en: Messages = {
   matchCompoundsLabel: 'Also match inside compounds',
   termCheckRecognised: (parts) => `Recognised as ${parts.join(' or ')}.`,
   termCheckSetPartOfSpeech: (part) => `Set part of speech to ${part}`,
-  termCheckNotKnownAs: (text, part) => `“${text}” is not known as ${part}. Inflected forms of that kind may be missed. Add an example sentence to test it.`,
+  termCheckNotKnownAs: (text, part) => `“${text}” is not known as ${withArticle(part)}. Inflected forms of that kind may be missed. Add an example sentence to test it.`,
   termCheckUnknown: (text) => `“${text}” is not in the dictionary. Inflected forms are recognised by rule and may be missed.`,
   termCheckBaseForm: (text, base) => `“${text}” looks like an inflected form of “${base}”.`,
   termCheckNeedsExample: 'Add an example sentence so that the part of speech can be determined.',
-  termCheckExampleFound: (part, base) => `Found in your example as ${part} (base form “${base}”).`,
+  termCheckExampleFound: (part, base) => `Found in your example as ${withArticle(part)} (base form “${base}”).`,
+  termCheckExampleFoundPlain: 'Found in your example sentence.',
   termCheckExampleMissing: 'Not found in your example sentence.',
   termCheckNoModel: 'Inflected forms cannot be matched: the language model is not installed.',
   termCheckNoDictionary: 'Compounds cannot be matched: the German dictionary is not installed.',

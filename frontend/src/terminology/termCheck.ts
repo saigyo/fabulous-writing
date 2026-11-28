@@ -7,7 +7,7 @@ export type TermCheckNote =
   | { kind: 'unknown' }
   | { kind: 'baseForm'; baseForm: string }
   | { kind: 'needsExample' }
-  | { kind: 'exampleFound'; part: PartOfSpeech; baseForm: string }
+  | { kind: 'exampleFound'; part: PartOfSpeech | null; baseForm: string }
   | { kind: 'exampleMissing' }
   | { kind: 'noModel' }
   | { kind: 'noDictionary' }
@@ -40,11 +40,11 @@ export function termCheckNotes(
   if (result.base_form) notes.push({ kind: 'baseForm', baseForm: result.base_form })
   if (result.example !== null) {
     const { found, part_of_speech, base_form } = result.example
-    if (found && part_of_speech && base_form) {
-      notes.push({ kind: 'exampleFound', part: part_of_speech, baseForm: base_form })
-    } else if (!found) {
-      notes.push({ kind: 'exampleMissing' })
-    }
+    notes.push(
+      found
+        ? { kind: 'exampleFound', part: part_of_speech, baseForm: base_form }
+        : { kind: 'exampleMissing' },
+    )
   }
   const recognised = [...new Set(result.recognised.map((r) => r.part_of_speech))]
   const own = term.part_of_speech

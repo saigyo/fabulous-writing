@@ -294,14 +294,12 @@ function TermRow({
               ))}
             </select>
           </label>
-          {open && (
-            <TermCheckNotes
-              notes={termCheckNotes(term, language, check)}
-              text={text}
-              disabled={locked}
-              onSetPartOfSpeech={(part) => onChange({ part_of_speech: part })}
-            />
-          )}
+          <TermCheckNotes
+            notes={termCheckNotes(term, language, check)}
+            text={text}
+            disabled={locked}
+            onSetPartOfSpeech={(part) => onChange({ part_of_speech: part })}
+          />
           <label className="term-match-case">
             <input
               type="checkbox"

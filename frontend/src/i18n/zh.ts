@@ -235,6 +235,7 @@ export const zh: Messages = {
   termCheckBaseForm: (text, base) => `“${text}”看起来是“${base}”的词形变化。`,
   termCheckNeedsExample: '添加一个例句,以便确定词性。',
   termCheckExampleFound: (part, base) => `在你的例句中找到,词性为${part}(原形“${base}”)。`,
+  termCheckExampleFoundPlain: '在你的例句中找到。',
   termCheckExampleMissing: '在你的例句中未找到。',
   termCheckNoModel: '无法匹配词形变化:未安装语言模型。',
   termCheckNoDictionary: '无法匹配复合词:未安装德语词典。',

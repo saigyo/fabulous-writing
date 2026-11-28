@@ -213,6 +213,7 @@ export interface Messages {
   termCheckBaseForm: (text: string, base: string) => string
   termCheckNeedsExample: string
   termCheckExampleFound: (part: string, base: string) => string
+  termCheckExampleFoundPlain: string
   termCheckExampleMissing: string
   termCheckNoModel: string
   termCheckNoDictionary: string

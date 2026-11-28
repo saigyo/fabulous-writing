@@ -116,4 +116,30 @@ describe('useTermCheck', () => {
     rerender({ t: term({ text: 'file' }) })
     expect(result.current).toBeNull()
   })
+
+  it('makes no second call for a re-render with an equal draft', async () => {
+    post.mockResolvedValue(answer('file'))
+    const { rerender } = renderHook(({ t }) => useTermCheck('en', t, true), { initialProps: { t: term() } })
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    rerender({ t: { ...term(), key: 'other' } })
+    await act(async () => vi.advanceTimersByTimeAsync(1000))
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes no call when unmounted before the timer fires', async () => {
+    const { unmount } = renderHook(() => useTermCheck('en', term(), true))
+    await act(async () => vi.advanceTimersByTimeAsync(300))
+    unmount()
+    await act(async () => vi.advanceTimersByTimeAsync(1000))
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('aborts a running request when unmounted', async () => {
+    post.mockReturnValue(deferred().promise)
+    const { unmount } = renderHook(() => useTermCheck('en', term(), true))
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    expect(post.mock.calls[0][1]?.aborted).toBe(false)
+    unmount()
+    expect(post.mock.calls[0][1]?.aborted).toBe(true)
+  })
 })
