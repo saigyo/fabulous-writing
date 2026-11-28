@@ -538,8 +538,7 @@ def test_dictionary_finds_what_the_pipeline_misses(
 @pytest.mark.parametrize(
     ("language", "forbidden", "text"),
     [
-        (Language.FR, "supprimer", "Supprime le fichier."),  # tagged NOUN
-        (ES, "eliminar", "Elimina los ficheros."),  # tagged PROPN
+        (ES, "guardar", "Tú guardas el texto."),  # tagged NOUN
         (Language.IT, "salvare", "Lei salva il testo."),  # tagged ADJ
     ],
 )
@@ -551,6 +550,35 @@ def test_accepted_loss_dictionary_hit_with_a_wrong_tag(
         term("sostituto", P), inflected(forbidden, part_of_speech=PartOfSpeech.VERB),
     ])
     assert check(store, d, text, language, nlp_registry, DICTIONARIES) == []
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "text", "expected"),
+    [
+        (Language.FR, "supprimer", "Supprime le fichier.", ["Supprime"]),  # tagged NOUN
+        (Language.FR, "enregistrer", "Enregistre le document.", ["Enregistre"]),  # NOUN
+        (ES, "eliminar", "Elimina el archivo.", ["Elimina"]),  # tagged PROPN
+        (Language.IT, "salvare", "Salvate i file.", ["Salvate"]),  # tagged ADV
+    ],
+)
+def test_dictionary_hit_at_a_sentence_start_skips_the_part_of_speech(
+    store, nlp_registry, language, forbidden, text, expected
+):
+    d = domain(store)
+    add_concept(store, d, language=language, terms=[
+        term("sostituto", P), inflected(forbidden, part_of_speech=PartOfSpeech.VERB),
+    ])
+    assert check(store, d, text, language, nlp_registry) == []
+    assert texts(check(store, d, text, language, nlp_registry, DICTIONARIES)) == expected
+
+
+def test_accepted_false_hit_dictionary_stem_at_a_sentence_start_outside_german(
+    store, nlp_registry
+):
+    d = domain(store)
+    add_concept(store, d, language=Language.FR, terms=[term("garder", P), inflected("taire")])
+    text = "Tu supprimes les fichiers."
+    assert texts(check(store, d, text, Language.FR, nlp_registry, DICTIONARIES)) == ["Tu"]
 
 
 @pytest.mark.parametrize(
@@ -586,7 +614,7 @@ def test_accepted_false_hit_derivation_at_a_sentence_start(store, nlp_registry):
     ("language", "forbidden", "part_of_speech", "text"),
     [
         (Language.FR, "donner", None, "Nous enregistrons les données."),
-        (Language.FR, "taire", None, "Tu supprimes les fichiers."),
+        (Language.FR, "taire", None, "Alors tu supprimes les fichiers."),
         (ES, "archivar", None, "Borra el archivo."),
         (Language.IT, "testare", None, "Lei salva il testo."),
         (Language.IT, "testare", PartOfSpeech.VERB, "Lei salva il testo."),

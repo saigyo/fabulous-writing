@@ -1001,10 +1001,12 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
     for a lower-case term; no part-of-speech limit. German nouns are capitalised, which
     separates "Leitung", "Einstellungen" and "Bauten" from the verbs and "banden" from
     "Band", while "Lösche die Datei." stays found.
-  - English, French, Spanish, Italian: the part-of-speech limit applies as for any hit.
-    For a term without a part of speech (or `other`), the head's tag must fit the part of
-    speech of the head of the term's lone analysis (`TermForms.lone_part`); without a lone
-    analysis the hit is dropped.
+  - English, French, Spanish, Italian: a head at a sentence start (`_sentence_start`) is
+    accepted without a part-of-speech check, because the taggers misread imperatives there
+    as in German ("Supprime" `NOUN`, "Elimina" `PROPN`, "Salvate" `ADV`). Elsewhere the
+    part-of-speech limit applies as for any hit. For a term without a part of speech (or
+    `other`), the head's tag must fit the part of speech of the head of the term's lone
+    analysis (`TermForms.lone_part`); without a lone analysis the hit is dropped.
 - A term with `case_sensitive` needs the first character of the hit to equal the term's;
   for a term that starts with a lower-case letter, the upper-case form at a sentence start
   (`_sentence_start`) is accepted too. Without the flag there is no case condition.
@@ -1202,15 +1204,16 @@ given term.
   unchanged; the French one leaves the verb "porte" unchanged. Where a spelling dictionary
   is installed, its stems find many of them; otherwise the writer can add such a form as a
   term of its own.
-- A dictionary stem can be another word. After the guard above, probes still found: in
-  German, a derivation at a sentence start ("Leitung ist wichtig." for "leiten",
-  "Einstellungen fehlen." for "einstellen", "Bauten sind teuer." for "bauen") and a
-  derivation of the same case ("Speicherung" for the noun "Speicher"); in French, a verb
-  whose forms the dictionary shares with another verb ("ouvrent" for the rare "ouvrer").
-- The guard costs hits where the tagger is wrong outside German: "Supprime le fichier."
-  (`NOUN`), "Enregistre", "Clique" in French; "Elimina los ficheros.", "Borra", "Guardas"
-  (`PROPN`) in Spanish; "Lei salva il testo." (`ADJ`) in Italian. Imperatives at the start
-  of a sentence are the common case.
+- A dictionary stem can be another word. After the guard above, probes still found, in
+  every language, a derivation at a sentence start, which includes the first word of a
+  heading or list item: "Leitung ist wichtig." for "leiten", "Einstellungen fehlen." for
+  "einstellen"; "Données manquantes." for "donner", "Tu es là." for "taire";
+  "Archivo guardado." for "archivar"; "Testo pronto." for "testare", "Documento salvato."
+  for "documentare"; "Leaves fall in autumn." for "leave". Also a German derivation of the
+  same case ("Speicherung" for the noun "Speicher") and, in French, a verb whose forms the
+  dictionary shares with another verb ("ouvrent" for the rare "ouvrer").
+- The guard costs hits where the tagger is wrong in the middle of a sentence outside
+  German: "Tú guardas el texto." (`NOUN`), "Lei salva il testo." (`ADJ`).
 - The accepted errors of the compound rule above.
 - The part-of-speech limit depends on the tagger being right in the sentence.
 - A base-form suggestion is the term's base form and may not fit the sentence (the sidebar
