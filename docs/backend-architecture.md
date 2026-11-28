@@ -976,11 +976,14 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
   replaced by its stem. That last sequence exists only when the dictionary gives exactly one
   stem for every token with a letter (tokens without one stay as written), and only for a
   term text of at most 200 characters.
-- **Matching.** `_base_form_hits` indexes every sequence of every term by its first element,
+- **Matching.** `_base_form_hits` puts every sequence of every term into a trie keyed by
+  element (`_TrieNode`; the term and the sequence sit at the node where a sequence ends),
   computes the base forms of each token of the document once, and walks the document once
-  per domain. At each token it looks up the candidates whose first element is among the
-  token's base forms and keeps those whose further elements are among the base forms of the
-  following tokens, so the work per token does not grow with the number of terms. A run that
+  per domain. From each token it follows the trie with the base forms of that token and the
+  following ones, one dictionary lookup per base form and node, so the work per token does
+  not grow with the number of terms, also when many terms share their first words (measured
+  on 900 tokens with 300 "the" and the terms "the zorkN": 242 ms for 5,000 terms with an
+  index by the first element only, 2.5 ms with the trie, mostly building it). A run that
   several sequences of one term match is one hit; the sequence is chosen by preferring one
   that matches the head through the pipeline's base form, then the earlier sequence. A hit's
   text and offsets are those of the original tokens. `phrase_matches` (`token_matching.py`,
@@ -1006,7 +1009,8 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
     as in German ("Supprime" `NOUN`, "Elimina" `PROPN`, "Salvate" `ADV`). Elsewhere the
     part-of-speech limit applies as for any hit. For a term without a part of speech (or
     `other`), the head's tag must fit the part of speech of the head of the term's lone
-    analysis (`TermForms.lone_part`); without a lone analysis the hit is dropped.
+    analysis (`TermForms.lone_part`); without a lone analysis, or when its head maps to
+    `other` (`ADP`, `INTJ` and the like), the hit is dropped.
 - A term with `case_sensitive` needs the first character of the hit to equal the term's;
   for a term that starts with a lower-case letter, the upper-case form at a sentence start
   (`_sentence_start`) is accepted too. Without the flag there is no case condition.
@@ -1037,13 +1041,20 @@ costs about 0.2 ms per German word (0.18 ms measured over 359 distinct words), s
 of each word are kept per process, keyed on the dictionary and the word as written, at most
 50,000 words, least recently used dropped first, behind a lock (about 360 bytes an entry
 measured, so about 18 MB at the bound). Each distinct word of a text is looked up once. A
-lookup asks spylls (`lookuper.good_forms`) for the word as written and in lower case, with `capitalization=False` and `compound_forms=False`: compound forms
-carry no stem and their search grows steeply with the length of a word (a word of 5,000
+lookup applies the dictionary's input conversion (`ICONV`, for example the typographic
+apostrophe in French and English, which `good_forms` skips), then asks spylls
+(`lookuper.good_forms`) for the word as written and in lower case, with
+`capitalization=False` and `compound_forms=False`: compound forms carry no stem and their search grows steeply with the length of a word (a word of 5,000
 letters took 0.4 to 1.4 s, without them about 1 ms), and spylls' own case variants took 0.1
 to 1.7 s for a single capital letter ("I" in French, "E" in Italian, "T" in German) and
 gave stems such as "e" and "o" for "I". The lower-cased lookup covers a capitalised word
 at the start of a sentence; an all-capitals word ("HANDYS") gets no stem of a capitalised
-entry. An exception from a lookup counts as no stems and never fails a check.
+entry. An exception from a lookup counts as no stems and never fails a check. A word longer
+than 64 characters (`MAX_LOOKUP_WORD`) is not looked up and not cached: it has no stems.
+**Known limit:** on a text with thousands of distinct words that the cache does not hold
+yet, the first lookups cost about 0.2 ms per word in German and 0.3 ms in French, on the
+event loop (measured in review: 4 to 8 s for 23,500 distinct pseudo-words at the document
+limit).
 
 **Length limits.** A stored term text over 200 characters (`MAX_TERM_TEXT`) is not analysed
 alone, only the sequence as written is kept; a stored example sentence over 1,000
@@ -1140,10 +1151,11 @@ head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `
 proper noun from the dictionary is listed as noun. A base-form hit whose head matched only
 through a dictionary stem must pass the same guard as in the checker (`_dictionary_hit_ok`),
 so "Leitung" is not reported as found for "leiten". Its base form is the matched sequence of
-the term joined by spaces ("Lösche" for "löschen" gives "löschen"). In German it has no
-part of speech (`None`): no `example` entry is then added to `recognised`, so
-`needs_example` can stay true while an example was found, and the editor leaves out its
-hint when an example is entered. In the other languages it reports the head's tag. Without a
+the term joined by spaces ("Lösche" for "löschen" gives "löschen"). It has no part of
+speech (`None`) in every language, because the tag of such a head is the reading the guard
+distrusts ("Supprime" is tagged `NOUN`): no `example` entry is then added to `recognised`,
+so `needs_example` can stay true while an example was found, and the editor leaves out its
+hint when an example is entered. Without a
 pipeline both the part of speech and the base form of an exact hit are empty. The field
 `replacement` of the design (whether inflected forms of a preferred term can be generated)
 is not built.
@@ -1188,7 +1200,9 @@ median of 20 runs, in milliseconds, on an Apple-silicon laptop with a load avera
   terms. A cleared word cache adds 9 to 10 ms in German and nothing measurable in English,
   for the 56 distinct words of the measured text; a text of 5,000 characters with about 400
   distinct German words would pay about 70 ms once. An English lookup costs about 0.01 ms.
-  In the measured German text the dictionary adds 11 hits ("Module" for "Modul").
+  In the measured German text the dictionary adds 11 hits ("Module" for "Modul"). After the
+  matching moved to a trie, the same run gave 4.1 ms in German and 5.7 ms in English at a
+  load average of 14, with the same findings.
 - **A check without switched-on terms costs what it cost before.** That rests on the tests
   above (no analysis is requested, no pass runs), not on a run on `main`, where the script
   does not exist.

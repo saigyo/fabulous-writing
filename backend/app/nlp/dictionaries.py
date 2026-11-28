@@ -30,11 +30,18 @@ def hunspell(code: str, dictionaries_dir: Path | None) -> Any | None:
         return _dictionaries[key]
 
 
+MAX_LOOKUP_WORD = 64
+
+
 def _lookup_stems(dictionary: Any, word: str) -> frozenset[str]:
     # Compound forms carry no stem. Their search grows steeply with the length
     # of the word, and spylls' own case variants take up to 1.7 s for a single
     # capital letter ("I" in French); the lower-cased lookup replaces them.
+    # good_forms skips the input conversion that spylls' own lookup applies
+    # (typographic apostrophes in French and English).
     try:
+        if dictionary.aff.ICONV:
+            word = dictionary.aff.ICONV(word)
         return frozenset(
             form.stem.casefold()
             for variant in dict.fromkeys((word, word.lower()))
@@ -61,6 +68,8 @@ class StemCache:
             self._entries.clear()
 
     def get(self, dictionary: Any, word: str) -> frozenset[str]:
+        if len(word) > MAX_LOOKUP_WORD:
+            return frozenset()
         key = (dictionary, word)
         with self._lock:
             stems = self._entries.get(key)

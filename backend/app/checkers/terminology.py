@@ -254,6 +254,14 @@ def _head_via_dictionary(span: Any, sequence: tuple[str, ...], language: Languag
     return sequence[token.i - span.start] != base_form(token)
 
 
+class _TrieNode:
+    __slots__ = ("children", "ends")
+
+    def __init__(self) -> None:
+        self.children: dict[str, _TrieNode] = {}
+        self.ends: list[tuple[int, int, tuple[str, ...]]] = []
+
+
 def _base_form_hits(
     doc: Any,
     language: Language,
@@ -264,29 +272,37 @@ def _base_form_hits(
         ["NlpRegistry", Language, ConceptTerm, Any | None], TermForms
     ] = TERM_FORMS.get,
 ) -> Iterator[_BaseFormHit]:
-    by_first: dict[str, list[tuple[int, int, tuple[str, ...]]]] = {}
+    root = _TrieNode()
     all_forms = [term_forms(nlp, language, term, dictionary) for term in terms]
     for index, forms_of_term in enumerate(all_forms):
         for rank, sequence in enumerate(forms_of_term.sequences):
             if sequence:
-                by_first.setdefault(sequence[0], []).append((index, rank, sequence))
-    if not by_first:
+                node = root
+                for element in sequence:
+                    child = node.children.get(element)
+                    if child is None:
+                        child = node.children[element] = _TrieNode()
+                    node = child
+                node.ends.append((index, rank, sequence))
+    if not root.children:
         return
     forms = [base_forms(token, dictionary) for token in doc]
-    for start, first in enumerate(forms):
+    for start in range(len(forms)):
         # A span that several sequences of a term match is one hit; the
         # pipeline's reading of its head is preferred, then the earlier sequence.
         found: dict[tuple[int, int], tuple[bool, int, tuple[str, ...]]] = {}
-        for form in first:
-            for index, rank, sequence in by_first.get(form, ()):
-                end = start + len(sequence)
-                if end > len(forms) or not all(
-                    sequence[offset] in forms[start + offset] for offset in range(1, len(sequence))
-                ):
-                    continue
+        pending = [(root, start)]
+        while pending:
+            node, end = pending.pop()
+            for index, rank, sequence in node.ends:
                 choice = (_head_via_dictionary(doc[start:end], sequence, language), rank, sequence)
                 if (index, end) not in found or choice < found[index, end]:
                     found[index, end] = choice
+            if node.children and end < len(forms):
+                for form in forms[end]:
+                    child = node.children.get(form)
+                    if child is not None:
+                        pending.append((child, end + 1))
         for (index, end), (via_dictionary, _, sequence) in sorted(found.items()):
             yield _BaseFormHit(
                 terms[index], doc[start:end], sequence, via_dictionary, all_forms[index]
@@ -309,7 +325,7 @@ def _dictionary_hit_ok(hit: _BaseFormHit, text: str, language: Language) -> bool
     part = hit.term.part_of_speech
     if part is None or part == PartOfSpeech.OTHER:
         part = hit.forms.lone_part
-    return part is not None and accepts_pos(part, token.pos_, language)
+    return part not in (None, PartOfSpeech.OTHER) and accepts_pos(part, token.pos_, language)
 
 
 def _lower_lemma(token: Any) -> str:
@@ -388,8 +404,7 @@ def _base_form_term_hit(hit: _BaseFormHit, language: Language) -> TermHit:
     span = hit.span
     if not hit.via_dictionary:
         return _span_hit(span.text, span.start_char, span.end_char, span, language)
-    part = None if language == Language.DE else part_of_speech_of(head(span, language).pos_)
-    return TermHit(span.text, span.start_char, span.end_char, part, " ".join(hit.sequence))
+    return TermHit(span.text, span.start_char, span.end_char, None, " ".join(hit.sequence))
 
 
 def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:

@@ -277,11 +277,23 @@ def test_german_derivation_is_not_found_in_the_example(nlp_registry):
     assert result.example == ExampleResult(found=False)
 
 
-def test_example_found_through_the_dictionary_outside_german_has_the_head_tag(nlp_registry):
+def test_example_found_through_the_dictionary_outside_german_has_no_part_of_speech(
+    nlp_registry,
+):
     result = check(nlp_registry, IT, "eliminare", context="Elimina il documento.")
     assert result.example == ExampleResult(
-        found=True, matched="Elimina", part_of_speech=VERB, base_form="eliminare"
+        found=True, matched="Elimina", part_of_speech=None, base_form="eliminare"
     )
+
+
+def test_misread_imperative_reports_no_part_of_speech(nlp_registry):
+    result = check(
+        nlp_registry, FR, "supprimer", context="Supprime le fichier.", part_of_speech=VERB
+    )
+    assert result.example == ExampleResult(
+        found=True, matched="Supprime", part_of_speech=None, base_form="supprimer"
+    )
+    assert "example" not in [entry.source for entry in result.recognised]
 
 
 def test_german_compound_example(nlp_registry):
