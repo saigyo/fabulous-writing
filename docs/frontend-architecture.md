@@ -140,7 +140,10 @@ frontend/src/
   `selectedId`, severity/source filters, `checkPhase` (`idle | fast | llm`), LLM error
   and live progress (`llmStartedAt`, `llmTokens`), `activeView`.
 - **Per-finding caches** — fetched `extraSuggestions`, `rewrites`, and their
-  pending/error states, keyed by finding id.
+  pending/error states, keyed by finding id. `setTracked` carries them over to an
+  equivalent finding of the next check; the fetched suggestions and their held-back and
+  advice entries are dropped when that finding's message, own `suggestions` or
+  `suggestions_base_form` differ from the previous one (the selection is kept).
 
 `tier: Tier | null` records the header's LLM mode: non-null is tier mode (`quality |
 balanced | cheap | local`), `null` is pinned mode where `provider`/`model` are

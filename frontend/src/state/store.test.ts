@@ -73,6 +73,53 @@ describe('setTracked cache migration', () => {
   })
 })
 
+describe('setTracked drops fetched suggestions of a changed finding', () => {
+  const base = (id: string, patch: Partial<Finding> = {}): TrackedFinding => {
+    const item = tracked(id, 8, 12, 'Dateien')
+    return { ...item, finding: { ...item.finding, suggestions: ['Datei'], ...patch } }
+  }
+
+  beforeEach(() => {
+    useStore.setState({
+      tracked: [base('old', { suggestions_base_form: true })],
+      selectedId: 'old',
+      extraSuggestions: { old: ['Dokumente'] },
+      suggestHeldBack: {
+        old: [{ text: 'x', reason_kind: 'rules', rule_ids: [], words: [] }],
+      },
+      suggestAdvice: { old: ['advice'] },
+      suggestErrors: {},
+      rewrites: { old: { original: 'o', options: ['p'] } },
+    })
+  })
+
+  const next = (patch: Partial<Finding>) =>
+    useStore.getState().setTracked([base('new', { suggestions_base_form: true, ...patch })], 'new')
+
+  it('keeps them for an unchanged finding', () => {
+    next({})
+    const state = useStore.getState()
+    expect(state.extraSuggestions).toEqual({ new: ['Dokumente'] })
+    expect(state.suggestHeldBack.new).toHaveLength(1)
+    expect(state.suggestAdvice).toEqual({ new: ['advice'] })
+    expect(state.selectedId).toBe('new')
+  })
+
+  it.each([
+    ['message', { message: 'a different message' }],
+    ['own suggestions', { suggestions: ['Unterlage'] }],
+    ['base-form flag', { suggestions_base_form: false }],
+  ])('drops them when the %s changes and keeps the selection and rewrites', (_, patch) => {
+    next(patch)
+    const state = useStore.getState()
+    expect(state.extraSuggestions).toEqual({})
+    expect(state.suggestHeldBack).toEqual({})
+    expect(state.suggestAdvice).toEqual({})
+    expect(state.selectedId).toBe('new')
+    expect(state.rewrites.new?.options).toEqual(['p'])
+  })
+})
+
 describe('tier / pin semantics', () => {
   it('setTier enters tier mode', () => {
     useStore.getState().setTier('quality')

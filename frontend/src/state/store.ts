@@ -18,6 +18,7 @@ import type { Scorecard } from '../scoring/score'
 import type {
   Domain,
   EffectiveLlm,
+  Finding,
   Language,
   LanguageInfo,
   Profile,
@@ -318,6 +319,17 @@ function migrateByFinding<T>(
   )
 }
 
+// Fetched suggestions belong to what the finding said and offered when they
+// were fetched; a changed message, own suggestions or base-form flag voids them.
+function sameSuggestionBasis(a: Finding, b: Finding): boolean {
+  return (
+    a.message === b.message &&
+    Boolean(a.suggestions_base_form) === Boolean(b.suggestions_base_form) &&
+    a.suggestions.length === b.suggestions.length &&
+    a.suggestions.every((text, index) => text === b.suggestions[index])
+  )
+}
+
 // Every AppStateData field except the ten auth/deployment fields (token,
 // refreshToken, tokenExpiresAt, user, authStatus, sessionExpired,
 // restoreFailed, authGeneration, authFeatures, appVersion) — those are
@@ -458,13 +470,22 @@ export const useStore = create<AppState>()((set) => ({
   setTracked: (tracked, selectedId) =>
     set((state) => {
       const idMap = mapEquivalentIds(state.tracked, tracked)
+      const byId = new Map(tracked.map((item) => [item.finding.id, item.finding]))
+      const suggestionIdMap = Object.fromEntries(
+        state.tracked.flatMap((item) => {
+          const next = byId.get(idMap[item.finding.id] ?? '')
+          return next && sameSuggestionBasis(item.finding, next)
+            ? [[item.finding.id, next.id]]
+            : []
+        }),
+      )
       return {
         tracked,
         selectedId,
-        extraSuggestions: migrateByFinding(state.extraSuggestions, idMap),
+        extraSuggestions: migrateByFinding(state.extraSuggestions, suggestionIdMap),
         suggestErrors: migrateByFinding(state.suggestErrors, idMap),
-        suggestHeldBack: migrateByFinding(state.suggestHeldBack, idMap),
-        suggestAdvice: migrateByFinding(state.suggestAdvice, idMap),
+        suggestHeldBack: migrateByFinding(state.suggestHeldBack, suggestionIdMap),
+        suggestAdvice: migrateByFinding(state.suggestAdvice, suggestionIdMap),
         rewrites: migrateByFinding(state.rewrites, idMap),
         rewriteErrors: migrateByFinding(state.rewriteErrors, idMap),
         rewriteHeldBack: migrateByFinding(state.rewriteHeldBack, idMap),
