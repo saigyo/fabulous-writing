@@ -210,6 +210,32 @@ def test_japanese_requests_no_analysis(store, nlp_registry):
     assert counting.analyze_calls == 0
 
 
+def test_chinese_requests_no_analysis(store, nlp_registry):
+    text = "我们检查文件。"
+    d = domain(store)
+    add_concept(store, d, language=Language.ZH, terms=[term("文档", P), inflected("文件")])
+    counting = CountingRegistry(nlp_registry)
+    TerminologyChecker(store, nlp=nlp_registry).check(
+        text, Language.ZH, d, owner_id=1, analysis=TextAnalysis(counting, text, Language.ZH)
+    )
+    assert counting.analyze_calls == 0
+
+
+@pytest.mark.parametrize(
+    ("part_of_speech", "expected"),
+    [(PartOfSpeech.NOUN, ["読み込み中"]), (PartOfSpeech.VERB, [])],
+)
+def test_japanese_head_is_the_last_token(store, nlp_registry, part_of_speech, expected):
+    # The tokenizer reads 読み込み中 as 読み込み (verb) + 中 (noun): only the last decides.
+    d = domain(store)
+    add_concept(
+        store, d, language=Language.JA,
+        terms=[term("ロード中", P), inflected("読み込む中", part_of_speech=part_of_speech)],
+    )
+    findings = check(store, d, "いま読み込み中です。", Language.JA, nlp_registry)
+    assert texts(findings) == expected
+
+
 def test_lone_reading_of_another_part_of_speech_is_dropped(store, nlp_registry):
     d = domain(store)
     add_concept(store, d, language=ES, terms=[

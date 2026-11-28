@@ -314,7 +314,7 @@ class TerminologyChecker:
         else:
             status = self._check_regex(text, entries)
             casing = self._casing_regex(text, entries)
-        base_forms = self._check_base_forms(analysis, entries, _accepted(sections))
+        base_forms = self._check_base_forms(analysis, entries, sections)
         findings = _resolve_overlaps(
             [(f, 0) for f in status] + [(f, 1) for f in base_forms], casing
         )
@@ -325,7 +325,7 @@ class TerminologyChecker:
         self,
         analysis: TextAnalysis,
         entries: list[_Entry],
-        accepted: tuple[frozenset[str], frozenset[str]],
+        sections: list[LanguageSection],
     ) -> list[Finding]:
         owners = [(entry, term) for entry in entries for term in entry.inflected]
         if not owners or self.nlp is None:
@@ -334,6 +334,7 @@ class TerminologyChecker:
         doc = analysis.tokens() if language == Language.JA else analysis.analysed()
         if doc is None:
             return []
+        accepted = _accepted(sections)
         entry_of = {term.uid: entry for entry, term in owners}
         hits = _base_form_hits(doc, language, [term for _, term in owners], self.nlp)
         return [
