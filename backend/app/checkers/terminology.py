@@ -181,7 +181,9 @@ def _entry(section: LanguageSection) -> _Entry | None:
     accepted = frozenset(t.text for t in preferred + admitted)
     replacements = _texts(preferred) or _texts(admitted)
     order = (not preferred, replacements[0] if preferred else "")
-    return _Entry(reported, inflected, compounded, cased, accepted, replacements, section.definition, order)
+    return _Entry(
+        reported, inflected, compounded, cased, accepted, replacements, section.definition, order
+    )
 
 
 def _finding(
@@ -263,7 +265,7 @@ def _compound_hits(
 ) -> Iterator[tuple[ConceptTerm, int, int]]:
     by_stem: dict[str, list[ConceptTerm]] = {}
     for term in terms:
-        folded = term.text.lower()
+        folded = term.text.casefold()
         stems = [folded, folded[:-1]] if folded.endswith("e") and len(folded) > 4 else [folded]
         for stem in stems:
             by_stem.setdefault(stem, []).append(term)
@@ -276,7 +278,7 @@ def _compound_hits(
     for candidate in _CANDIDATE.finditer(text):
         written = candidate.group()
         token = tokens.get(candidate.start())
-        forms = [written.lower()]
+        forms = [written.casefold()]
         if token is not None and token.text == written:
             forms.append(base_form(token))
         seen: set[int] = set()
@@ -529,8 +531,7 @@ class TerminologyChecker:
         return [
             _compound_finding(entry_of[term.uid], term, analysis.text[start:end], start, end)
             for term, start, end in hits
-            if not _is_accepted(analysis.text[start:end], accepted)
-        ]
+            if not _is_accepted(analysis.text[start:end], accepted)        ]
 
     def _check_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:
         findings: list[Finding] = []
