@@ -254,6 +254,11 @@ def _base_form_hits(
         yield owners[index], doc[start:end]
 
 
+def _lower_lemma(token: Any) -> str:
+    usable = token.lemma_ and any(char.isalnum() for char in token.text)
+    return (token.lemma_ if usable else token.text).lower()
+
+
 _CANDIDATE = re.compile(r"[^\W\d_]+")
 
 
@@ -265,7 +270,7 @@ def _compound_hits(
 ) -> Iterator[tuple[ConceptTerm, int, int]]:
     by_stem: dict[str, list[ConceptTerm]] = {}
     for term in terms:
-        folded = term.text.casefold()
+        folded = term.text.lower()
         stems = [folded, folded[:-1]] if folded.endswith("e") and len(folded) > 4 else [folded]
         for stem in stems:
             by_stem.setdefault(stem, []).append(term)
@@ -278,9 +283,9 @@ def _compound_hits(
     for candidate in _CANDIDATE.finditer(text):
         written = candidate.group()
         token = tokens.get(candidate.start())
-        forms = [written.casefold()]
+        forms = [written.lower()]
         if token is not None and token.text == written:
-            forms.append(base_form(token))
+            forms.append(_lower_lemma(token))
         seen: set[int] = set()
         for form in dict.fromkeys(forms):
             for position in (m.start() for m in stem_at.finditer(form)):
