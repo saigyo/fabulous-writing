@@ -611,7 +611,7 @@ Delivery is one pull request. The logbook entry is its last commit, on the owner
 - **A found example without a part of speech (review R3)** shows "Found in your example sentence."; the English catalog adds "a" or "an" itself.
 - **Limits for analysed terms (final review).** A stored term text over 200 characters is compared as written only; a stored example over 1,000 characters supplies no base forms. Spec 6.3 was amended.
 - **Example hit order (final review).** The term check reports a compound hit only when there is no exact or base-form hit; Reading 15 was amended.
-- **Task 8, Step 1 is open.** The live test of the existing LLM prompt was not run; it waits for the owner's cue. The message sentence that depends on it was not added.
+- **Task 8, Step 1, live test of the existing prompt (2026-11-28, on the owner's cue).** 20 sentences through `/api/suggestions` on a scratch backend, provider `claude`, model `claude-haiku-5-5`, span scope, the finding's own message. Every hit the checker found got the correctly inflected preferred term as a suggestion: German 4 of 4, French 5 of 5, Spanish 5 of 5, Italian 4 of 4 (for example "Dokumenten" for "mit den Dateien", "sauvegardé" for "enregistré", "almacena" for "guarda", "programmi" for "applicazioni"). All four languages pass, so the message sentence is not added. Two of the 20 sentences gave no finding at all, because the pipeline did not reduce the form to the term: German "Handys" and Italian "salva" (known limit, spec section 10).
 - **Task 9, Step 2.** The script was not run on `main`, where it does not exist. That a check without switched-on terms costs what it cost before rests on the tests that assert no analysis and no further pass.
 
 ## Reviews during execution
