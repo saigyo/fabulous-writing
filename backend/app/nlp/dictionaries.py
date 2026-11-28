@@ -1,3 +1,4 @@
+import re
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -11,8 +12,12 @@ _dictionaries: dict[tuple[str, str], object] = {}
 _dictionaries_lock = threading.Lock()
 
 
+_LANGUAGE_CODE = re.compile(r"[a-z]{2}")
+
+
 def hunspell(code: str, dictionaries_dir: Path | None) -> Any | None:
-    if dictionaries_dir is None:
+    # The code becomes part of a file name: only a plain language code may.
+    if dictionaries_dir is None or not _LANGUAGE_CODE.fullmatch(code):
         return None
     key = (str(dictionaries_dir), code)
     with _dictionaries_lock:
