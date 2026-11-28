@@ -247,11 +247,17 @@ Passes 2 and 3 are skipped when the domain has no term that qualifies.
   form of the verb "contar" when it stands alone); and, if the term's
   example sentence (`context`) contains the term as written, the base
   forms of that occurrence.
-- **Cache.** Analysing a term costs about 0.17 ms. The sequences are kept
+- **Cache.** Analysing a term costs about 0.8 ms as built (the 0.17 ms
+  in section 9 was measured before the design, on single words in a
+  batch). The sequences are kept
   in memory, keyed on language, pipeline model name, term text and
   example sentence, with an upper bound on the number of entries. The
   cache is per process. Nothing is stored in the database, so nothing
   goes stale when a model changes.
+- **Limits.** A term text over 200 characters is compared as written
+  only, and an example sentence over 1,000 characters supplies no base
+  forms; neither is run through the pipeline. These are the limits of
+  the term check (8.1).
 - **Multi-word terms** are compared token by token: "parts of speech"
   has the base forms of "part of speech", "virtuellen Maschinen" those of
   "virtuelle Maschine". Measured in all five western languages.
