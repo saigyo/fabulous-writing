@@ -1,0 +1,802 @@
+[
+ {
+  "text": "Datei",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Ordner",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Rechner",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Bildschirm",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Tastatur",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Drucker",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Speicher",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Festplatte",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Netzwerk",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Datenbank",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Tabelle",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Spalte",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Zeile",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Eintrag",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Benutzer",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Konto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Passwort",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Anmeldung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Sicherheit",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Verschlüsselung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Schlüssel",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Zertifikat",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Fehler",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Warnung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Meldung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Nachricht",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Anhang",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Dokument",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Seite",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Absatz",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Kapitel",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Überschrift",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Abbildung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Grafik",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Diagramm",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Bericht",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Rechnung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Vertrag",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Kunde",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Lieferant",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Bestellung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Lieferung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Zahlung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Preis",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Rabatt",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Steuer",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Gebühr",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Angebot",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Anfrage",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Antwort",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Frage",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Lösung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Problem",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Aufgabe",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Projekt",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Termin",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Besprechung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Kalender",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Woche",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Monat",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Unternehmen",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Abteilung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Mitarbeiter",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Gruppe",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Rolle",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Berechtigung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Einstellung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Funktion",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Schnittstelle",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Anwendung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Programm",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Version",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Aktualisierung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Installation",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Sicherung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Verbindung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Adresse",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Telefon",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Gerät",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Kabel",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Fenster",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Schaltfläche",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Liste",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Suche",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Ergebnis",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Ansicht",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Vorlage",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Formular",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Feld",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Wert",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Zahl",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Betrag",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Summe",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Datum",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Zeitraum",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Frist",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Auftrag",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Vorgang",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Ablauf",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Schritt",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Regel",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Richtlinie",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Anleitung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Handbuch",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Hilfe",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Schulung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Prüfung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Qualität",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Leistung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Geschwindigkeit",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Größe",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Gewicht",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Farbe",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Sprache",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Übersetzung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Zeitung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Wohnung",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Straße",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Krankenhaus",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "Familie",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "öffnen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "schließen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "speichern",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "löschen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "drucken",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "senden",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "empfangen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "suchen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "finden",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "prüfen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "ändern",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "bearbeiten",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "erstellen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "kopieren",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "einfügen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "verschieben",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "laden",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "hochladen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "herunterladen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "installieren",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "aktualisieren",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "starten",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "beenden",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "anmelden",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "bestätigen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "bestellen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "bezahlen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "liefern",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "schreiben",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "lesen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "sprechen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "hören",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "sehen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "gehen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "kommen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "fahren",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "arbeiten",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "lernen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "kaufen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "verkaufen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "helfen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "fragen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "antworten",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "zeigen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "nutzen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "wählen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "teilen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "verbinden",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "berechnen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "übersetzen",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "schnell",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "langsam",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "groß",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "klein",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "neu",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "alt",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "gut",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "schlecht",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "einfach",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "schwierig",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "sicher",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "wichtig",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "richtig",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "falsch",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "leer",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "voll",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "kurz",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "lang",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "hoch",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "niedrig",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "billig",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "teuer",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "offen",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "frei",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "privat",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "öffentlich",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "digital",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "aktuell",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "gültig",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "verfügbar",
+  "part_of_speech": "adjective"
+ }
+]
