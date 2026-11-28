@@ -835,10 +835,13 @@ component.
 **Switches and term check in the term details.** Each term row starts with a disclosure triangle (a `button` with `aria-expanded`,
 the term's "Details" name as `aria-label` and `title`; ▶ closed, ▼ open, 0.7rem) in front of the term
 field; the column header has an empty first cell for it. The details panel has a fixed layout
-(grid in `App.css`): example sentence and source; then the part-of-speech selector with the
-checkboxes in one block to its right (match case, inflected forms, compounds), always in the
-same place; then the term check notes (at most 72 characters wide, wrapping), then the foot
-with "Move…". Below 40 rem the columns stack. The checkboxes beside "Match case" are
+(grid in `App.css`): example sentence and source; below them two independent columns
+(`.term-details-column`, flex columns, so nothing in one moves the other). The left one holds
+the part-of-speech selector and, under it, the term check notes except `noEffect`. The right
+one holds the checkboxes in one block (match case, inflected forms, compounds) and, under
+them, the `noEffect` note in a small hint style (a second `TermCheckNotes`, also
+`role="status"`). The foot with "Move…" comes last. Below 40 rem the columns stack. The
+checkboxes beside "Match case" are
 two more switches:
 `match_inflections` ("Also match inflected forms"), shown for every language except
 Chinese, and `match_compounds` ("Also match inside compounds"), shown for German only
@@ -852,7 +855,11 @@ While the details are open, `useTermCheck(language, term, open)` sends
 of the text, part of speech, example sentence, usage status or either switch. The request
 is aborted when a newer one starts or the details close; the last answer stays
 visible until the answer to the new input arrives (the notes do not flicker on every
-keystroke), and a late answer for older input is never applied. The answer is cleared when
+keystroke), and a late answer for older input is never applied. The hook returns
+`{ result, current }`; `current` is true only while the answer belongs to the draft as it is
+now. While it is false the notes carry `aria-busy="true"` and the class
+`term-check-notes-stale` (dimmed) and their part-of-speech buttons are disabled, so an old
+answer cannot be acted on for a new text. The answer is cleared when
 the hook is disabled (details closed or text blank) and when a request fails. The check is advice: it never
 blocks a save and never changes a draft by itself.
 
