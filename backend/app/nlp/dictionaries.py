@@ -1,8 +1,9 @@
-import re
 import threading
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any
+
+from app.core.models import Language
 
 # Hunspell dictionaries (spylls) keyed by (directory, language code). When
 # installed via scripts/install-dictionaries.sh they make the vetting gate
@@ -12,23 +13,24 @@ _dictionaries: dict[tuple[str, str], object] = {}
 _dictionaries_lock = threading.Lock()
 
 
-_LANGUAGE_CODE = re.compile(r"[a-z]{2}")
+# The file name is taken from this table, never from the caller's string.
+_FILE_NAMES = {language.value: language.value for language in Language}
 
 
 def hunspell(code: str, dictionaries_dir: Path | None) -> Any | None:
-    # The code becomes part of a file name: only a plain language code may.
-    if dictionaries_dir is None or not _LANGUAGE_CODE.fullmatch(code):
+    name = _FILE_NAMES.get(code)
+    if dictionaries_dir is None or name is None:
         return None
-    key = (str(dictionaries_dir), code)
+    key = (str(dictionaries_dir), name)
     with _dictionaries_lock:
         if key not in _dictionaries:
             _dictionaries[key] = None  # degrade open
-            if (dictionaries_dir / f"{code}.dic").is_file():
+            if (dictionaries_dir / f"{name}.dic").is_file():
                 try:
                     from spylls.hunspell import Dictionary
 
                     _dictionaries[key] = Dictionary.from_files(
-                        str(dictionaries_dir / code)
+                        str(dictionaries_dir / name)
                     )
                 except Exception:
                     pass
