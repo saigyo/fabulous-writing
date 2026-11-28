@@ -1046,11 +1046,11 @@ describe('ConceptEntry term details', () => {
     const input = termTexts(deSection()).find((i) => i.value === 'Login')!
     expect(toggle.getAttribute('type')).toBe('button')
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(toggle.textContent).toBe('▸')
+    expect(toggle.textContent).toBe('▶')
     expect(toggle.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await user.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(toggle.textContent).toBe('▾')
+    expect(toggle.textContent).toBe('▼')
     await user.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
   })

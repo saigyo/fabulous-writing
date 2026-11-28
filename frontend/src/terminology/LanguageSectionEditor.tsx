@@ -211,7 +211,7 @@ function TermRow({
         disabled={saving}
         onClick={() => setOpen(!open)}
       >
-        {open ? '▾' : '▸'}
+        <span aria-hidden="true">{open ? '▼' : '▶'}</span>
       </button>
       <input
         aria-label={m.termLabel}
