@@ -28,3 +28,16 @@ def test_finding_serializes_enums_as_strings() -> None:
     assert data["severity"] == "error"
     assert data["source"] == "terminology"
     assert data["rule_id"] is None
+
+
+def test_finding_serializes_suggestions_base_form_defaulting_to_false() -> None:
+    fields = dict(
+        category=Category.TERMINOLOGY,
+        severity=Severity.ERROR,
+        source=Source.TERMINOLOGY,
+        message="Use 'Dokument' instead of 'Dateien'.",
+        span=Span(start=0, end=7, text="Dateien"),
+    )
+    assert Finding(**fields).model_dump(mode="json")["suggestions_base_form"] is False
+    flagged = Finding(**fields, suggestions=["Dokument"], suggestions_base_form=True)
+    assert flagged.model_dump(mode="json")["suggestions_base_form"] is True

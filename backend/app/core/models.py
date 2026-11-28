@@ -52,6 +52,8 @@ class Finding(BaseModel):
     message: str
     span: Span
     suggestions: list[str] = Field(default_factory=list)
+    # True when the suggestions are base forms that may not fit the sentence as they stand.
+    suggestions_base_form: bool = False
     advice: list[str] = Field(default_factory=list)
 
 

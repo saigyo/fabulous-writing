@@ -1,9 +1,10 @@
 import re
 from bisect import bisect_right
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+from app.checkers.term_forms import INFLECTION_LANGUAGES, TERM_FORMS, base_form
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
@@ -104,6 +105,7 @@ _SEVERITY = {UsageStatus.FORBIDDEN: Severity.ERROR, UsageStatus.DEPRECATED: Seve
 @dataclass(frozen=True)
 class _Entry:
     reported: list[ConceptTerm]
+    inflected: list[ConceptTerm]
     cased: list[ConceptTerm]
     accepted: frozenset[str]
     replacements: list[str]
@@ -124,13 +126,18 @@ def _entry(section: LanguageSection) -> _Entry | None:
     preferred = [t for t in enforced if t.usage_status == UsageStatus.PREFERRED]
     admitted = [t for t in enforced if t.usage_status == UsageStatus.ADMITTED]
     reported = [t for t in enforced if t.usage_status in _SEVERITY]
+    inflected = (
+        [t for t in reported if t.match_inflections]
+        if section.language in INFLECTION_LANGUAGES
+        else []
+    )
     cased = [t for t in _by_text(preferred) + _by_text(admitted) if t.case_sensitive]
     if not reported and not cased:
         return None
     accepted = frozenset(t.text for t in preferred + admitted)
     replacements = _texts(preferred) or _texts(admitted)
     order = (not preferred, replacements[0] if preferred else "")
-    return _Entry(reported, cased, accepted, replacements, section.definition, order)
+    return _Entry(reported, inflected, cased, accepted, replacements, section.definition, order)
 
 
 def _finding(
@@ -169,6 +176,46 @@ def _status_finding(
     return _finding(
         term, _SEVERITY[term.usage_status], message, list(entry.replacements), matched, start, end
     )
+
+
+def _is_inflected(term: ConceptTerm, span: Any) -> bool:
+    return span.text.casefold() != term.text.casefold() and any(
+        token.text.casefold() != base_form(token) for token in span
+    )
+
+
+def _base_form_finding(entry: _Entry, term: ConceptTerm, span: Any) -> Finding:
+    finding = _status_finding(entry, term, span.text, span.start_char, span.end_char)
+    finding.suggestions_base_form = bool(finding.suggestions) and _is_inflected(term, span)
+    return finding
+
+
+def _base_form_hits(
+    doc: Any, language: Language, terms: Sequence[ConceptTerm], nlp: "NlpRegistry"
+) -> Iterator[tuple[ConceptTerm, Any]]:
+    from spacy.tokens import Doc
+
+    owners: list[ConceptTerm] = []
+    needles: list[Any] = []
+    for term in terms:
+        forms = TERM_FORMS.get(nlp, language, term).needles
+        owners.extend([term] * len(forms))
+        needles.extend(forms)
+    if not needles:
+        return
+    lemmas = Doc(doc.vocab, words=[base_form(token) for token in doc])
+    for index, start, end in phrase_matches(doc.vocab, lemmas, needles, "ORTH"):
+        yield owners[index], doc[start:end]
+
+
+def _without_exact_overlaps(base_forms: list[Finding], exact: list[Finding]) -> list[Finding]:
+    by_rule: dict[str | None, list[Finding]] = {}
+    for finding in exact:
+        by_rule.setdefault(finding.rule_id, []).append(finding)
+    overlaps = {rule_id: _overlap_test(findings) for rule_id, findings in by_rule.items()}
+    return [
+        f for f in base_forms if f.rule_id not in overlaps or not overlaps[f.rule_id](f)
+    ]
 
 
 def _casing_finding(
@@ -227,9 +274,22 @@ class TerminologyChecker:
         else:
             status = self._check_regex(text, entries)
             casing = self._casing_regex(text, entries)
-        findings = _resolve_overlaps(status, casing)
+        base_forms = _without_exact_overlaps(self._check_base_forms(analysis, entries), status)
+        findings = _resolve_overlaps(status + base_forms, casing)
         findings.sort(key=lambda f: (f.span.start, f.span.end))
         return findings
+
+    def _check_base_forms(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
+        owners = [(entry, term) for entry in entries for term in entry.inflected]
+        if not owners or self.nlp is None:
+            return []
+        language = analysis.language
+        doc = analysis.tokens() if language == Language.JA else analysis.analysed()
+        if doc is None:
+            return []
+        entry_of = {term.uid: entry for entry, term in owners}
+        hits = _base_form_hits(doc, language, [term for _, term in owners], self.nlp)
+        return [_base_form_finding(entry_of[term.uid], term, span) for term, span in hits]
 
     def _check_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:
         findings: list[Finding] = []
