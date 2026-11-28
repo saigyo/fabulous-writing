@@ -10,8 +10,8 @@ Collects, with full license texts:
   2. Frontend production dependencies — ``license-checker-rseidelsohn``
      over frontend/ (the set that reaches dist/).
   3. Curated entries (scripts/curated-licenses.yaml) — the Hunspell
-     dictionaries, texts from committed files fetched at a pinned
-     upstream revision.
+     dictionaries and the SPECIALIST Lexicon data inside lemminflect,
+     texts from committed files fetched from upstream.
 
 Debian base-image packages are attributed by the /usr/share/doc/*/copyright
 files that remain in the image (stated in the output header).
@@ -297,7 +297,7 @@ def main() -> int:
             [
                 ("Python (backend runtime + language models)", python_entries),
                 ("JavaScript (bundled frontend)", npm_entries),
-                ("Hunspell dictionaries", curated_entries),
+                ("Dictionaries and word data", curated_entries),
             ]
         ),
         encoding="utf-8",
