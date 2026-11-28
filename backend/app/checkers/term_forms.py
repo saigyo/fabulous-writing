@@ -90,13 +90,15 @@ def _example_forms(
 ) -> tuple[str, ...] | None:
     if not term.context:
         return None
+    analysed = _analyse(nlp, language, term.context)
+    if analysed is None:
+        return None
     written = pipeline.make_doc(term.text)
-    matches = phrase_matches(pipeline.vocab, pipeline.make_doc(term.context), [written], "LOWER")
+    matches = phrase_matches(pipeline.vocab, analysed, [written], "LOWER")
     if not matches:
         return None
     _, start, end = min(matches, key=lambda match: match[1])
-    analysed = _analyse(nlp, language, term.context)
-    return tuple(map(base_form, analysed[start:end])) if analysed is not None else None
+    return tuple(map(base_form, analysed[start:end]))
 
 
 def _term_forms(nlp: "NlpRegistry", language: Language, term: ConceptTerm) -> TermForms:
@@ -118,7 +120,7 @@ def _term_forms(nlp: "NlpRegistry", language: Language, term: ConceptTerm) -> Te
 
 
 class TermFormsCache:
-    def __init__(self, max_entries: int = 50_000) -> None:
+    def __init__(self, max_entries: int = 10_000) -> None:
         self._max_entries = max_entries
         self._entries: OrderedDict[tuple, TermForms] = OrderedDict()
         self._lock = threading.Lock()

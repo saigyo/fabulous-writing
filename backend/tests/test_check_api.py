@@ -1604,7 +1604,7 @@ def _count_analyze_calls(client: TestClient, monkeypatch: pytest.MonkeyPatch) ->
     original = client.app.state.nlp.analyze
 
     def counting(text: str, language: str):
-        calls.append(language)
+        calls.append(text)
         return original(text, language)
 
     monkeypatch.setattr(client.app.state.nlp, "analyze", counting)
@@ -1615,13 +1615,26 @@ def test_rules_and_terminology_share_one_analysis(
     client_with_two_domains, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client, ids = client_with_two_domains
+    section = {
+        "language": "en",
+        "terms": [
+            {"text": "sign out", "usage_status": "preferred", "process_status": "active"},
+            {"text": "log out", "usage_status": "forbidden", "process_status": "active",
+             "match_inflections": True},
+        ],
+    }
+    assert client.post(
+        f"/api/domains/{ids[1]}/concepts", json={"sections": [section]}
+    ).status_code == 201
+    text = "Use login and e-mail, then logged out."
     calls = _count_analyze_calls(client, monkeypatch)
-    body = {"text": "Use login and e-mail.", "language": "en",
-            "domain_ids": ids, "checkers": ["rules", "terminology"]}
-    response = client.post("/api/checks", json=body)
-    assert response.status_code == 202
-    assert any(f["source"] == "terminology" for f in response.json()["findings"])
-    assert len(calls) == 1
+    for checkers in (["rules", "terminology"], ["terminology"]):
+        calls.clear()
+        body = {"text": text, "language": "en", "domain_ids": ids, "checkers": checkers}
+        response = client.post("/api/checks", json=body)
+        assert response.status_code == 202
+        assert "logged out" in [f["span"]["text"] for f in response.json()["findings"]]
+        assert calls.count(text) == 1
 
 
 def test_terminology_alone_requests_no_analysis(
