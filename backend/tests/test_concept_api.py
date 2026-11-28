@@ -417,3 +417,19 @@ def test_comment_reaches_the_change_log(client: TestClient, write) -> None:
 def test_term_endpoints_are_gone(client: TestClient) -> None:
     paths = [path for path in client.app.openapi()["paths"] if "/terms" in path]
     assert paths == ["/api/terms/{term_id}/move"]
+
+
+def test_term_switches_round_trip_and_default_to_false(client: TestClient) -> None:
+    concept = _concept(client, _domain(client), preferred="sign in")
+    [existing] = concept["sections"][0]["terms"]
+    assert (existing["match_inflections"], existing["match_compounds"]) == (False, False)
+    body = _en_body(concept, [
+        _term("sign in", "preferred", id=existing["id"],
+              match_inflections=True, match_compounds=True),
+        _term("login", "forbidden"),
+    ])
+    response = _save_language(client, concept, "en", body)
+    assert response.status_code == 200, response.text
+    on, off = response.json()["sections"][0]["terms"]
+    assert (on["match_inflections"], on["match_compounds"]) == (True, True)
+    assert (off["match_inflections"], off["match_compounds"]) == (False, False)

@@ -102,7 +102,8 @@ def test_input_from_model_round_trip():
     term = ConceptTerm(
         id=7, uid="u7", text="Login", usage_status=UsageStatus.ADMITTED,
         process_status=ProcessStatus.CANDIDATE, status_reason="r", context="c", source="s",
-        part_of_speech=PartOfSpeech.NOUN, case_sensitive=True, revision=4,
+        part_of_speech=PartOfSpeech.NOUN, case_sensitive=True, match_inflections=True,
+        match_compounds=True, revision=4,
     )
     section = LanguageSection(id=5, language=Language.DE, definition="d", revision=3, terms=[term])
     data = SectionInput.from_section(section)
@@ -111,7 +112,7 @@ def test_input_from_model_round_trip():
     assert out.model_dump() == {
         "id": 7, "text": "Login", "usage_status": "admitted", "process_status": "candidate",
         "status_reason": "r", "context": "c", "source": "s", "part_of_speech": "noun",
-        "case_sensitive": True,
+        "case_sensitive": True, "match_inflections": True, "match_compounds": True,
     }
 
 

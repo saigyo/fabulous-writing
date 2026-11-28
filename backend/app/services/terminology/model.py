@@ -90,6 +90,8 @@ class ConceptTerm(BaseModel):
     source: str = ""
     part_of_speech: PartOfSpeech | None = None
     case_sensitive: bool = False
+    match_inflections: bool = False
+    match_compounds: bool = False
     revision: int = 1
     created_at: str | None = None
     created_by: int | None = None
@@ -137,6 +139,8 @@ class TermInput(BaseModel):
     source: str = ""
     part_of_speech: PartOfSpeech | None = None
     case_sensitive: bool = False
+    match_inflections: bool = False
+    match_compounds: bool = False
 
     @field_validator("text")
     @classmethod
@@ -157,6 +161,8 @@ class TermInput(BaseModel):
             source=term.source,
             part_of_speech=term.part_of_speech,
             case_sensitive=term.case_sensitive,
+            match_inflections=term.match_inflections,
+            match_compounds=term.match_compounds,
         )
 
 

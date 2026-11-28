@@ -17,6 +17,7 @@ from app.services.terminology.model import (
 TERM_FIELDS = (
     "text", "usage_status", "process_status", "status_reason",
     "context", "source", "part_of_speech", "case_sensitive",
+    "match_inflections", "match_compounds",
 )
 
 
