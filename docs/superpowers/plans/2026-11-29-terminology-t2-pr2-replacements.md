@@ -47,20 +47,22 @@ Numbered from 31, after the Readings of the first plan.
 
 31. **When a form is generated.** Only for a finding of the base-form pass, in English or Japanese, whose hit is inflected (`_is_inflected`) and whose head did not match through the dictionary alone (`via_dictionary` false), and only if the entry has replacements. Each replacement is treated on its own. `suggestions` holds, in the order of the replacements, the generated form where one was generated and the base form otherwise. `suggestions_base_form` is true exactly when at least one replacement was declined.
 32. **Part of speech of a replacement** (spec 7.1): its stored `part_of_speech`; if none (or `other`), the part of speech of the hit's head by `part_of_speech_of`. If the stored value does not fit the hit's head tag by `accepts_pos`, the generator declines.
-33. **English, form of the hit.** Read from the head token's `tag_`: `NNS` and `NNPS` (plural), `VBD`, `VBN`, `VBG`, `VBZ`, `JJR`, `JJS`. Any other tag: decline. The tag must belong to the replacement's part of speech: plural for a noun or proper noun; the four verb tags for a verb; `JJR` and `JJS` for an adjective. An adverb or `other` declines.
-34. **English, head of the replacement.** A replacement of one token: that token. Otherwise the token whose syntactic head lies outside the phrase in the analysis of the replacement on its own (`analyse_lone` gives the tags; extend it to give the head's index). The head's tag must fit the replacement's part of speech; otherwise decline. A replacement whose head token contains a character that is neither a letter nor an apostrophe declines.
+33. **English, form of the hit.** Read from the head token's `tag_`: `NNS` and `NNPS` (both treated as `NNS`), `VBD`, `VBN`, `VBG`, `VBZ`, `JJR`, `JJS`. Any other tag: decline. The tag must belong to the replacement's part of speech: plural for a noun or proper noun; the four verb tags for a verb; `JJR` and `JJS` for an adjective. An adverb or `other` declines.
+34. **English, head of the replacement.** A replacement in which any token contains a character that is neither a letter nor an apostrophe declines ("C++", "sign-in"). A replacement of one token: that token is the head. Otherwise the head is the root of the replacement analysed on its own (`doc[:].root`); it must be tagged noun, proper noun, verb or adjective, else decline. The part of speech used for generating is the one of Reading 32, not the lone tag of the head ("sign in" is read as a noun phrase on its own and still becomes "signed in" for a verb hit).
 35. **English, generating.** The head token is replaced by `english_forms.inflect(head_text.lower(), tag)`; the other tokens and the spacing stay as written. If the head token as written starts with a capital, so does its form. If `inflect` returns nothing, decline.
-36. **English, round trip.** The generated head form must reduce back to the head: `head_text.casefold()` is among `english_forms.lemmas(form, part)` or among the dictionary stems of the form (`STEMS`, Reading 22 of the first plan). Otherwise decline.
+36. **English, round trip.** The generated head form must reduce back to the head: `head_text.casefold()` is among `english_forms.lemmas(form, part)` or among the dictionary stems of the form (the stem cache of the first pull request). Otherwise decline.
 37. **Capital of the hit.** If the hit's text starts with an upper-case letter and the suggestion with a lower-case one, the suggestion's first letter is upper-cased. Nothing else follows the hit's casing.
-38. **English, article.** If the token directly before the hit is "a" or "an" (any casing) and the suggestion needs the other one, the finding's span starts at that token and the suggestion starts with the right article in the casing of the one replaced ("A" becomes "An"), then one space. The article a word needs: "an" before a, e, i, o, u, except the prefixes `uni`, `use`, `usu`, `eu`, `one`, `once`; "a" otherwise, except the prefixes `hour`, `honest`, `honor`, `honour`, `heir`. The message keeps quoting the hit without the article.
+38. **English, article.** If the token directly before the hit is "a" or "an" (any casing) and the suggestion needs the other one, the span starts at that token and the suggestion starts with the right article in the casing of the one replaced ("A" becomes "An"), then one space. The article a word needs: "an" before a, e, i, o, u, except the prefixes `unic`, `unif`, `unio`, `uniq`, `unis`, `unit`, `univ`, `use`, `usu`, `usa`, `uti`, `ubi`, `ura`, `uri`, `uto`, `eu`, `one`, `once`; "a" otherwise, except the prefixes `hour`, `honest`, `honor`, `honour`, `heir`. When the suggestion's first word is all capitals (an abbreviation), the article is left as it is. The message keeps quoting the hit without the article.
 39. **Japanese, when.** The hit's last token is a verb or an い adjective (`tag_` starts with 動詞 or 形容詞) and carries `morph` "Inflection" of the form `class;form`. The replacement, tokenized on its own, ends in a token of the same kind in its dictionary form (text equals base form); a noun followed by する counts as a verb. Otherwise decline. A noun hit is never inflected, so it never reaches the generator.
-40. **Japanese, classes and forms.** Classes: 五段 with the rows カ, ガ, サ, タ, ナ, バ, マ, ラ, ワア; 上一段 and 下一段 (any row); サ行変格 (する); カ行変格 (来る); 形容詞. Forms generated for verbs: 未然形-一般, 連用形-一般, the three 音便 forms of 連用形 (treated as one: the stem before て and た), 終止形-一般, 連体形-一般, 仮定形-一般, 命令形, 意志推量形. For adjectives: 連用形-一般 (く), 連用形-促音便 (かっ), 終止形-一般, 連体形-一般, 仮定形-一般 (けれ). Any other class or form: decline. 行く takes 行っ before て and た.
-41. **Japanese, the stem before て and た.** The hit is in that form when its form is one of the 音便 forms, or when it is 連用形-一般 and the token after the hit is て, で, た, だ, たり, だり, たら or だら. The replacement then takes its own stem for that position (書い, 泳い, 話し, 待っ, 死ん, 遊ん, 読ん, 取っ, 買っ, 食べ, し, 来).
-42. **Japanese, following particle.** In the case of Reading 41, when the token after the hit is one of the eight listed and its voicing does not fit the replacement (voiced after the rows ガ, ナ, バ, マ; unvoiced otherwise), the finding's span ends after that token and the suggestion ends with the fitting one ("読み込んで" becomes "書いて"; "書いて" becomes "読んで").
-43. **Japanese, round trip.** The suggestion, tokenized on its own, must end (before an added particle) in a token whose base form is the replacement's last token. Otherwise decline.
-44. **A span that grew** (Readings 38 and 42) is taken back when the added token overlaps another status finding of the same domain: the finding then gets its original span, base-form suggestions and the flag. This is decided after all passes, before the overlap resolution.
-45. **Term check, `replacement`.** Present only for a draft whose usage status is preferred or admitted, in English or Japanese: `"generated"` when forms of this term can be generated, `"base_form"` when they cannot. English: the head can be determined (Reading 34) and the part of speech (stored, else that of the lone analysis' head) is noun, proper noun, verb or adjective. Japanese: the term ends in a token of a class in Reading 40, or in a noun (a noun needs no form). `null` in every other case.
-46. **Note in the editor.** `replacement === 'base_form'` adds the note `replacementBaseForm` as the last note of the left column.
+40. **Japanese, classes and forms.** Classes: 五段 with the rows カ, ガ, サ, タ, ナ, バ, マ, ラ, ワア; 上一段 and 下一段 (any row); サ行変格 (する); カ行変格 (来る); 形容詞. Forms generated for verbs: 連用形-一般; the three 音便 forms of 連用形 (イ音便, 促音便, 撥音便), treated as one: the stem before て and た; 終止形-一般; 連体形-一般; 仮定形-一般; 命令形; 意志推量形; and 未然形-一般 only when the token after the hit is ない or ず (the same stem before れる and せる needs another form of the replacement), and for する only before ない. For adjectives: 連用形-一般 (く), 連用形-促音便 (かっ), 終止形-一般, 連体形-一般, 仮定形-一般 (けれ). Any other class or form: decline. 行く takes 行っ before て and た.
+41. **Japanese verbs, the stem before て and た.** The hit is in that form when its form is one of the three 音便 forms, or when it is 連用形-一般 and the token after the hit is て, で, た, だ, たり, だり, たら or だら. The replacement then takes its own stem for that position (書い, 泳い, 話し, 待っ, 死ん, 遊ん, 読ん, 取っ, 買っ, 食べ, し, 来). This Reading and the next apply to verbs only; an adjective keeps the form of Reading 40.
+42. **Japanese verbs, following particle.** In the case of Reading 41, the replacement is voiced after the rows ガ, ナ, バ, マ and unvoiced otherwise. If the voicing of hit and replacement is the same, nothing but the stem changes. If it differs and the token after the hit is one of the eight of Reading 41, the span ends after that token and the suggestion ends with the fitting one ("読み込んで" becomes "書いて"; "書いて" becomes "読んで"). If it differs and the token after the hit is anything else (ちゃう, とく, じゃっ …), decline.
+43. **Japanese, round trip.** The suggestion is tokenized together with what follows it in the text up to the end of the next token (so that 書け in 書けば is read as a form of 書く and not as 書ける). The token that ends where the replacement's own part ends must have the replacement's last token as its base form. Otherwise decline.
+44. **One span per finding.** When replacements need different spans, the finding's span is the widest one any of them needs; a span grows only when every replacement of the finding was generated and all of them need the same grown span. Otherwise no span grows, and each replacement that would have needed the growth is declined.
+45. **A grown span is taken back** when its added token overlaps any other finding of the same call (exact, base-form at its original span, compound or casing) or a finding of an earlier domain of the same request. The finding then gets its original span, base-form suggestions for the replacements that needed the growth, and the flag. This happens in `check()` after all passes and before `_resolve_overlaps`. `check()` gains `earlier: Sequence[Finding] = ()`, which `create_check` fills with the findings of the domains already checked; without it a later domain's grown finding would be dropped by `drop_duplicates` where its original span would have survived.
+46. **Term check, `replacement`.** Present only for a draft whose usage status is preferred or admitted, in English or Japanese: `"generated"` when forms of this term can be generated, `"base_form"` when they cannot. English: Reading 34 does not decline for the term (so "C++" and "sign-in" give `base_form`) and the part of speech (stored, else that of the lone analysis' head) is noun, proper noun, verb or adjective. Japanese: the term ends in a token of a class in Reading 40, or in a noun (a noun needs no form). `null` in every other case.
+47. **Note in the editor.** `replacement === 'base_form'` adds the note `replacementBaseForm` as the last note of the left column.
+48. **Which dictionaries the tests use.** Checker-level tests pass the real `backend/dictionaries` directory unless a test says otherwise, as the tests of the first pull request do.
 
 ## File Structure
 
@@ -68,14 +70,15 @@ Numbered from 31, after the Readings of the first plan.
 |---|---|
 | `backend/pyproject.toml`, `backend/uv.lock` | `lemminflect==0.2.3`. |
 | `backend/app/nlp/english_forms.py` | New. The only importer of LemmInflect: `inflect`, `lemmas`, an exception list, a cache. |
-| `backend/app/checkers/replacement_forms.py` | New. The shared rules (Readings 31, 32, 37, 44) and the dispatch by language. |
+| `backend/app/checkers/replacement_forms.py` | New. The shared rules (Readings 31, 32, 37, 44, 45) and the dispatch by language. |
 | `backend/app/checkers/replacement_en.py` | New. Readings 33 to 36 and 38. |
 | `backend/app/checkers/replacement_ja.py` | New. Readings 39 to 43 and the table. |
 | `backend/app/checkers/terminology.py` | `_Entry` carries the replacement terms; `_base_form_finding` calls the generator; grown spans are taken back where needed. |
-| `backend/app/checkers/term_forms.py` | `LoneAnalysis` gains the head's index. |
+| `backend/app/checkers/term_forms.py` | `LoneAnalysis` and the cached `TermForms` gain what the generator needs (below). |
+| `backend/app/api/checks.py` | Passes the earlier domains' findings to `check()`. |
 | `backend/app/checkers/term_check.py`, `frontend/src/types.ts` | `replacement`. |
 | `frontend/src/terminology/termCheck.ts`, `TermCheckNotes.tsx`, `frontend/src/i18n/*` | The note. |
-| `scripts/curated-licenses.yaml`, `scripts/curated-license-texts/specialist-lexicon.txt`, `THIRD-PARTY-NOTICES.md` | Notices. |
+| `scripts/curated-licenses.yaml`, `scripts/curated-license-texts/specialist-lexicon.txt`, `scripts/collect-licenses.py`, `THIRD-PARTY-NOTICES.md` | Notices; the curated section gets a heading that fits more than dictionaries. |
 | `backend/tests/test_english_forms.py`, `test_replacement_en.py`, `test_replacement_ja.py` | New. |
 | `backend/tests/test_terminology_inflections.py`, `test_term_check.py`, `frontend/src/terminology/termCheck.test.ts` | Extended. |
 | `docs/backend-architecture.md`, `docs/frontend-architecture.md`, `docs/superpowers/specs/2026-11-28-terminology-t2-morphology-design.md` | Task 5. |
@@ -87,16 +90,18 @@ Numbered from 31, after the Readings of the first plan.
 
 **Files:**
 - Create: `backend/app/nlp/english_forms.py`, `backend/tests/test_english_forms.py`, `scripts/curated-license-texts/specialist-lexicon.txt`
-- Modify: `backend/pyproject.toml`, `backend/uv.lock`, `scripts/curated-licenses.yaml`, `THIRD-PARTY-NOTICES.md`
+- Modify: `backend/pyproject.toml`, `backend/uv.lock`, `scripts/curated-licenses.yaml`, `scripts/collect-licenses.py`, `THIRD-PARTY-NOTICES.md`
 
 **Interfaces:**
 - Produces, in `app/nlp/english_forms.py`:
 
 ```python
-FORM_TAGS: frozenset[str]     # NNS, VBD, VBN, VBG, VBZ, JJR, JJS
+FORM_TAGS: frozenset[str]     # NNS, VBD, VBN, VBG, VBZ, JJR, JJS (NNPS is mapped to NNS by the caller)
 def inflect(lemma: str, tag: str) -> str | None
 def lemmas(form: str, part_of_speech: PartOfSpeech) -> frozenset[str]     # case-folded; empty when unknown
 ```
+
+  `lemmas` is the union of the library's `getAllLemmas` and `getAllLemmasOOV` for the form (a proper noun is looked up as a noun) and of the lemmas whose entry in `OVERRIDES` gives this form; without the second call new words such as "kubelets" and "dockerized" would never pass the round trip.
 
   `inflect` returns the first form the library gives for a lower-case lemma and a tag in `FORM_TAGS`, after a project exception list (`OVERRIDES: dict[tuple[str, str], str]`, starting with `("grok", "VBG"): "grokking"`, `("grok", "VBD"): "grokked"`, `("grok", "VBN"): "grokked"`). It returns `None` for a tag outside `FORM_TAGS`, for a lemma longer than 64 characters or containing a character that is neither a letter nor an apostrophe, when the library is not installed, and when the library raises. Results are cached (bounded, 10,000 entries). The library is imported inside the functions.
 
@@ -105,10 +110,12 @@ def lemmas(form: str, part_of_speech: PartOfSpeech) -> frozenset[str]     # case
 
   document NNS documents · child NNS children · analysis NNS analyses · index NNS indexes|indices · policy NNS policies · box NNS boxes · leaf NNS leaves · person NNS people|persons · mouse NNS mice · criterion NNS criteria · datum NNS data · sheep NNS sheep · status NNS statuses · virus NNS viruses · directory NNS directories · save VBD saved · save VBG saving · save VBZ saves · save VBN saved · go VBD went · go VBN gone · write VBD wrote · write VBN written · run VBG running · stop VBD stopped · copy VBZ copies · copy VBD copied · set VBD set · choose VBD chose · be VBD was|were · have VBZ has · delete VBG deleting · log VBD logged · sign VBD signed · travel VBD traveled|travelled · panic VBG panicking · lie VBG lying · begin VBN begun · big JJR bigger · big JJS biggest · good JJR better · simple JJS simplest · easy JJR easier · fast JJR faster · dockerize VBD dockerized · dockerize VBG dockerizing · kubelet NNS kubelets · upsert VBD upserted · grok VBG grokking · webhook NNS webhooks · proxy NNS proxies · regex NNS regexes · repo NNS repos · schema NNS schemas|schemata · refactor VBD refactored · deploy VBZ deploys · sync VBG syncing · matrix NNS matrices|matrixes · bus NNS buses · quiz NNS quizzes
 
+  The same test asserts the round trip for every pair: the lemma is in `lemmas(form, part)` for the form `inflect` returned.
+
   Further tests: `inflect` returns `None` for the tag `NN`, for "", for a 65-letter lemma, for "c++", "a1", "🙂", and when the import of the library fails (patch the import); `lemmas("documents", noun)` contains "document" and `lemmas("went", verb)` contains "go"; a second call with the same arguments does not reach the library (count through a patch); importing `app.nlp.english_forms` does not import `lemminflect` (check `sys.modules` in a subprocess).
 - [ ] **Step 3: Run them.** Expected: fail on the missing module.
 - [ ] **Step 4: Add the dependency** (`uv add lemminflect==0.2.3` from `backend/`) and implement the module.
-- [ ] **Step 5: Notices.** Add a curated entry for the lexicon data (name `specialist-lexicon-data (in lemminflect)`, the release from Step 1 or "release not recorded by lemminflect", the terms URL as source, `text_file` from Step 1) and regenerate `THIRD-PARTY-NOTICES.md` as `scripts/collect-licenses.py` describes. The script must run on linux; use the project's container recipe if the machine is not linux, and if that is not possible, stop and report: the controller regenerates the file. The CI job `licenses` is the check.
+- [ ] **Step 5: Notices.** Add a curated entry for the lexicon data with all fields the collector reads: `name` `specialist-lexicon-data (in lemminflect)`, `version` (the release from Step 1 or "release not recorded by lemminflect"), `license` `LicenseRef-NLM-SPECIALIST-Lexicon`, `source` (the terms URL), `text_file` (from Step 1). The collector prints all curated entries under a heading about Hunspell dictionaries, and the yaml's header comment and `revision` speak of the dictionaries only: retitle the section so that it fits both kinds of entry, reword the comment, and keep `revision` as the dictionaries' revision. LemmInflect's own MIT text comes from its wheel and needs no curated entry. Then regenerate `THIRD-PARTY-NOTICES.md` as `scripts/collect-licenses.py` describes. The script must run on linux; use the project's container recipe if the machine is not linux, and if that is not possible, stop and report: the controller regenerates the file. The CI job `licenses` is the check.
 - [ ] **Step 6: Run the backend gate** on both backends. Report the suite time and the import time of the library on first use.
 - [ ] **Step 7:** Mutation-verify the exception list, the guard for odd lemmas and the lazy import.
 - [ ] **Step 8: Commit** `feat(nlp): English word forms through LemmInflect, with its notices`.
@@ -119,11 +126,11 @@ def lemmas(form: str, part_of_speech: PartOfSpeech) -> frozenset[str]     # case
 
 **Files:**
 - Create: `backend/app/checkers/replacement_forms.py`, `backend/app/checkers/replacement_en.py`, `backend/tests/test_replacement_en.py`
-- Modify: `backend/app/checkers/terminology.py`, `backend/app/checkers/term_forms.py`, `backend/tests/test_terminology_inflections.py`
+- Modify: `backend/app/checkers/terminology.py`, `backend/app/checkers/term_forms.py`, `backend/app/api/checks.py`, `backend/tests/test_terminology_inflections.py`, `backend/tests/test_check_api.py`
 
 **Interfaces:**
 - Consumes: `english_forms.inflect`, `lemmas` from Task 1; `_BaseFormHit`, `_is_inflected`, `_base_form_finding`, `_resolve_overlaps`, `accepts_pos`, `part_of_speech_of`, `head`, `analyse_lone`, `STEMS` from the first pull request.
-- Produces, in `app/checkers/term_forms.py`: `LoneAnalysis.head_index: int` (index of the head token in the term's own tokens).
+- Produces, in `app/checkers/term_forms.py`: `LoneAnalysis` gains `tokens: tuple[str, ...]` (the term's tokens as written), `spaces: tuple[str, ...]` (the whitespace after each), `head_index: int` (the index of `doc[:].root`) and `head_tag` stays; the cached `TermForms` keeps the whole `LoneAnalysis` (it holds only `lone_part` today), so the generator never analyses a replacement twice.
 - Produces, in `app/checkers/replacement_forms.py`:
 
 ```python
@@ -138,7 +145,7 @@ def generate(hit: Any, replacement: ConceptTerm, *, text: str, language: Languag
 ```
 
   `hit` is the checker's `_BaseFormHit`. `generate` applies Readings 31, 32 and 37 and dispatches to `replacement_en.generate_english` (this task) and `replacement_ja.generate_japanese` (Task 3; until then Japanese returns `None`).
-- Produces, in the checker: `_Entry.replacement_terms: list[ConceptTerm]`, in the order of `replacements`; `_base_form_finding(entry, hit, *, text, language, nlp, dictionary) -> tuple[Finding, Finding | None]`, where the second value is the finding to fall back to when the span grew (Reading 44), else `None`.
+- Produces, in the checker: `_Entry.replacement_terms: list[ConceptTerm]`, in the order of `replacements`; `_base_form_finding(entry, hit, *, text, language, nlp, dictionary) -> tuple[Finding, Finding | None]`, where the second value is the finding to fall back to when the span grew (Reading 45), else `None`; `_check_base_forms` returns these pairs, and `check(..., earlier: Sequence[Finding] = ())` takes grown spans back before `_resolve_overlaps`.
 
 - [ ] **Step 1: Write the failing tests.** In `test_replacement_en.py`, at checker level with `add_concept` and `nlp_registry`: each row creates a forbidden term with `match_inflections=True` and a preferred term, and asserts span text, `suggestions` and `suggestions_base_form`.
 
@@ -160,19 +167,19 @@ def generate(hit: Any, replacement: ConceptTerm, *, text: str, language: Languag
 
   Further tests:
   - Two admitted replacements and no preferred one, one of which declines: both suggestions in order, flag true.
-  - `test_dictionary_only_hit_gets_no_form` (Review Focus 3): a hit with `via_dictionary` true keeps the base form and the flag. Use a case from `test_terminology_inflections.py` where the English dictionary alone supports the hit, or build the hit through `_base_form_hits` with a stub pipeline document.
+  - `test_dictionary_only_hit_gets_no_form` (Review Focus 2 and 3): "FILES are missing." with the real dictionaries: the pipeline reads "FILES" as a proper noun with itself as base form, only the dictionary gives "file", so the suggestion is ["document"] with the flag true. With an empty dictionaries directory there is no finding for it at all.
   - `test_library_failure_keeps_the_base_form` (Review Focus 4): `english_forms.inflect` patched to return `None`: base form, flag true, nothing raised.
-  - `test_all_capitals_hit` (Review Focus 2): "FILES are missing." gives ["Documents"].
   - `test_round_trip_declines`: `english_forms.inflect` patched to return "documentz": base form, flag true.
-  - `test_grown_span_is_taken_back` (Reading 44): "a" is itself a forbidden term of the domain; "It is a faster way." gives the finding for "faster" with its own span, the base form and the flag.
+  - `test_grown_span_is_taken_back` (Reading 45): "a" is itself a forbidden term of the domain; "It is a faster way." gives the finding for "faster" with its own span, the base form and the flag. `test_grown_span_is_taken_back_across_domains`, through `/api/checks`: domain 1 forbids "a", domain 2 holds fast and easy; the finding for "faster" of domain 2 is still returned, with its own span.
+  - `test_several_replacements_share_one_span` (Reading 44): two admitted replacements "easy" and "quick" and no preferred one; "It is a faster way." gives the span "faster" and the suggestions ["easy", "quicker"] with the flag true ("easier" would need "an", "quicker" does not, so nothing grows and "easy" is declined).
   - `test_message_quotes_the_hit`: the message of the "a faster" finding is `Use 'easy' instead of 'faster'.`
-  - Article rule as a unit test of the function that picks the article: an for "easier", "hour", "honest"; a for "user", "unit", "one-off", "European", "document".
+  - Article rule as a unit test of the function that picks the article: an for "easier", "hour", "honest", "uninstalled", "unindexed"; a for "user", "unit", "unique", "utilized", "usable", "one-off", "European", "document"; unchanged for "SQL" and "URL".
   - German, French, Spanish, Italian: one inflected hit each still has its base form and the flag (unchanged behaviour).
   - Existing tests in `test_terminology_inflections.py` that pin base-form suggestions for English are updated to the generated form; list each changed expectation in the report.
 - [ ] **Step 2: Run them.** Expected: fail on the missing modules.
-- [ ] **Step 3: Implement** Readings 31 to 38 and 44. The generator never requests an analysis of the text; it reads the hit's tokens. The replacement's lone analysis comes from `analyse_lone` and is cached with the term's forms.
+- [ ] **Step 3: Implement** Readings 31 to 38, 44 and 45. The generator never requests an analysis of the text; it reads the hit's tokens. The replacement's lone analysis comes from `analyse_lone` and is cached with the term's forms.
 - [ ] **Step 4: Run the backend gate** on both backends. Baseline file untouched.
-- [ ] **Step 5:** Mutation-verify: the tag-to-part check of Reading 33; the head rule of Reading 34 (inflect the last token instead and watch "parts of speech" fail); the round trip; the capital rule; the article rule and its exception prefixes; the take-back of Reading 44; the dictionary-only guard.
+- [ ] **Step 5:** Mutation-verify: the tag-to-part check of Reading 33; the head rule of Reading 34 (inflect the last token instead and watch "parts of speech" fail); the round trip; the capital rule; the article rule and its exception prefixes; Reading 44; the take-back of Reading 45 within a domain and across domains; the dictionary-only guard.
 - [ ] **Step 6: Commit** `feat(terminology): English replacements take the form of the word they replace`.
 
 ---
@@ -203,17 +210,17 @@ def generate(hit: Any, replacement: ConceptTerm, *, text: str, language: Languag
   | 読み込む | ロードする | "設定を読み込みました。" | 読み込み | ["ロードし"] | false |
   | 食べる | 飲む | "パンを食べています。" | 食べて | ["飲んで"] | false |
   | 飲む | 食べる | "水を飲んでいます。" | 飲んで | ["食べて"] | false |
-  | 書く | 行く | "手紙を書いた。" | 書いた | ["行った"] | false |
+  | 書く | 行く | "手紙を書いた。" | 書い | ["行っ"] | false |
   | 美しい | 素晴らしい | "画面が美しくなかった。" | 美しく | ["素晴らしく"] | false |
   | 美しい | 素晴らしい | "画面は美しかった。" | 美しかっ | ["素晴らしかっ"] | false |
   | 美しい | きれい | "画面が美しくなかった。" | 美しく | ["きれい"] | true |
   | 読み込む | ロード | "設定を読み込みました。" | 読み込み | ["ロード"] | true |
 
-  Further tests (Review Focus 5): a hit in a form outside Reading 40 (probe for one, for example the passive stem before れる) declines; a hit before て whose replacement the tokenizer does not end in a dictionary-form verb declines; when the token after the hit is not one of the eight of Reading 41, the span does not grow; a grown span is taken back when the particle is part of another finding of the domain (Reading 44); a noun hit is unchanged ("サーバ" replaced by "サーバー" keeps its suggestion and no flag, as today).
+  Further tests (Review Focus 5): a hit in a form outside Reading 40 declines (書きゃ, 仮定形-融合; 問うて, 連用形-ウ音便); 未然形 before れる and before せる declines ("設定が読み込まれる。"), and before ない is generated for a 五段 and an 一段 replacement and for する; a 音便 hit followed by a token outside the eight declines when the voicing differs ("読み込んじゃった" with 書く) and is generated when it is the same ("書いちゃう" with 聞く); an adjective before て keeps its own form ("美しくて" gives 素晴らしく, span 美しく); a hit before て whose replacement the tokenizer does not end in a dictionary-form verb declines; when the token after the hit is not one of the eight of Reading 41, the span does not grow; a grown span is taken back when the particle is part of another finding of the domain (Reading 45); a noun hit is unchanged ("サーバ" replaced by "サーバー" keeps its suggestion and no flag, as today).
 - [ ] **Step 3: Run them.** Expected: fail, Japanese still declines everything.
 - [ ] **Step 4: Implement** Readings 39 to 43 as a table from class and form to ending, not as code per class.
 - [ ] **Step 5: Run the backend gate** on both backends.
-- [ ] **Step 6:** Mutation-verify: the voicing rule (Reading 42); the 行く exception; the same-kind rule of Reading 39; the round trip; one table entry (swap two endings and watch its row fail).
+- [ ] **Step 6:** Mutation-verify: the voicing rule (Reading 42) and its decline for other following tokens; the 未然形 condition; the round trip with the following token (tokenize the suggestion alone and watch the 書けば row fail); the 行く exception; the same-kind rule of Reading 39; the round trip; one table entry (swap two endings and watch its row fail).
 - [ ] **Step 7: Commit** `feat(terminology): Japanese replacements take the form of the word they replace`.
 
 ---
@@ -229,11 +236,11 @@ def generate(hit: Any, replacement: ConceptTerm, *, text: str, language: Languag
 
 **Text** (English, verbatim): `termCheckReplacementBaseForm`: "Replacements with this term are offered in the base form."
 
-- [ ] **Step 1: Write the failing tests.** Backend, with `nlp_registry` (Reading 45): en "document", preferred: `generated`; en "word class", preferred: `generated`; en "C++", preferred: `base_form`; en "quickly", adverb, admitted: `base_form`; en "document", forbidden: `None`; ja "書く", preferred: `generated`; ja "ロードする": `generated`; ja "サーバー": `generated`; ja "きれい", preferred: `base_form`; de "Dokument", preferred: `None`. Frontend: `termCheckNotes` emits `replacementBaseForm` last when `replacement` is `'base_form'`, and not for `'generated'`, `null` or a missing field; one rendering assertion that waits for the render.
+- [ ] **Step 1: Write the failing tests.** Backend, with `nlp_registry` (Reading 46): en "document", preferred: `generated`; en "word class", preferred: `generated`; en "C++", preferred: `base_form`; en "quickly", adverb, admitted: `base_form`; en "document", forbidden: `None`; ja "書く", preferred: `generated`; ja "ロードする": `generated`; ja "サーバー": `generated`; ja "きれい", preferred: `base_form`; de "Dokument", preferred: `None`. Frontend: `termCheckNotes` emits `replacementBaseForm` last when `replacement` is `'base_form'`, and not for `'generated'`, `null` or a missing field; one rendering assertion that waits for the render.
 - [ ] **Step 2: Run them.** Expected: fail on the missing field and note.
 - [ ] **Step 3: Implement.** Add the text to all seven catalogs in the informal register.
 - [ ] **Step 4: Run both gates.**
-- [ ] **Step 5:** Mutation-verify the status condition of Reading 45 and the note rule.
+- [ ] **Step 5:** Mutation-verify the status condition of Reading 46 and the note rule.
 - [ ] **Step 6: Commit** `feat(terminology): the term check says when a term's forms cannot be generated`.
 
 ---
@@ -244,7 +251,7 @@ def generate(hit: Any, replacement: ConceptTerm, *, text: str, language: Languag
 - Modify: `backend/scripts/measure_terminology_check.py`, `docs/backend-architecture.md`, `docs/frontend-architecture.md`, `docs/superpowers/specs/2026-11-28-terminology-t2-morphology-design.md`
 
 - [ ] **Step 1: Measure** with the script, extended by an English text in which 200 inflected hits get a generated form: the added time per check with a cold and a warm form cache, and the import time of LemmInflect on the first check. Record the table in the report.
-- [ ] **Step 2: Documents.** Backend architecture: the generators, their decline rules, the article and particle rules, the single module that imports LemmInflect and why (pickle files, global spaCy extensions, #235), the cache. Frontend architecture: the new note. Spec: section 7.2 states that LemmInflect is used and how its notices are met; 7.1 gains the rule that a dictionary-only hit gets no form; anything the tasks reported as differing from 7.1 to 7.3.
+- [ ] **Step 2: Documents.** Backend architecture: the generators, their decline rules, the article and particle rules, the single module that imports LemmInflect and why (pickle files, global spaCy extensions, #235), the cache. Frontend architecture: the new note. Spec: section 7.2 states that LemmInflect is used and how its notices are met; 7.1 gains the rule that a dictionary-only hit gets no form; the example for the article in 7.2 becomes an inflected one ("a faster" becomes "an easier"), because a hit that already is the base form keeps its suggestion and its span; anything the tasks reported as differing from 7.1 to 7.3.
 - [ ] **Step 3: Run the backend gate** on SQLite.
 - [ ] **Step 4: Commit** `docs: generated replacements for English and Japanese`.
 
@@ -257,7 +264,7 @@ Subagent-driven and sequential, one agent at a time. The controller dispatches, 
 | Task 1 | LemmInflect behind one module, notices | sonnet | A thin wrapper pinned by a table of forms; the notices follow an existing mechanism. |
 | Task 2 | English replacements | opus | Changes the one place every inflected finding is built, adds spans that grow and are taken back, and must leave four languages byte-identical. |
 | Task 3 | Japanese replacements | opus | A conjugation table whose rows depend on what the tokenizer reports; wrong rows produce wrong Japanese that no English-reading reviewer notices. |
-| **R1** | Review of Tasks 1 to 3 | opus | Scope: spec 7.1 to 7.3 and Readings 31 to 44 against the code; unchanged findings in the other languages; every decline path; the Japanese table row by row against a grammar reference the reviewer states; the notices against the lexicon's terms; that LemmInflect is imported in one place only. |
+| **R1** | Review of Tasks 1 to 3 | opus | Scope: spec 7.1 to 7.3 and Readings 31 to 45 against the code; unchanged findings in the other languages; every decline path; the Japanese table row by row against a grammar reference the reviewer states; the notices against the lexicon's terms; that LemmInflect is imported in one place only. |
 | Task 4 | Term check field and note | sonnet | One field and one note with tabulated cases. |
 | Scoped re-checks | After each fix round | sonnet | They verify named fixes on a small diff. |
 | Trial | In the browser, by the controller, on a scratch stack: an English plural and a verb form with a generated suggestion applied by one click; an article that changes; a Japanese て form with its particle; a declined replacement with note and "Suggest fix"; the editor note for a preferred term whose forms cannot be generated; a German inflected hit unchanged. | controller | |
@@ -270,6 +277,7 @@ Delivery is one pull request. The logbook entry is its last commit, written befo
 
 ## Self-review
 
-- **Spec coverage.** 7.1: Readings 31, 32, 36, 37, 44 (Tasks 2 and 3). 7.2: Readings 33 to 36 and 38, Task 1 for the source of the forms (Task 2). 7.3: Readings 39 to 43 (Task 3). `replacement` in 8.1 and 8.4: Readings 45 and 46 (Task 4).
+- **Spec coverage.** 7.1: Readings 31, 32, 36, 37, 44, 45 (Tasks 2 and 3). 7.2: Readings 33 to 36 and 38, Task 1 for the source of the forms (Task 2). 7.3: Readings 39 to 43 (Task 3). `replacement` in 8.1 and 8.4: Readings 46 and 47 (Task 4).
 - **Narrower than the spec, recorded as Readings:** a dictionary-only hit gets no form (31); the article rule applies to inflected hits only, so "a file" replaced by "archive" still reads "a archive" (spec 7.1: a hit that already is the base form keeps its suggestion as today); Japanese forms outside Reading 40 decline.
+- **Plan review** (opus, 2026-11-29): ten findings that had to be fixed and five minor ones, all worked in. Four expected results in the test tables were wrong against the pipelines ("logged in" to "signed in" needed Reading 34 to stop trusting the lone tag of the replacement's head; "FILES" is a dictionary-only hit; 書け alone is read as 書ける, so the round trip takes the following token; 書いた to 行った grows no span). The 未然形 was generated before れる and せる, where it is wrong; a voicing change before ちゃう or じゃ produced wrong Japanese; `lemmas` rejected every new word; several replacements with different spans and a grown span across domains were undefined; the licence collector needs a `license` field and a fitting heading.
 - **Open result that decides code:** the release of the lexicon in Task 1, Step 1, which only changes the wording of the notice.
