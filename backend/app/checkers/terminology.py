@@ -9,6 +9,8 @@ from app.checkers.compounds import is_compound_of, is_word
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
     TERM_FORMS,
+    TermForms,
+    _term_forms,
     accepts_pos,
     base_form,
     head,
@@ -237,14 +239,18 @@ def _base_form_finding(entry: _Entry, term: ConceptTerm, span: Any) -> Finding:
 
 
 def _base_form_hits(
-    doc: Any, language: Language, terms: Sequence[ConceptTerm], nlp: "NlpRegistry"
+    doc: Any,
+    language: Language,
+    terms: Sequence[ConceptTerm],
+    nlp: "NlpRegistry",
+    term_forms: Callable[["NlpRegistry", Language, ConceptTerm], TermForms] = TERM_FORMS.get,
 ) -> Iterator[tuple[ConceptTerm, Any]]:
     from spacy.tokens import Doc
 
     owners: list[ConceptTerm] = []
     needles: list[Any] = []
     for term in terms:
-        forms = TERM_FORMS.get(nlp, language, term).needles
+        forms = term_forms(nlp, language, term).needles
         owners.extend([term] * len(forms))
         needles.extend(forms)
     if not needles:
@@ -377,7 +383,7 @@ def find_term(
         if doc is not None:
             hits.extend(
                 _span_hit(span.text, span.start_char, span.end_char, span, language)
-                for _, span in _base_form_hits(doc, language, [term], nlp)
+                for _, span in _base_form_hits(doc, language, [term], nlp, _term_forms)
             )
     hits.extend(_exact_hits(analysis, term))
     dictionary = hunspell("de", dictionaries_dir) if language == Language.DE else None

@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 LONE_READING_LANGUAGES: frozenset[Language] = frozenset()
 
 _WORD_LIST_LANGUAGES = frozenset({Language.EN, Language.FR, Language.ES})
-_KNOWN_LANGUAGES = frozenset({Language.EN, Language.FR, Language.JA})
+_KNOWN_LANGUAGES = frozenset({Language.EN, Language.JA})
 _WORD_LIST_PARTS = {
     "noun": PartOfSpeech.NOUN,
     "verb": PartOfSpeech.VERB,
@@ -39,6 +39,13 @@ class TermCheckRequest(BaseModel):
     usage_status: UsageStatus
     match_inflections: bool = False
     match_compounds: bool = False
+
+    @field_validator("text")
+    @classmethod
+    def _text_is_visible(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("a term needs at least one visible character")
+        return value
 
 
 class Recognised(BaseModel):
