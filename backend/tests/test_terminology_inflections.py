@@ -519,9 +519,9 @@ def test_switch_off_is_not_matched_through_the_dictionary(store, nlp_registry):
 @pytest.mark.parametrize(
     ("language", "forbidden", "text", "expected"),
     [
-        (Language.FR, "supprimer", "Supprime le fichier.", ["Supprime"]),
-        (ES, "eliminar", "Elimina los ficheros.", ["Elimina"]),
-        (Language.IT, "salvare", "Lei salva il testo.", ["salva"]),
+        (Language.FR, "sauvegarder", "Il sauvegarde le document.", ["sauvegarde"]),
+        (ES, "enviar", "Ellos envían los correos.", ["envían"]),
+        (Language.IT, "eliminare", "Elimina il documento.", ["Elimina"]),
     ],
 )
 def test_dictionary_finds_what_the_pipeline_misses(
@@ -535,9 +535,101 @@ def test_dictionary_finds_what_the_pipeline_misses(
     assert texts(check(store, d, text, language, nlp_registry, DICTIONARIES)) == expected
 
 
+@pytest.mark.parametrize(
+    ("language", "forbidden", "text"),
+    [
+        (Language.FR, "supprimer", "Supprime le fichier."),  # tagged NOUN
+        (ES, "eliminar", "Elimina los ficheros."),  # tagged PROPN
+        (Language.IT, "salvare", "Lei salva il testo."),  # tagged ADJ
+    ],
+)
+def test_accepted_loss_dictionary_hit_with_a_wrong_tag(
+    store, nlp_registry, language, forbidden, text
+):
+    d = domain(store)
+    add_concept(store, d, language=language, terms=[
+        term("sostituto", P), inflected(forbidden, part_of_speech=PartOfSpeech.VERB),
+    ])
+    assert check(store, d, text, language, nlp_registry, DICTIONARIES) == []
+
+
+@pytest.mark.parametrize(
+    ("forbidden", "part_of_speech", "text"),
+    [
+        ("leiten", PartOfSpeech.VERB, "Die Leitung ist neu."),
+        ("leiten", PartOfSpeech.VERB, "Wir prüfen die Leitung."),
+        ("einstellen", PartOfSpeech.VERB, "Die Einstellungen fehlen."),
+        ("bauen", None, "Die Bauten sind alt."),
+        ("Band", PartOfSpeech.NOUN, "Sie banden das Seil."),
+    ],
+)
+def test_german_derivation_of_another_case_is_not_a_hit(
+    store, nlp_registry, forbidden, part_of_speech, text
+):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[
+        term("Ersatz", P), inflected(forbidden, part_of_speech=part_of_speech),
+    ])
+    assert check(store, d, text, DE, nlp_registry, DICTIONARIES) == []
+
+
+def test_accepted_false_hit_derivation_at_a_sentence_start(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[
+        term("führen", P), inflected("leiten", part_of_speech=PartOfSpeech.VERB),
+    ])
+    text = "Leitung ist wichtig."
+    assert texts(check(store, d, text, DE, nlp_registry, DICTIONARIES)) == ["Leitung"]
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "part_of_speech", "text"),
+    [
+        (Language.FR, "donner", None, "Nous enregistrons les données."),
+        (Language.FR, "taire", None, "Tu supprimes les fichiers."),
+        (ES, "archivar", None, "Borra el archivo."),
+        (Language.IT, "testare", None, "Lei salva il testo."),
+        (Language.IT, "testare", PartOfSpeech.VERB, "Lei salva il testo."),
+        (Language.IT, "documentare", None, "Il documento è pronto."),
+        (Language.EN, "leave", None, "The leaves are green."),
+    ],
+)
+def test_dictionary_hit_needs_the_part_of_speech_of_the_term(
+    store, nlp_registry, language, forbidden, part_of_speech, text
+):
+    d = domain(store)
+    add_concept(store, d, language=language, terms=[
+        term("sostituto", P), inflected(forbidden, part_of_speech=part_of_speech),
+    ])
+    assert check(store, d, text, language, nlp_registry, DICTIONARIES) == []
+
+
+def test_dictionary_hit_without_lone_analysis_is_rejected(nlp_registry):
+    from dataclasses import replace
+
+    from app.checkers.terminology import _dictionary_hit_ok
+
+    text = "Il sauvegarde le document."
+    doc = nlp_registry.analyze(text, "fr")
+    forms = TermForms((("sauvegarder",),), ("sauvegarder",), PartOfSpeech.VERB)
+    hit = next(_base_form_hits(
+        doc, Language.FR, [_concept_term(0, "sauvegarder")], nlp_registry,
+        dictionary=_fr_dictionary(), term_forms=lambda *_: forms,
+    ))
+    assert hit.via_dictionary and _dictionary_hit_ok(hit, text, Language.FR)
+    without_lone = hit._replace(forms=replace(forms, lone_part=None))
+    assert not _dictionary_hit_ok(without_lone, text, Language.FR)
+
+
+def _fr_dictionary():
+    from app.nlp.dictionaries import hunspell
+
+    return hunspell("fr", DICTIONARIES)
+
+
 def test_a_span_matched_by_two_sequences_is_one_hit(nlp_registry):
     doc = nlp_registry.analyze("Lösche die Datei.", "de")
-    forms = TermForms((("löschen",), ("lösche",)))
+    forms = TermForms((("löschen",), ("lösche",)), ("Lösche",), PartOfSpeech.NOUN)
     hits = list(_base_form_hits(
         doc, DE, [_concept_term(0, "Lösche")], nlp_registry,
         dictionary=_dictionary(), term_forms=lambda *_: forms,

@@ -101,9 +101,11 @@ def analyse_lone(nlp: "NlpRegistry", language: Language, text: str) -> LoneAnaly
 @dataclass(frozen=True)
 class TermForms:
     sequences: tuple[tuple[str, ...], ...]
+    written: tuple[str, ...]
+    lone_part: PartOfSpeech | None
 
 
-_NO_FORMS = TermForms(())
+_NO_FORMS = TermForms((), (), None)
 
 
 def _example_forms(
@@ -162,7 +164,11 @@ def compute_term_forms(
     )
     if stemmed is not None:
         candidates.append(stemmed)
-    return TermForms(tuple(dict.fromkeys(candidates)))
+    return TermForms(
+        tuple(dict.fromkeys(candidates)),
+        tuple(token.text for token in written),
+        part_of_speech_of(lone.head_tag) if lone is not None else None,
+    )
 
 
 class TermFormsCache:
