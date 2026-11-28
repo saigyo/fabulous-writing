@@ -86,6 +86,8 @@ A reviewer checks the code against these, not against a different reading.
 17. **Term check, `base_form`.** English, French, Spanish: set when no part-of-speech set of `lemma_index` contains the lower-cased term and the lone analysis gives a base form that one of them contains. Japanese: set when the term is one token and that token's base form differs from the term. German and Italian: only if the language is in `LONE_READING_LANGUAGES` (Task 6), from the lone analysis. Never for a term of several tokens.
 18. **The field `replacement`** of the term check (spec 8.1) is not part of this pull request.
 19. **One text for "not known as".** The note names the part of speech once and then says "forms of that kind", so that one parameterised text works in all seven locales. The spec's table (8.4) carries the same wording.
+20. **Example sequence.** Only the first occurrence of the term in its example sentence supplies base forms (confirmed in review R1).
+21. **Equal severity looks at survivors.** In Reading 12, the same-term rule counts every finding, also one that a later bullet drops; the equal-severity rule only counts findings that survived the bullets before it (confirmed in review R1).
 
 ## What the second pull request needs from this one
 
@@ -231,7 +233,7 @@ class TermForms:
     needles: tuple[Any, ...]                 # one Doc(vocab, words=sequence) per sequence, built once
 
 class TermFormsCache:
-    def __init__(self, max_entries: int = 50_000) -> None: ...
+    def __init__(self, max_entries: int = 10_000) -> None: ...
     def get(self, nlp: "NlpRegistry", language: Language, term: ConceptTerm) -> TermForms
 ```
 
