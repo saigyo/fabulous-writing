@@ -66,6 +66,6 @@ export function termCheckNotes(
     notes.push({ kind: 'notKnownAs', part: own })
   }
   if (result.known === false) notes.push({ kind: 'unknown' })
-  if (result.needs_example) notes.push({ kind: 'needsExample' })
+  if (result.needs_example && result.example === null) notes.push({ kind: 'needsExample' })
   return notes
 }

@@ -3,7 +3,7 @@ from bisect import bisect_right
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from app.checkers.compounds import is_compound_of, is_word
 from app.checkers.term_forms import (
@@ -12,9 +12,11 @@ from app.checkers.term_forms import (
     TermForms,
     accepts_pos,
     base_form,
+    base_forms,
     compute_term_forms,
     head,
     part_of_speech_of,
+    stem_dictionary,
 )
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
@@ -226,16 +228,29 @@ def _status_finding(
     )
 
 
-def _is_inflected(term: ConceptTerm, span: Any) -> bool:
-    return span.text.casefold() != term.text.casefold() and any(
-        token.text.casefold() != base_form(token) for token in span
+class _BaseFormHit(NamedTuple):
+    term: ConceptTerm
+    span: Any
+    sequence: tuple[str, ...]
+    via_dictionary: bool
+
+
+def _is_inflected(hit: _BaseFormHit) -> bool:
+    return hit.span.text.casefold() != hit.term.text.casefold() and any(
+        token.text.casefold() != element for token, element in zip(hit.span, hit.sequence)
     )
 
 
-def _base_form_finding(entry: _Entry, term: ConceptTerm, span: Any) -> Finding:
-    finding = _status_finding(entry, term, span.text, span.start_char, span.end_char)
-    finding.suggestions_base_form = bool(finding.suggestions) and _is_inflected(term, span)
+def _base_form_finding(entry: _Entry, hit: _BaseFormHit) -> Finding:
+    span = hit.span
+    finding = _status_finding(entry, hit.term, span.text, span.start_char, span.end_char)
+    finding.suggestions_base_form = bool(finding.suggestions) and _is_inflected(hit)
     return finding
+
+
+def _head_via_dictionary(span: Any, sequence: tuple[str, ...], language: Language) -> bool:
+    token = head(span, language)
+    return sequence[token.i - span.start] != base_form(token)
 
 
 def _base_form_hits(
@@ -243,21 +258,35 @@ def _base_form_hits(
     language: Language,
     terms: Sequence[ConceptTerm],
     nlp: "NlpRegistry",
-    term_forms: Callable[["NlpRegistry", Language, ConceptTerm], TermForms] = TERM_FORMS.get,
-) -> Iterator[tuple[ConceptTerm, Any]]:
-    from spacy.tokens import Doc
-
-    owners: list[ConceptTerm] = []
-    needles: list[Any] = []
-    for term in terms:
-        forms = term_forms(nlp, language, term).needles
-        owners.extend([term] * len(forms))
-        needles.extend(forms)
-    if not needles:
+    dictionary: Any | None,
+    term_forms: Callable[
+        ["NlpRegistry", Language, ConceptTerm, Any | None], TermForms
+    ] = TERM_FORMS.get,
+) -> Iterator[_BaseFormHit]:
+    by_first: dict[str, list[tuple[int, int, tuple[str, ...]]]] = {}
+    for index, term in enumerate(terms):
+        for rank, sequence in enumerate(term_forms(nlp, language, term, dictionary).sequences):
+            if sequence:
+                by_first.setdefault(sequence[0], []).append((index, rank, sequence))
+    if not by_first:
         return
-    lemmas = Doc(doc.vocab, words=[base_form(token) for token in doc])
-    for index, start, end in phrase_matches(doc.vocab, lemmas, needles, "ORTH"):
-        yield owners[index], doc[start:end]
+    forms = [base_forms(token, dictionary) for token in doc]
+    for start, first in enumerate(forms):
+        # A span that several sequences of a term match is one hit; the
+        # pipeline's reading of its head is preferred, then the earlier sequence.
+        found: dict[tuple[int, int], tuple[bool, int, tuple[str, ...]]] = {}
+        for form in first:
+            for index, rank, sequence in by_first.get(form, ()):
+                end = start + len(sequence)
+                if end > len(forms) or not all(
+                    sequence[offset] in forms[start + offset] for offset in range(1, len(sequence))
+                ):
+                    continue
+                choice = (_head_via_dictionary(doc[start:end], sequence, language), rank, sequence)
+                if (index, end) not in found or choice < found[index, end]:
+                    found[index, end] = choice
+        for (index, end), (via_dictionary, _, sequence) in sorted(found.items()):
+            yield _BaseFormHit(terms[index], doc[start:end], sequence, via_dictionary)
 
 
 def _lower_lemma(token: Any) -> str:
@@ -332,6 +361,13 @@ def _span_hit(text: str, start: int, end: int, span: Any | None, language: Langu
     )
 
 
+def _base_form_term_hit(hit: _BaseFormHit, language: Language) -> TermHit:
+    span = hit.span
+    if hit.via_dictionary:
+        return TermHit(span.text, span.start_char, span.end_char, None, " ".join(hit.sequence))
+    return _span_hit(span.text, span.start_char, span.end_char, span, language)
+
+
 def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
     text, language = analysis.text, analysis.language
     if language not in CJK_LANGUAGES:
@@ -379,9 +415,12 @@ def find_term(
     if nlp is not None and language in INFLECTION_LANGUAGES:
         doc = analysis.tokens() if language == Language.JA else analysis.analysed()
         if doc is not None:
+            dictionary = stem_dictionary(language, dictionaries_dir)
             hits.extend(
-                _span_hit(span.text, span.start_char, span.end_char, span, language)
-                for _, span in _base_form_hits(doc, language, [term], nlp, compute_term_forms)
+                _base_form_term_hit(hit, language)
+                for hit in _base_form_hits(
+                    doc, language, [term], nlp, dictionary, compute_term_forms
+                )
             )
     hits.extend(_exact_hits(analysis, term))
     if hits:
@@ -510,13 +549,17 @@ class TerminologyChecker:
             return []
         accepted = _accepted(sections)
         entry_of = {term.uid: entry for entry, term in owners}
-        hits = _base_form_hits(doc, language, [term for _, term in owners], self.nlp)
+        dictionary = stem_dictionary(language, self.dictionaries_dir)
+        hits = _base_form_hits(doc, language, [term for _, term in owners], self.nlp, dictionary)
         return [
-            _base_form_finding(entry_of[term.uid], term, span)
-            for term, span in hits
-            if _case_ok(term, analysis.text, span)
-            and accepts_pos(term.part_of_speech, head(span, language).pos_, language)
-            and not _is_accepted(span.text, accepted)
+            _base_form_finding(entry_of[hit.term.uid], hit)
+            for hit in hits
+            if _case_ok(hit.term, analysis.text, hit.span)
+            and (
+                hit.via_dictionary
+                or accepts_pos(hit.term.part_of_speech, head(hit.span, language).pos_, language)
+            )
+            and not _is_accepted(hit.span.text, accepted)
         ]
 
     def _check_compounds(

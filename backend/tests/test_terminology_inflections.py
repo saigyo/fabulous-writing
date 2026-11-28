@@ -1,7 +1,9 @@
+from pathlib import Path
+
 import pytest
 
-from app.checkers.term_forms import MAX_TERM_TEXT, TermFormsCache
-from app.checkers.terminology import TerminologyChecker
+from app.checkers.term_forms import MAX_TERM_TEXT, TermForms, TermFormsCache
+from app.checkers.terminology import TerminologyChecker, _base_form_hits
 from app.core.models import Finding, Language, Severity
 from app.nlp.analysis import TextAnalysis
 from app.nlp.registry import NlpRegistry
@@ -17,6 +19,7 @@ from tests.terminology_helpers import add_concept
 
 P, D, F = UsageStatus.PREFERRED, UsageStatus.DEPRECATED, UsageStatus.FORBIDDEN
 DE, ES = Language.DE, Language.ES
+DICTIONARIES = Path(__file__).parent.parent / "dictionaries"
 
 
 @pytest.fixture
@@ -37,9 +40,15 @@ def inflected(text: str, **fields) -> TermInput:
 
 
 def check(
-    store: TerminologyStore, domain_id: int, text: str, language: Language, nlp
+    store: TerminologyStore,
+    domain_id: int,
+    text: str,
+    language: Language,
+    nlp,
+    dictionaries_dir: Path | None = None,
 ) -> list[Finding]:
-    return TerminologyChecker(store, nlp=nlp).check(text, language, domain_id, owner_id=1)
+    checker = TerminologyChecker(store, nlp=nlp, dictionaries_dir=dictionaries_dir)
+    return checker.check(text, language, domain_id, owner_id=1)
 
 
 def texts(findings: list[Finding]) -> list[str]:
@@ -305,7 +314,7 @@ def test_cache_is_bounded(nlp_registry):
         _concept_term(i, text) for i, text in enumerate(("Datei", "Ordner", "Laufwerk"))
     )
     for concept_term in (first, second, third):
-        assert cache.get(counting, DE, concept_term).needles
+        assert cache.get(counting, DE, concept_term).sequences
     assert len(cache) == 2
     assert counting.analyze_calls == 3
     cache.get(counting, DE, third)
@@ -443,3 +452,186 @@ def test_same_term_higher_rank_yields_to_lower_rank_even_if_that_is_dropped():
     base_form = finding("a", Severity.WARNING, 3, 8)
     other = finding("b", Severity.ERROR, 0, 2)
     assert _resolve_overlaps([(exact, 0), (base_form, 1), (other, 0)], []) == [other]
+
+
+DICTIONARY_ROWS = [
+    ("löschen", PartOfSpeech.VERB, "Lösche die Datei.", ["Lösche"]),
+    ("löschen", PartOfSpeech.VERB, "Du löschst die Datei.", ["löschst"]),
+    ("löschen", PartOfSpeech.VERB, "Er hat die Datei gelöscht.", ["gelöscht"]),
+    ("entfernen", PartOfSpeech.VERB, "Entferne den Aufkleber mit dem Messer.", ["Entferne"]),
+    ("entfernen", PartOfSpeech.VERB, "Du entfernst den Aufkleber.", ["entfernst"]),
+    ("speichern", None, "Sie speichert die Daten.", ["speichert"]),
+    ("speichern", None, "Sie speicherten die Daten.", ["speicherten"]),
+    ("Handy", PartOfSpeech.NOUN, "Die Handys sind neu.", ["Handys"]),
+    ("Vertrag", PartOfSpeech.NOUN, "Wir sprechen von den Verträgen.", ["Verträgen"]),
+]
+
+
+@pytest.mark.parametrize(("forbidden", "part_of_speech", "text", "expected"), DICTIONARY_ROWS)
+def test_dictionary_stems_are_base_forms(
+    store, nlp_registry, forbidden, part_of_speech, text, expected
+):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[
+        term("Ersatz", P), inflected(forbidden, part_of_speech=part_of_speech),
+    ])
+    findings = check(store, d, text, DE, nlp_registry, DICTIONARIES)
+    assert texts(findings) == expected
+    assert all(f.suggestions_base_form for f in findings)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"), [("Lösche die Datei.", []), ("Er hat die Datei gelöscht.", ["gelöscht"])]
+)
+def test_without_dictionary_the_pipeline_is_the_only_source(
+    store, nlp_registry, tmp_path, text, expected
+):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[
+        term("entfernen", P), inflected("löschen", part_of_speech=PartOfSpeech.VERB),
+    ])
+    assert texts(check(store, d, text, DE, nlp_registry, tmp_path)) == expected
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "part_of_speech", "text"),
+    [
+        (DE, "Datei", PartOfSpeech.VERB, "Wir prüfen die Dateien."),
+        (Language.EN, "file", PartOfSpeech.NOUN, "She filed the report."),
+    ],
+)
+def test_part_of_speech_limit_holds_where_the_pipeline_matches(
+    store, nlp_registry, language, forbidden, part_of_speech, text
+):
+    d = domain(store)
+    add_concept(store, d, language=language, terms=[
+        term("Ersatz", P), inflected(forbidden, part_of_speech=part_of_speech),
+    ])
+    assert check(store, d, text, language, nlp_registry, DICTIONARIES) == []
+
+
+def test_switch_off_is_not_matched_through_the_dictionary(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("entfernen", P), term("löschen")])
+    assert check(store, d, "Lösche die Datei.", DE, nlp_registry, DICTIONARIES) == []
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "text", "expected"),
+    [
+        (Language.FR, "supprimer", "Supprime le fichier.", ["Supprime"]),
+        (ES, "eliminar", "Elimina los ficheros.", ["Elimina"]),
+        (Language.IT, "salvare", "Lei salva il testo.", ["salva"]),
+    ],
+)
+def test_dictionary_finds_what_the_pipeline_misses(
+    store, nlp_registry, language, forbidden, text, expected
+):
+    d = domain(store)
+    add_concept(store, d, language=language, terms=[
+        term("sostituto", P), inflected(forbidden, part_of_speech=PartOfSpeech.VERB),
+    ])
+    assert check(store, d, text, language, nlp_registry) == []
+    assert texts(check(store, d, text, language, nlp_registry, DICTIONARIES)) == expected
+
+
+def test_a_span_matched_by_two_sequences_is_one_hit(nlp_registry):
+    doc = nlp_registry.analyze("Lösche die Datei.", "de")
+    forms = TermForms((("löschen",), ("lösche",)))
+    hits = list(_base_form_hits(
+        doc, DE, [_concept_term(0, "Lösche")], nlp_registry,
+        dictionary=_dictionary(), term_forms=lambda *_: forms,
+    ))
+    assert [(hit.span.text, hit.sequence, hit.via_dictionary) for hit in hits] == [
+        ("Lösche", ("lösche",), False)
+    ]
+
+
+def _dictionary():
+    from app.nlp.dictionaries import hunspell
+
+    return hunspell("de", DICTIONARIES)
+
+
+class CountingDictionary:
+    def __init__(self, fail: bool = False) -> None:
+        self.lookups: list[str] = []
+        self.lookuper = self
+        self.fail = fail
+
+    def good_forms(self, word: str, **_):
+        self.lookups.append(word)
+        if self.fail:
+            raise IndexError(word)
+        return iter(())
+
+
+def test_word_cache_is_bounded():
+    from app.nlp.dictionaries import StemCache
+
+    cache = StemCache(max_entries=2)
+    dictionary = CountingDictionary()
+    for word in ("eins", "zwei", "drei"):
+        cache.get(dictionary, word)
+    assert len(cache) == 2
+    assert len(dictionary.lookups) == 3
+    cache.get(dictionary, "drei")
+    assert len(dictionary.lookups) == 3
+    cache.get(dictionary, "eins")
+    assert len(dictionary.lookups) == 4
+
+
+def test_word_cache_looks_up_the_lower_cased_form_too():
+    from app.nlp.dictionaries import StemCache
+
+    dictionary = CountingDictionary()
+    StemCache().get(dictionary, "Handys")
+    assert dictionary.lookups == ["Handys", "handys"]
+
+
+def test_failing_lookup_gives_no_stems():
+    from app.nlp.dictionaries import StemCache
+
+    assert StemCache().get(CountingDictionary(fail=True), "Lösche") == frozenset()
+
+
+def test_long_term_text_is_not_stemmed(nlp_registry):
+    from app.checkers.term_forms import compute_term_forms
+
+    long_text = " ".join(["Datei"] * 60)
+    dictionary = CountingDictionary()
+    compute_term_forms(nlp_registry, DE, _concept_term(0, long_text), dictionary)
+    assert dictionary.lookups == []
+    compute_term_forms(nlp_registry, DE, _concept_term(1, "Dateien"), dictionary)
+    assert dictionary.lookups == ["Dateien", "dateien"]
+
+
+@pytest.mark.parametrize(
+    ("code", "word", "expected"),
+    [("de", "Einstellungen", {"einstellen"}), ("fr", "I", {"i"}), ("it", "E", {"e"})],
+)
+def test_stems_come_from_affix_forms_as_written_and_lower_cased(code, word, expected):
+    from app.nlp.dictionaries import StemCache, hunspell
+
+    assert StemCache().get(hunspell(code, DICTIONARIES), word) == expected
+
+
+def test_stems_of_the_term_are_a_sequence(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Smartphone", P), inflected("Handys")])
+    (finding,) = check(store, d, "Das Handy ist neu.", DE, nlp_registry, DICTIONARIES)
+    assert finding.span.text == "Handy"
+    assert finding.suggestions_base_form is False
+    assert check(store, d, "Das Handy ist neu.", DE, nlp_registry) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "added"), [("Handys", ("handy",)), ("entfernten", None), ("Zzzqx", None)]
+)
+def test_a_term_gets_a_stem_sequence_only_from_exactly_one_stem(nlp_registry, text, added):
+    from app.checkers.term_forms import compute_term_forms
+
+    concept_term = _concept_term(0, text)
+    plain = compute_term_forms(nlp_registry, DE, concept_term).sequences
+    stemmed = compute_term_forms(nlp_registry, DE, concept_term, _dictionary()).sequences
+    assert stemmed == (plain if added is None else (*plain, added))

@@ -4,7 +4,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.checkers.term_check import LONE_READING_LANGUAGES, TermCheckRequest, check_term
+from app.checkers.term_check import (
+    LONE_READING_LANGUAGES,
+    ExampleResult,
+    TermCheckRequest,
+    check_term,
+)
 from app.checkers.term_forms import TERM_FORMS, analyse_lone, part_of_speech_of
 from app.core.models import Language
 from app.nlp.registry import NlpRegistry
@@ -31,8 +36,15 @@ def check(
     context: str = "",
     usage: UsageStatus = UsageStatus.FORBIDDEN,
     dictionaries_dir: Path | None = DICTIONARIES,
+    part_of_speech: PartOfSpeech | None = None,
 ):
-    request = TermCheckRequest(language=language, text=text, context=context, usage_status=usage)
+    request = TermCheckRequest(
+        language=language,
+        text=text,
+        context=context,
+        usage_status=usage,
+        part_of_speech=part_of_speech,
+    )
     return check_term(request, nlp=nlp, dictionaries_dir=dictionaries_dir)
 
 
@@ -250,6 +262,14 @@ def test_german_example(nlp_registry):
     assert example is not None and example.found is True
     assert (example.matched, example.part_of_speech, example.base_form) == ("Dateien", NOUN, "Datei")
     assert result.needs_example is False
+
+
+def test_example_found_through_the_dictionary_has_no_part_of_speech(nlp_registry):
+    result = check(nlp_registry, DE, "löschen", context="Lösche die Datei.", part_of_speech=VERB)
+    assert result.example == ExampleResult(
+        found=True, matched="Lösche", part_of_speech=None, base_form="löschen"
+    )
+    assert "example" not in [entry.source for entry in result.recognised]
 
 
 def test_german_compound_example(nlp_registry):
