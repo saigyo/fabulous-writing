@@ -116,6 +116,8 @@ function conceptOf(id: number, text: string, domainIds: number[]): Concept {
             source: '',
             part_of_speech: null,
             case_sensitive: false,
+            match_inflections: false,
+            match_compounds: false,
             revision: 1,
             created_at: null,
             created_by: null,

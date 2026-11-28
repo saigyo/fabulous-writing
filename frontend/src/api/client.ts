@@ -15,6 +15,8 @@ import type {
   RuleInfo,
   Scorecard,
   SectionInput,
+  TermCheckRequest,
+  TermCheckResult,
   Tier,
   TransferBasis,
   TransferOutcome,
@@ -722,6 +724,12 @@ export const moveTerm = (termId: number, body: TransferBody & { target_id: numbe
   request<TransferOutcome>(`/api/terms/${termId}/move`, {
     method: 'POST',
     body: JSON.stringify(body),
+  })
+export const postTermCheck = (body: TermCheckRequest, signal?: AbortSignal) =>
+  request<TermCheckResult>('/api/terminology/term-check', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    signal,
   })
 export const deleteConcept = (id: number) =>
   request<void>(`/api/concepts/${id}`, { method: 'DELETE' })

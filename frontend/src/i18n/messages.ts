@@ -203,6 +203,19 @@ export interface Messages {
   partOfSpeechName: (pos: PartOfSpeech) => string
   partOfSpeechNone: string
   matchCaseLabel: string
+  matchInflectionsLabel: string
+  matchCompoundsLabel: string
+  termCheckRecognised: (parts: string[]) => string
+  termCheckSetPartOfSpeech: (part: string) => string
+  termCheckNotKnownAs: (text: string, part: string) => string
+  termCheckUnknown: (text: string) => string
+  termCheckBaseForm: (text: string, base: string) => string
+  termCheckNeedsExample: string
+  termCheckExampleFound: (part: string, base: string) => string
+  termCheckExampleMissing: string
+  termCheckNoModel: string
+  termCheckNoDictionary: string
+  termCheckNoEffect: string
   addTerm: string
   removeTerm: string
   removeTermNamed: (text: string) => string

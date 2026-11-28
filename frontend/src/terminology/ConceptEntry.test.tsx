@@ -28,6 +28,8 @@ function term(id: number, text: string, over: Partial<ConceptTerm> = {}): Concep
     source: '',
     part_of_speech: null,
     case_sensitive: false,
+    match_inflections: false,
+    match_compounds: false,
     revision: 1,
     created_at: null,
     created_by: null,
@@ -122,7 +124,7 @@ function requests(): Sent[] {
 }
 
 function writes(): Sent[] {
-  return requests().filter((r) => r.method !== 'GET')
+  return requests().filter((r) => r.method !== 'GET' && r.path !== '/api/terminology/term-check')
 }
 
 const CANDIDATE = conceptOf({
@@ -1017,6 +1019,78 @@ describe('ConceptEntry term details', () => {
 
     await user.click(toggle)
     expect(within(deSection()).queryByRole('textbox', { name: en.contextLabel })).toBeNull()
+  })
+
+  it('shows the switches that fit the language of the section', async () => {
+    const user = userEvent.setup()
+    const zh = section(72, 'zh', [term(721, '登录')])
+    renderEntry({ concept: conceptOf({ sections: [DE, EN, zh] }) })
+    const inflections = { name: en.matchInflectionsLabel }
+    const compounds = { name: en.matchCompoundsLabel }
+
+    await user.click(button(en.termDetailsOf('Anmeldung'), deSection()))
+    within(deSection()).getByRole('checkbox', inflections)
+    within(deSection()).getByRole('checkbox', compounds)
+
+    await user.click(button(en.termDetailsOf('sign-in'), enSection()))
+    within(enSection()).getByRole('checkbox', inflections)
+    expect(within(enSection()).queryByRole('checkbox', compounds)).toBeNull()
+
+    await user.click(button(en.termDetailsOf('登录'), region('中文')))
+    expect(within(region('中文')).queryByRole('checkbox', inflections)).toBeNull()
+    expect(within(region('中文')).queryByRole('checkbox', compounds)).toBeNull()
+  })
+
+  it('saves the switches', async () => {
+    const user = userEvent.setup()
+    renderEntry()
+    await user.click(button(en.termDetailsOf('Anmeldung'), deSection()))
+    await user.click(within(deSection()).getByRole('checkbox', { name: en.matchInflectionsLabel }))
+    await user.click(within(deSection()).getByRole('checkbox', { name: en.matchCompoundsLabel }))
+    answer(json(200, conceptOf()))
+    await user.click(button(en.saveLanguage('Deutsch')))
+
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    const terms = writes()[0].body!.terms as Record<string, unknown>[]
+    expect(terms[0]).toMatchObject({ match_inflections: true, match_compounds: true })
+    expect(terms[1]).toMatchObject({ match_inflections: false, match_compounds: false })
+  })
+
+  it('labels the example field "Example sentence"', async () => {
+    const user = userEvent.setup()
+    renderEntry()
+    await user.click(button(en.termDetailsOf('Anmeldung'), deSection()))
+    expect(en.contextLabel).toBe('Example sentence')
+    within(deSection()).getByRole('textbox', { name: 'Example sentence' })
+  })
+
+  it('offers the recognised parts of speech and a click sets the selection', async () => {
+    const user = userEvent.setup()
+    answer(
+      json(200, {
+        recognised: [
+          { part_of_speech: 'noun', source: 'dictionary' },
+          { part_of_speech: 'verb', source: 'dictionary' },
+        ],
+        known: true,
+        base_form: null,
+        example: null,
+        needs_example: false,
+        inflections: 'supported',
+        compounds: 'supported',
+      }),
+    )
+    renderEntry()
+    await user.click(button(en.termDetailsOf('sign-in'), enSection()))
+    const verb = await within(enSection()).findByRole('button', { name: en.termCheckSetPartOfSpeech('verb') })
+    within(enSection()).getByRole('button', { name: en.termCheckSetPartOfSpeech('noun') })
+    const note = within(enSection()).getByRole('status')
+    expect(note.textContent).toContain(en.termCheckRecognised(['noun', 'verb']))
+    const select = within(enSection()).getByRole('combobox', { name: en.partOfSpeechLabel }) as HTMLSelectElement
+    expect(select.value).toBe('')
+
+    await user.click(verb)
+    expect(select.value).toBe('verb')
   })
 
   it('adds and removes a term', async () => {

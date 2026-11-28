@@ -40,6 +40,8 @@ const TERM_FIELDS = [
   'source',
   'part_of_speech',
   'case_sensitive',
+  'match_inflections',
+  'match_compounds',
 ] as const
 
 const TEXT_FIELDS = ['text', 'status_reason', 'context', 'source'] as const
@@ -58,6 +60,8 @@ export function newTerm(usageStatus: UsageStatus = 'admitted'): TermDraft {
     source: '',
     part_of_speech: null,
     case_sensitive: false,
+    match_inflections: false,
+    match_compounds: false,
   }
 }
 
@@ -73,6 +77,8 @@ function draftOf(term: ConceptTerm): TermDraft {
     source: term.source,
     part_of_speech: term.part_of_speech,
     case_sensitive: term.case_sensitive,
+    match_inflections: term.match_inflections,
+    match_compounds: term.match_compounds,
   }
 }
 
@@ -188,6 +194,8 @@ function termInput(draft: TermDraft): TermInput {
     source: draft.source,
     part_of_speech: draft.part_of_speech,
     case_sensitive: draft.case_sensitive,
+    match_inflections: draft.match_inflections,
+    match_compounds: draft.match_compounds,
   }
 }
 

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import type { Language, TermCheckResult } from '../types'
+import { newTerm, type TermDraft } from './conceptDraft'
+import { showsCompounds, showsInflections, termCheckNotes } from './termCheck'
+
+const quiet: TermCheckResult = {
+  recognised: [],
+  known: null,
+  base_form: null,
+  example: null,
+  needs_example: false,
+  inflections: 'supported',
+  compounds: 'supported',
+}
+const result = (over: Partial<TermCheckResult>): TermCheckResult => ({ ...quiet, ...over })
+const term = (over: Partial<TermDraft> = {}): TermDraft => ({ ...newTerm('forbidden'), text: 'file', ...over })
+const kinds = (t: TermDraft, r: TermCheckResult | null, language: Language = 'en') =>
+  termCheckNotes(t, language, r).map((n) => n.kind)
+
+describe('termCheckNotes', () => {
+  it('1: says a switch has no effect on a preferred or admitted term, also without a result', () => {
+    expect(kinds(term({ usage_status: 'preferred', match_inflections: true }), null)).toEqual(['noEffect'])
+    expect(kinds(term({ usage_status: 'admitted', match_compounds: true }), quiet)).toEqual(['noEffect'])
+    expect(kinds(term({ usage_status: 'forbidden', match_inflections: true }), quiet)).toEqual([])
+    expect(kinds(term({ usage_status: 'admitted' }), quiet)).toEqual([])
+  })
+  it('2: reports a missing language model only while the switch is on', () => {
+    const r = result({ inflections: 'no_model' })
+    expect(kinds(term({ match_inflections: true }), r)).toEqual(['noModel'])
+    expect(kinds(term(), r)).toEqual([])
+  })
+  it('3: reports a missing dictionary only while the switch is on', () => {
+    const r = result({ compounds: 'no_dictionary' })
+    expect(kinds(term({ match_compounds: true }), r, 'de')).toEqual(['noDictionary'])
+    expect(kinds(term(), r, 'de')).toEqual([])
+  })
+  it('4: reports the base form', () => {
+    expect(termCheckNotes(term(), 'en', result({ base_form: 'file' }))).toEqual([
+      { kind: 'baseForm', baseForm: 'file' },
+    ])
+  })
+  it('5: reports whether the example contains the term', () => {
+    const found = result({ example: { found: true, matched: 'files', part_of_speech: 'verb', base_form: 'file' } })
+    expect(termCheckNotes(term(), 'en', found)).toEqual([
+      { kind: 'exampleFound', part: 'verb', baseForm: 'file' },
+    ])
+    const missing = result({ example: { found: false, matched: null, part_of_speech: null, base_form: null } })
+    expect(kinds(term(), missing)).toEqual(['exampleMissing'])
+  })
+  it('6: lists the recognised parts of speech once each, in order, when the term has none', () => {
+    const r = result({
+      recognised: [
+        { part_of_speech: 'noun', source: 'dictionary' },
+        { part_of_speech: 'verb', source: 'dictionary' },
+        { part_of_speech: 'noun', source: 'example' },
+      ],
+    })
+    expect(termCheckNotes(term(), 'en', r)).toEqual([{ kind: 'recognised', parts: ['noun', 'verb'] }])
+    expect(kinds(term({ part_of_speech: 'noun' }), r)).toEqual([])
+  })
+  it('7: says the chosen part of speech is not among the recognised ones', () => {
+    const r = result({ recognised: [{ part_of_speech: 'noun', source: 'dictionary' }] })
+    expect(termCheckNotes(term({ part_of_speech: 'verb' }), 'en', r)).toEqual([
+      { kind: 'notKnownAs', part: 'verb' },
+    ])
+    expect(kinds(term({ part_of_speech: 'other' }), r)).toEqual([])
+    expect(kinds(term({ part_of_speech: 'noun' }), r)).toEqual([])
+    expect(kinds(term({ part_of_speech: 'verb' }), quiet)).toEqual([])
+  })
+  it('7: counts noun and proper noun as the same part of speech', () => {
+    const noun = result({ recognised: [{ part_of_speech: 'noun', source: 'dictionary' }] })
+    const proper = result({ recognised: [{ part_of_speech: 'proper_noun', source: 'dictionary' }] })
+    expect(kinds(term({ part_of_speech: 'proper_noun' }), noun)).toEqual([])
+    expect(kinds(term({ part_of_speech: 'noun' }), proper)).toEqual([])
+  })
+  it('8: says the term is unknown only when known is false', () => {
+    expect(kinds(term(), result({ known: false }))).toEqual(['unknown'])
+    expect(kinds(term(), result({ known: true }))).toEqual([])
+    expect(kinds(term(), result({ known: null }))).toEqual([])
+  })
+  it('9: asks for an example sentence', () => {
+    expect(kinds(term(), result({ needs_example: true }))).toEqual(['needsExample'])
+  })
+  it('gives several notes in the order of the rules', () => {
+    const r = result({
+      base_form: 'file',
+      recognised: [{ part_of_speech: 'noun', source: 'dictionary' }],
+      needs_example: true,
+    })
+    expect(kinds(term(), r)).toEqual(['baseForm', 'recognised', 'needsExample'])
+  })
+  it('gives nothing without a result for a term without switches', () => {
+    expect(termCheckNotes(term(), 'en', null)).toEqual([])
+  })
+})
+
+describe('which switches a language shows', () => {
+  it('shows inflections everywhere but in Chinese and compounds only in German', () => {
+    expect(showsInflections('zh')).toBe(false)
+    expect(showsInflections('ja')).toBe(true)
+    expect(showsCompounds('en')).toBe(false)
+    expect(showsCompounds('de')).toBe(true)
+  })
+})
