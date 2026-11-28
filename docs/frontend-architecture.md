@@ -833,7 +833,7 @@ section cannot be saved" or "this link is unsaved" must not be re-implemented in
 component.
 
 **Switches and term check in the term details.** Each term row starts with a disclosure triangle (a `button` with `aria-expanded`,
-the term's "Details" name as `aria-label` and `title`; ▸ closed, ▾ open) in front of the term
+the term's "Details" name as `aria-label` and `title`; ▶ closed, ▼ open, 0.7rem) in front of the term
 field; the column header has an empty first cell for it. The details panel has a fixed layout
 (grid in `App.css`): example sentence and source; then the part-of-speech selector with the
 checkboxes in one block to its right (match case, inflected forms, compounds), always in the

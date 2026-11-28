@@ -1312,7 +1312,7 @@ span.score-badge {
   padding: 0;
   border-radius: 4px;
   color: var(--text);
-  font-size: 1rem;
+  font-size: 0.7rem;
   line-height: 1;
 }
 
