@@ -341,11 +341,14 @@ function SuggestionArea({
     </p>
   )
 
-  if (suggestions.length > 0 && !(baseForm && !fetched)) {
+  const baseFormAwaitingFetch = baseForm && !fetched
+  const fetchFoundNothing = baseForm && fetched && extras[finding.id].length === 0
+  if (suggestions.length > 0 && !baseFormAwaitingFetch) {
     return (
       <div className="suggestions">
         {buttons}
         {baseForm && <p className="advice-note">{m.baseFormSuggestionNote}</p>}
+        {fetchFoundNothing && <p className="suggest-status">{m.noReplacement}</p>}
         {errorNote}
         <AdviceNotes notes={advice} />
       </div>
