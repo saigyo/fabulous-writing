@@ -32,4 +32,17 @@ describe('effectiveSuggestions', () => {
   it('returns empty when neither exists', () => {
     expect(effectiveSuggestions(finding('a', []), {})).toEqual([])
   })
+
+  it('appends fetched extras to base-form suggestions without duplicates', () => {
+    const f = { ...finding('a', ['Dokument']), suggestions_base_form: true }
+    expect(effectiveSuggestions(f, { a: ['Dokumente', 'Dokument'] })).toEqual([
+      'Dokument',
+      'Dokumente',
+    ])
+  })
+
+  it('returns the own base-form suggestions before anything was fetched', () => {
+    const f = { ...finding('a', ['Dokument']), suggestions_base_form: true }
+    expect(effectiveSuggestions(f, {})).toEqual(['Dokument'])
+  })
 })

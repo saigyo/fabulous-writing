@@ -321,32 +321,37 @@ function SuggestionArea({
       .finally(() => setApplyPending(false))
   }
 
-  if (suggestions.length > 0) {
+  const baseForm = finding.suggestions_base_form === true
+  const buttons = suggestions.map((suggestion) => (
+    <button
+      key={suggestion}
+      className="suggestion-button"
+      disabled={applyPending}
+      onClick={(event) => {
+        event.stopPropagation()
+        apply(suggestion)
+      }}
+    >
+      {suggestion}
+    </button>
+  ))
+  const errorNote = error && (
+    <p className="suggest-error" role="status">
+      {error}
+    </p>
+  )
+
+  if (suggestions.length > 0 && !(baseForm && !fetched)) {
     return (
       <div className="suggestions">
-        {suggestions.map((suggestion) => (
-          <button
-            key={suggestion}
-            className="suggestion-button"
-            disabled={applyPending}
-            onClick={(event) => {
-              event.stopPropagation()
-              apply(suggestion)
-            }}
-          >
-            {suggestion}
-          </button>
-        ))}
-        {error && (
-          <p className="suggest-error" role="status">
-            {error}
-          </p>
-        )}
+        {buttons}
+        {baseForm && <p className="advice-note">{m.baseFormSuggestionNote}</p>}
+        {errorNote}
         <AdviceNotes notes={advice} />
       </div>
     )
   }
-  if (pending) {
+  if (pending && !baseForm) {
     return <p className="suggest-status">✨ {m.askingLlm}</p>
   }
   if (fetched) {
@@ -359,21 +364,23 @@ function SuggestionArea({
   }
   return (
     <div className="suggestions">
-      <button
-        className="suggestion-button suggest-fix"
-        disabled={anyPending}
-        onClick={(event) => {
-          event.stopPropagation()
-          void fetchSuggestions(finding.id)
-        }}
-      >
-        ✨ {error ? m.retrySuggestion : m.suggestFix}
-      </button>
-      {error && (
-        <p className="suggest-error" role="status">
-          {error}
-        </p>
+      {buttons}
+      {baseForm && <p className="advice-note">{m.baseFormSuggestionNote}</p>}
+      {pending ? (
+        <p className="suggest-status">✨ {m.askingLlm}</p>
+      ) : (
+        <button
+          className="suggestion-button suggest-fix"
+          disabled={anyPending}
+          onClick={(event) => {
+            event.stopPropagation()
+            void fetchSuggestions(finding.id)
+          }}
+        >
+          ✨ {error ? m.retrySuggestion : m.suggestFix}
+        </button>
       )}
+      {errorNote}
       {error && heldBack.length > 0 && (
         <HeldBackList
           candidates={heldBack}

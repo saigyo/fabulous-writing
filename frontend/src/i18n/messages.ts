@@ -101,6 +101,7 @@ export interface Messages {
   noReplacement: string
   suggestFix: string
   retrySuggestion: string
+  baseFormSuggestionNote: string
   rewriting: string
   noRewrite: string
   rewriteSentence: string

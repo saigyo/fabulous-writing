@@ -108,6 +108,7 @@ export const de: Messages = {
   noReplacement: 'Das LLM hat keinen Ersatz gefunden.',
   suggestFix: 'Korrektur vorschlagen',
   retrySuggestion: 'Vorschlag wiederholen',
+  baseFormSuggestionNote: 'Grundform. Passe die Endung an den Satz an.',
   rewriting: 'Satz wird umformuliert…',
   noRewrite: 'Das LLM hat keine Umformulierung angeboten.',
   rewriteSentence: 'Satz umformulieren',

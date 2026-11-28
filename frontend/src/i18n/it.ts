@@ -110,6 +110,7 @@ export const it: Messages = {
   noReplacement: 'Il LLM non ha trovato alcuna sostituzione.',
   suggestFix: 'Suggerisci correzione',
   retrySuggestion: 'Riprova suggerimento',
+  baseFormSuggestionNote: 'Forma base. Adatta la desinenza alla frase.',
   rewriting: 'riscrittura della frase…',
   noRewrite: 'Il LLM non ha proposto alcuna riscrittura.',
   rewriteSentence: 'Riscrivi frase',

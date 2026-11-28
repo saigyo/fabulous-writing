@@ -100,6 +100,7 @@ export const en: Messages = {
   noReplacement: 'The LLM found no replacement.',
   suggestFix: 'Suggest fix',
   retrySuggestion: 'Retry suggestion',
+  baseFormSuggestionNote: 'Base form. Adjust the ending to fit the sentence.',
   rewriting: 'rewriting sentence…',
   noRewrite: 'The LLM offered no rewrite.',
   rewriteSentence: 'Rewrite sentence',
