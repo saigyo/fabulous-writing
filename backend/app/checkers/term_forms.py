@@ -14,6 +14,9 @@ INFLECTION_LANGUAGES: frozenset[Language] = frozenset(
     {Language.EN, Language.DE, Language.FR, Language.ES, Language.IT, Language.JA}
 )
 
+MAX_TERM_TEXT = 200
+MAX_TERM_CONTEXT = 1000
+
 POS_TAGS: dict[PartOfSpeech, frozenset[str]] = {
     PartOfSpeech.NOUN: frozenset({"NOUN", "PROPN"}),
     PartOfSpeech.PROPER_NOUN: frozenset({"NOUN", "PROPN"}),
@@ -101,17 +104,23 @@ def _example_forms(
     return tuple(map(base_form, analysed[start:end]))
 
 
-def _term_forms(nlp: "NlpRegistry", language: Language, term: ConceptTerm) -> TermForms:
+def compute_term_forms(nlp: "NlpRegistry", language: Language, term: ConceptTerm) -> TermForms:
     pipeline = nlp.get(language.value)
     if pipeline is None:
         return _NO_FORMS
     from spacy.tokens import Doc
 
     candidates = [tuple(token.text.casefold() for token in pipeline.make_doc(term.text))]
-    lone = analyse_lone(nlp, language, term.text)
+    lone = (
+        analyse_lone(nlp, language, term.text) if len(term.text) <= MAX_TERM_TEXT else None
+    )
     if lone is not None and accepts_pos(term.part_of_speech, lone.head_tag, language):
         candidates.append(lone.base_forms)
-    example = _example_forms(nlp, language, pipeline, term)
+    example = (
+        _example_forms(nlp, language, pipeline, term)
+        if len(term.context) <= MAX_TERM_CONTEXT
+        else None
+    )
     if example is not None:
         candidates.append(example)
     sequences = tuple(dict.fromkeys(candidates))
@@ -142,7 +151,7 @@ class TermFormsCache:
             if forms is not None:
                 self._entries.move_to_end(key)
                 return forms
-        forms = _term_forms(nlp, language, term)
+        forms = compute_term_forms(nlp, language, term)
         with self._lock:
             self._entries[key] = forms
             self._entries.move_to_end(key)

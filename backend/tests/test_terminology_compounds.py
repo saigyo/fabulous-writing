@@ -247,6 +247,19 @@ def hits(term_text: str, text: str, doc) -> list[tuple[str, int, int]]:
     ]
 
 
+def test_many_terms_that_do_not_occur_leave_the_one_that_does():
+    def concept(index: int, text: str) -> ConceptTerm:
+        return ConceptTerm(
+            id=index, uid=f"t{index}", text=text, usage_status=F, process_status=ProcessStatus.ACTIVE
+        )
+
+    absent = [concept(index, f"Zq{index}x") for index in range(2000)]
+    present = concept(2000, "Handy")
+    word_test = is_word(hunspell("de", DICTIONARIES))
+    found = list(_compound_hits("Der Handyvertrag läuft aus.", [*absent, present], word_test, None))
+    assert found == [(present, 4, 16)]
+
+
 def test_base_form_route_uses_the_lemma_of_the_token_at_the_candidate():
     text = "Handyverträgen"
     token = StubToken(0, "Handyverträgen", "Handyvertrag")

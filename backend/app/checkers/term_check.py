@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
+    MAX_TERM_CONTEXT,
+    MAX_TERM_TEXT,
     LoneAnalysis,
     analyse_lone,
     part_of_speech_of,
@@ -33,9 +35,9 @@ _DICTIONARY_PARTS = frozenset(_WORD_LIST_PARTS.values())
 
 class TermCheckRequest(BaseModel):
     language: Language
-    text: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=MAX_TERM_TEXT)
     part_of_speech: PartOfSpeech | None = None
-    context: str = Field(default="", max_length=1000)
+    context: str = Field(default="", max_length=MAX_TERM_CONTEXT)
     usage_status: UsageStatus
     match_inflections: bool = False
     match_compounds: bool = False

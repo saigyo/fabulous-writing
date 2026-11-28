@@ -85,6 +85,18 @@ def test_english_example(nlp_registry):
     assert recognised(result)[1:] == [(NOUN, "dictionary"), (VERB, "dictionary")]
 
 
+def test_exact_or_base_form_hit_comes_before_a_compound(nlp_registry):
+    result = check(nlp_registry, Language.DE, "Datei", context="Die Dateiliste zeigt jede Datei.")
+    assert result.example is not None
+    assert (result.example.found, result.example.matched) == (True, "Datei")
+
+
+def test_compound_is_reported_when_it_is_the_only_hit(nlp_registry):
+    result = check(nlp_registry, Language.DE, "Datei", context="Die Dateiliste zeigt alles.")
+    assert result.example is not None
+    assert (result.example.found, result.example.matched) == (True, "Dateiliste")
+
+
 def test_english_example_without_the_term(nlp_registry):
     result = check(nlp_registry, EN, "file", context="Nothing here.")
     assert result.example is not None
