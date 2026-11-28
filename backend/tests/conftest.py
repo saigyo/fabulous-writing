@@ -15,8 +15,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core import auth
-from app.core.config import Settings
+from app.core.config import NlpSettings, Settings
 from app.main import create_app
+from app.nlp.registry import NlpRegistry
 from app.services.db.sqlite import SqliteDatabase
 
 TEST_SECRET = "test-secret-value-that-is-long-enough-32"
@@ -97,6 +98,11 @@ class DocumentClock:
 
     def now_iso(self) -> str:
         return self.current.isoformat(timespec="seconds")
+
+
+@pytest.fixture(scope="session")
+def nlp_registry() -> NlpRegistry:
+    return NlpRegistry(NlpSettings().models)
 
 
 @pytest.fixture()

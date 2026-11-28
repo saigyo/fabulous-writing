@@ -22,6 +22,7 @@ from app.checkers.rules.engine import RuleConfig
 from app.checkers.terminology import TerminologyChecker
 from app.core.models import EffectiveLlmReport, Finding, Language, QualityTier, Scorecard
 from app.core.permissions import RequestedLLM
+from app.nlp.analysis import TextAnalysis
 from app.services.jobs import CheckJob, JobsAtCapacity
 
 router = APIRouter(prefix="/api", tags=["checks"])
@@ -94,9 +95,10 @@ async def create_check(
     except JobsAtCapacity as exc:
         raise HTTPException(429, "Too many checks in progress; try again shortly.") from exc
 
+    analysis = TextAnalysis(app.state.nlp, body.text, body.language)
     try:
         if "rules" in body.checkers:
-            doc = app.state.nlp.analyze(body.text, body.language.value)
+            doc = analysis.analysed()
             if doc is None:
                 job.skipped_rules = app.state.rule_engine.nlp_rule_ids(body.language)
             findings = app.state.rule_engine.check(
@@ -110,7 +112,9 @@ async def create_check(
                 # A foreign or deleted domain id yields no findings: the
                 # checker's store read is owner-scoped (spec §5.2), so there is
                 # no id vetting to do here and no existence leak to cause.
-                more = checker.check(body.text, body.language, domain_id, owner_id=user.id)
+                more = checker.check(
+                    body.text, body.language, domain_id, owner_id=user.id, analysis=analysis
+                )
                 findings.extend(drop_duplicates(more, findings))
             job.add_findings("terminology", findings)
 

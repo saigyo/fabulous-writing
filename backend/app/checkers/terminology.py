@@ -4,7 +4,9 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from app.checkers.token_matching import phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
+from app.nlp.analysis import TextAnalysis
 from app.services.terminology import (
     ConceptTerm,
     LanguageSection,
@@ -199,8 +201,16 @@ class TerminologyChecker:
         self.nlp = nlp
 
     def check(
-        self, text: str, language: Language, domain_id: int, *, owner_id: int
+        self,
+        text: str,
+        language: Language,
+        domain_id: int,
+        *,
+        owner_id: int,
+        analysis: TextAnalysis | None = None,
     ) -> list[Finding]:
+        if analysis is None:
+            analysis = TextAnalysis(self.nlp, text, language)
         sections = self.store.list_sections(domain_id, owner_id=owner_id, language=language)
         if sections is None:
             # Invisible domain (foreign or deleted): no findings, through
@@ -212,8 +222,8 @@ class TerminologyChecker:
             key=lambda entry: entry.order,
         )
         if language in CJK_LANGUAGES:
-            status = self._check_cjk(text, language, entries)
-            casing = self._casing_cjk(text, language, entries)
+            status = self._check_cjk(analysis, entries)
+            casing = self._casing_cjk(analysis, entries)
         else:
             status = self._check_regex(text, entries)
             casing = self._casing_regex(text, entries)
@@ -244,27 +254,19 @@ class TerminologyChecker:
             ),
         )
 
-    def _casing_cjk(
-        self, text: str, language: Language, entries: list[_Entry]
-    ) -> list[Finding]:
+    def _casing_cjk(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
         # Only meaningful for Latin terms embedded in CJK text: pure CJK
         # strings have no case, so lowercasing never changes them.
         cased = [(entry, term) for entry in entries for term in entry.cased]
         if not cased:
             return []
-        pipeline = self.nlp.get(language.value) if self.nlp else None
+        text = analysis.text
+        pipeline = analysis.pipeline()
         if pipeline is None:
             return self._casing_substring(text, cased)
-        from spacy.matcher import PhraseMatcher
-
-        doc = pipeline.make_doc(text)  # tokenization only
-        matcher = PhraseMatcher(pipeline.vocab, attr="LOWER")
-        for index, (_, term) in enumerate(cased):
-            matcher.add(str(index), [pipeline.make_doc(term.text)])
-        matches = sorted(
-            (int(pipeline.vocab.strings[match_id]), start, end)
-            for match_id, start, end in matcher(doc)
-        )
+        doc = analysis.tokens()
+        needles = [pipeline.make_doc(term.text) for _, term in cased]
+        matches = sorted(phrase_matches(pipeline.vocab, doc, needles, "LOWER"))
         spans = ((index, doc[start:end]) for index, start, end in matches)
         return _casing_findings(
             text,
@@ -287,17 +289,13 @@ class TerminologyChecker:
 
         return _casing_findings(text, matches())
 
-    def _check_cjk(
-        self, text: str, language: Language, entries: list[_Entry]
-    ) -> list[Finding]:
-        pipeline = self.nlp.get(language.value) if self.nlp else None
+    def _check_cjk(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
+        pipeline = analysis.pipeline()
         if pipeline is None:
             # Documented fallback without a tokenizer: may over-match inside
             # longer words, but keeps terminology working.
-            return self._check_substring(text, entries)
-        from spacy.matcher import PhraseMatcher
-
-        doc = pipeline.make_doc(text)  # tokenization only
+            return self._check_substring(analysis.text, entries)
+        doc = analysis.tokens()
         findings: list[Finding] = []
         for attr, case_sensitive in (("ORTH", True), ("LOWER", False)):
             group = [
@@ -308,11 +306,9 @@ class TerminologyChecker:
             ]
             if not group:
                 continue
-            matcher = PhraseMatcher(pipeline.vocab, attr=attr)
-            for index, (_, term) in enumerate(group):
-                matcher.add(str(index), [pipeline.make_doc(term.text)])
-            for match_id, start, end in matcher(doc):
-                entry, term = group[int(pipeline.vocab.strings[match_id])]
+            needles = [pipeline.make_doc(term.text) for _, term in group]
+            for index, start, end in phrase_matches(pipeline.vocab, doc, needles, attr):
+                entry, term = group[index]
                 span = doc[start:end]
                 findings.append(
                     _status_finding(entry, term, span.text, span.start_char, span.end_char)
