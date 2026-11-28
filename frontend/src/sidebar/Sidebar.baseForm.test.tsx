@@ -117,6 +117,20 @@ describe('base-form suggestions in the sidebar', () => {
     await waitFor(() => expect(applied).toEqual(['Dokumente']))
   })
 
+  it('says so when the fetch found no replacement', async () => {
+    fetchSuggestions.mockImplementation((id: string) => {
+      useStore.getState().setExtraSuggestions(id, [])
+      return Promise.resolve()
+    })
+    open(finding('f7', ['Dokument'], true))
+
+    fireEvent.click(await screen.findByText(new RegExp(en.suggestFix)))
+
+    expect(await screen.findByText(en.noReplacement)).toBeTruthy()
+    expect(screen.getByText('Dokument')).toBeTruthy()
+    expect(screen.getByText(en.baseFormSuggestionNote)).toBeTruthy()
+  })
+
   it('keeps the own suggestion and shows the pending state while fetching', async () => {
     open(finding('f4', ['Dokument'], true))
     useStore.setState({ suggestPendingId: 'f4' })
