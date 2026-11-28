@@ -114,6 +114,7 @@ export const es: Messages = {
   noReplacement: 'El LLM no encontró ningún reemplazo.',
   suggestFix: 'Sugerir corrección',
   retrySuggestion: 'Reintentar sugerencia',
+  baseFormSuggestionNote: 'Forma base. Ajusta la terminación para que encaje en la frase.',
   rewriting: 'reescribiendo la oración…',
   noRewrite: 'El LLM no ofreció ninguna reescritura.',
   rewriteSentence: 'Reescribir oración',

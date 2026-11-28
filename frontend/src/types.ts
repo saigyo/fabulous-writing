@@ -36,6 +36,7 @@ export interface Finding {
   message: string
   span: Span
   suggestions: string[]
+  suggestions_base_form?: boolean
   advice: string[]
 }
 
