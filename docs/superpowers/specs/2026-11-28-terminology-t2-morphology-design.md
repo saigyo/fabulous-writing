@@ -261,6 +261,21 @@ Passes 2 and 3 are skipped when the domain has no term that qualifies.
 - **Multi-word terms** are compared token by token: "parts of speech"
   has the base forms of "part of speech", "virtuellen Maschinen" those of
   "virtuelle Maschine". Measured in all five western languages.
+- **Second source of base forms.** The pipelines miss ordinary forms: the
+  small German model leaves "Lösche" (imperative at the start of a
+  sentence), "löschst", "entfernst" and "Handys" unchanged and reduces
+  "speichert" to "speicheren". Where a Hunspell dictionary is installed
+  for the language (English, German, French, Spanish, Italian), the stems
+  it gives for a token count as further base forms of that token, and
+  the stems of a term's tokens as further base forms of the term. A token
+  matches when any of its base forms equals the term's. The dictionary
+  gets right what the pipeline misses above, and "Verträgen" to
+  "Vertrag"; the pipeline gets right what the dictionary misses
+  ("gelöscht"). When the head of a hit matches only through the
+  dictionary, the part-of-speech limit is not applied to that hit,
+  because the pipeline's reading of that token is unreliable; the term
+  check then reports the example as found without a part of speech.
+  Without a dictionary the pipeline is the only source, silently.
 - **Punctuation and symbols.** A token without a letter or digit is
   compared as written, because the pipelines give all such tokens the
   same base form.
@@ -542,7 +557,7 @@ Example         [We filed the report on Monday.]
 | Selection is not among the recognised ones | "'X' is not known as a verb. Inflected forms of that kind may be missed. Add an example sentence to test it." |
 | `known` is false | "'X' is not in the dictionary. Inflected forms are recognised by rule and may be missed." |
 | `base_form` present | "'Dateien' looks like an inflected form of 'Datei'." |
-| `needs_example` | "Add an example sentence so that the part of speech can be determined." |
+| `needs_example`, and no example sentence is entered | "Add an example sentence so that the part of speech can be determined." |
 | Example given, term found | "Found in your example as a verb (base form 'file')." |
 | Example given, term not found | "Not found in your example sentence." |
 | `inflections` is `no_model` | "Inflected forms cannot be matched: the language model is not installed." |

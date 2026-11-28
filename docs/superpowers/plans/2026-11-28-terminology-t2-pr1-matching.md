@@ -571,6 +571,51 @@ export function showsCompounds(language: Language): boolean     // 'de' only
 
 The logbook entry is written as the last commit of the branch, on the owner's cue, under the pull request's number.
 
+### Task 10: The spelling dictionary as a second source of base forms
+
+Added after the owner's trial on 2026-11-28: German examples such as "Lösche die Datei." were not found, because the pipeline does not reduce these forms. Spec 6.3, "Second source of base forms".
+
+**Files:**
+- Modify: `backend/app/checkers/term_forms.py`, `backend/app/checkers/terminology.py`, `backend/app/checkers/term_check.py`, `backend/app/nlp/dictionaries.py`, `backend/scripts/measure_terminology_check.py`, `frontend/src/terminology/termCheck.ts`, `docs/backend-architecture.md`, `docs/frontend-architecture.md`
+- Test: `backend/tests/test_terminology_inflections.py`, `backend/tests/test_term_check.py`, `frontend/src/terminology/termCheck.test.ts`
+
+**Readings for this task**
+
+22. **Dictionary stems of a word:** the stems the language's Hunspell dictionary gives for the word as written and for its lower-cased form (`dictionary.lookuper.good_forms(word)`, each form's `stem`), case-folded. Looked up through one process-wide cache with a bound of 50,000 words, guarded by a lock. Languages: those in `INFLECTION_LANGUAGES` for which `hunspell(code, dictionaries_dir)` returns a dictionary; never Japanese.
+23. **Base forms of a token:** the pipeline's base form (Reading 2) and its dictionary stems. A token without a letter has only its text.
+24. **Base-form sequences of a term:** as in Reading 2, plus one sequence in which each token of the term as written is replaced by its dictionary stem where the dictionary gives exactly one; no further sequence when it gives none or several.
+25. **Base-form hit:** a run of whole tokens such that, for one sequence of the term, every element is among the base forms of the token at that position. The document is still walked once per domain; the work per token must not grow with the number of terms (look candidates up by an element, not by looping over terms).
+26. **Part-of-speech limit:** not applied to a hit whose head token matches the term's element only through a dictionary stem and not through the pipeline's base form. All other hits as in Reading 5.
+27. **`suggestions_base_form`:** as Reading 8; "differs from its base form" means the token's case-folded text is not the element of the term's sequence it matched.
+28. **Term check:** `find_term` uses the same matching. For an example hit whose head matched only through the dictionary, `part_of_speech` is `None`; `base_form` is the term's matched sequence joined by spaces; no `example` entry is added to `recognised`.
+29. **Hint.** The editor does not show `needsExample` when an example sentence is entered (`result.example !== null`).
+30. **`TerminologyChecker`** already receives `dictionaries_dir`; without it, or without a dictionary file, the pipeline is the only source.
+
+- [ ] **Step 1: Write the failing tests.** German forbidden terms with `match_inflections=True`, one parametrised test over:
+
+  | Term | Part of speech | Text | Expected hit texts |
+  |---|---|---|---|
+  | löschen | verb | "Lösche die Datei." | ["Lösche"] |
+  | löschen | verb | "Du löschst die Datei." | ["löschst"] |
+  | löschen | verb | "Er hat die Datei gelöscht." | ["gelöscht"] |
+  | entfernen | verb | "Entferne den Aufkleber mit dem Messer." | ["Entferne"] |
+  | entfernen | verb | "Du entfernst den Aufkleber." | ["entfernst"] |
+  | speichern | none | "Sie speichert die Daten." | ["speichert"] |
+  | speichern | none | "Sie speicherten die Daten." | ["speicherten"] |
+  | Handy | noun | "Die Handys sind neu." | ["Handys"] |
+  | Vertrag | noun | "Wir sprechen von den Verträgen." | ["Verträgen"] |
+
+  Further tests: each hit above has `suggestions_base_form` true when a preferred term exists; with an empty `dictionaries_dir` the first row gives nothing and "Er hat die Datei gelöscht." still gives its hit; the part-of-speech limit still rejects a pipeline-only hit of another part of speech (`test_part_of_speech_limits_hits` unchanged); a term with the switch off is not found through the dictionary; the word cache is bounded (three words with a bound of two); one case each for French, Spanish and Italian where the pipeline alone misses and the dictionary finds (probe for a form; Italian "Lei salva il testo." for "salvare" is a candidate; if a language offers none after a reasonable search, say so in the report). In `test_term_check.py`: German "löschen", verb, context "Lösche die Datei." gives `example.found` true, `matched "Lösche"`, `part_of_speech None`. In `termCheck.test.ts`: `needsExample` is not emitted when `example` is not null, and still emitted when it is null.
+- [ ] **Step 2: Run them.** Expected: the dictionary rows fail, the "gelöscht" row passes already.
+- [ ] **Step 3: Implement** Readings 22 to 30. Existing tests keep their expectations; `tests/data/terminology_baseline.json` is not edited.
+- [ ] **Step 4: Measure** with `scripts/measure_terminology_check.py`: the added time of the base-form pass with 1,000 switched-on terms, with a cold and a warm word cache, for German and English; state both in the report. More than 20 ms warm is reported, not tuned away.
+- [ ] **Step 5: Update the two architecture documents** (the second source, the cache, the part-of-speech exception, the hint rule).
+- [ ] **Step 6: Run the backend gate** on both backends and the frontend gate.
+- [ ] **Step 7:** Mutation-verify: the dictionary source (remove it and watch the first row fail); the part-of-speech exception; the hint rule; the word-cache bound.
+- [ ] **Step 8: Commit** `feat(terminology): spelling dictionary as a second source of base forms`.
+
+---
+
 ## Execution Plan
 
 Subagent-driven and sequential, one agent at a time. The controller (this session's model) dispatches, reads each report, and runs the gate itself before accepting a task: the backend gate on both backends for Tasks 1 to 6 and 9, the frontend gate for Tasks 7 and 8. Models are the `model` values of the Agent tool. A fix round goes back to the agent that did the task; after three rounds without a clean re-check the task moves to opus.
