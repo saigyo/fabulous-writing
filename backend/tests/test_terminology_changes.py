@@ -61,7 +61,7 @@ def test_created_lists_every_initial_value():
     second = entries[1]
     assert second.term_text == "sign in"
     assert second.term_language == "en"
-    assert len(second.changes) == 8
+    assert len(second.changes) == 10
     assert all(c["old"] is None for c in second.changes)
     assert {"field": "case_sensitive", "old": None, "new": False} in second.changes
     assert {"field": "part_of_speech", "old": None, "new": ""} in second.changes
@@ -195,3 +195,13 @@ def test_write_inserts_one_row_per_entry(db):
         assert row["action"] == entry.action.value
         assert json.loads(row["changes"]) == entry.changes
         assert json.loads(row["concept_labels"]) == {"en": "sign in", "de": "anmelden"}
+
+
+def test_switch_change_is_logged():
+    after = concept()
+    _en(after).terms[0].match_inflections = True
+    entries = diff(concept(), after, domain_names=NAMES)
+    assert len(entries) == 1
+    assert entries[0].action is Action.EDITED
+    assert entries[0].term_id == 11
+    assert entries[0].changes == [{"field": "match_inflections", "old": False, "new": True}]

@@ -801,3 +801,20 @@ def test_section_that_only_adopts_a_definition_is_raised_once(store):
     assert after.definition == "Sign in."
     assert after.revision == part(target, Language.EN).revision + 1
     assert outcome.target.revision == target.revision
+
+
+def test_move_and_merge_keep_the_switches(store):
+    d = store.create_domain("Cloud", owner_id=1)
+
+    def switched():
+        return section(Language.DE, term("Anmeldung", match_inflections=True, match_compounds=True))
+
+    target = concept(store, [d.id], section(Language.DE, term("Login")))
+    moved = move(store, find(concept(store, [d.id], switched()), "Anmeldung").id, target.id)
+    after = find(moved.target, "Anmeldung")
+    assert (after.match_inflections, after.match_compounds) == (True, True)
+
+    merge_source = concept(store, [d.id], switched())
+    merged = merge(store, merge_source.id, target.id)
+    kept = [t for s in merged.target.sections for t in s.terms if t.text == "Anmeldung"]
+    assert kept and all(t.match_inflections and t.match_compounds for t in kept)

@@ -55,7 +55,8 @@ def test_schema_creates_the_concept_tables(db):
         } | _AUDIT
         assert table_columns(conn, "concept_terms") == {
             "id", "uid", "section_id", "text", "usage_status", "process_status", "status_reason",
-            "context", "source", "part_of_speech", "case_sensitive", "revision",
+            "context", "source", "part_of_speech", "case_sensitive", "match_inflections", "match_compounds",
+            "revision",
         } | _AUDIT
         assert table_columns(conn, "terminology_changes") == {
             "id", "batch", "at", "user_id", "origin", "action", "concept_id", "concept_uid",
@@ -933,3 +934,46 @@ def test_audit_fields_follow_the_acting_user(store):
         c.id, domain_ids=[g.id, g2.id], revision=edited.revision, actor=other
     )
     assert linked.modified_by == 2
+
+
+def test_switches_are_stored_and_returned(store):
+    d = store.create_domain("Cloud", owner_id=1)
+    created = store.create_concept(
+        d.id,
+        [section(Language.DE, term("Anmeldung", match_inflections=True, match_compounds=True),
+                 term("Login", UsageStatus.ADMITTED))],
+        actor=ME,
+    )
+    on, off = created.sections[0].terms
+    assert (on.match_inflections, on.match_compounds) == (True, True)
+    assert (off.match_inflections, off.match_compounds) == (False, False)
+    again = store.get_concept(created.id, owner_id=1).sections[0].terms
+    assert [(t.match_inflections, t.match_compounds) for t in again] == [(True, True), (False, False)]
+
+
+def test_saving_a_flipped_switch_logs_one_edit(store, db):
+    d = store.create_domain("Cloud", owner_id=1)
+    created = store.create_concept(d.id, [section(Language.DE, term("Anmeldung"))], actor=ME)
+    sec = created.sections[0]
+    store.save_section(
+        created.id, SectionInput(
+            language=Language.DE, id=sec.id, revision=sec.revision,
+            terms=[term("Anmeldung", id=sec.terms[0].id, match_inflections=True)],
+        ), actor=ME,
+    )
+    last = changes(db)[-1]
+    assert last["action"] == "edited"
+    assert last["changes"] == [{"field": "match_inflections", "old": False, "new": True}]
+
+
+def test_existing_database_gains_the_columns(db):
+    TerminologyStore(db)
+    with db.connect() as conn:
+        conn.execute("ALTER TABLE concept_terms DROP COLUMN match_inflections")
+        conn.execute("ALTER TABLE concept_terms DROP COLUMN match_compounds")
+        _insert_concept_tree(conn)
+    store = TerminologyStore(db)
+    with db.connect() as conn:
+        concept_id = conn.execute("SELECT id FROM concepts").fetchone()["id"]
+    (found,) = store.get_concept(concept_id, owner_id=1).sections[0].terms
+    assert (found.match_inflections, found.match_compounds) == (False, False)

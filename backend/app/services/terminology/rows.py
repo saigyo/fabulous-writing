@@ -34,6 +34,8 @@ def _term_from_row(row: Any) -> ConceptTerm:
         source=row["source"],
         part_of_speech=PartOfSpeech(row["part_of_speech"]) if row["part_of_speech"] else None,
         case_sensitive=bool(row["case_sensitive"]),
+        match_inflections=bool(row["match_inflections"]),
+        match_compounds=bool(row["match_compounds"]),
         revision=row["revision"],
         created_at=row["created_at"],
         created_by=row["created_by"],

@@ -94,3 +94,12 @@ def test_each_store_construction_site_passes_the_flag(tmp_path: Path, table: str
         conn.execute(f"DROP TABLE {table}")
     with pytest.raises(RuntimeError, match=f"table '{table}' is missing"):
         create_app(_settings(tmp_path, False))
+
+
+def test_missing_term_switch_columns_fail_verification(tmp_path: Path) -> None:
+    db = SqliteDatabase(tmp_path / "old.db")
+    TerminologyStore(db)
+    with db.connect() as conn:
+        conn.execute("ALTER TABLE concept_terms DROP COLUMN match_inflections")
+    with pytest.raises(RuntimeError, match="match_inflections"):
+        TerminologyStore(db, manage_schema=False)
