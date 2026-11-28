@@ -276,3 +276,8 @@ def test_base_form_route_lowers_case_on_both_sides():
 
 def test_dictionary_sees_the_part_with_its_sharp_s():
     assert is_compound_of("Rechner", "Großrechner", lambda part: part == "groß")
+
+
+@pytest.mark.parametrize("code", ["../de", "de/../de", "DE", "deu", "", "d e"])
+def test_only_a_plain_language_code_names_a_dictionary(code):
+    assert hunspell(code, DICTIONARIES) is None
