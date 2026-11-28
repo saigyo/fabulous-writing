@@ -2,12 +2,15 @@ import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from app.checkers.compounds import is_compound_of, is_word
 from app.checkers.term_forms import INFLECTION_LANGUAGES, TERM_FORMS, accepts_pos, base_form, head
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
+from app.nlp.dictionaries import hunspell
 from app.services.terminology import (
     ConceptTerm,
     LanguageSection,
@@ -129,6 +132,7 @@ _SEVERITY = {UsageStatus.FORBIDDEN: Severity.ERROR, UsageStatus.DEPRECATED: Seve
 class _Entry:
     reported: list[ConceptTerm]
     inflected: list[ConceptTerm]
+    compounded: list[ConceptTerm]
     cased: list[ConceptTerm]
     accepted: frozenset[str]
     replacements: list[str]
@@ -144,6 +148,10 @@ def _texts(terms: list[ConceptTerm]) -> list[str]:
     return [t.text for t in _by_text(terms)]
 
 
+def _is_single_word(text: str) -> bool:
+    return not any(char.isspace() for char in text) and "-" not in text
+
+
 def _entry(section: LanguageSection) -> _Entry | None:
     enforced = [t for t in section.terms if is_enforced(t.process_status)]
     preferred = [t for t in enforced if t.usage_status == UsageStatus.PREFERRED]
@@ -154,13 +162,18 @@ def _entry(section: LanguageSection) -> _Entry | None:
         if section.language in INFLECTION_LANGUAGES
         else []
     )
+    compounded = (
+        [t for t in reported if t.match_compounds and _is_single_word(t.text)]
+        if section.language == Language.DE
+        else []
+    )
     cased = [t for t in _by_text(preferred) + _by_text(admitted) if t.case_sensitive]
     if not reported and not cased:
         return None
     accepted = frozenset(t.text for t in preferred + admitted)
     replacements = _texts(preferred) or _texts(admitted)
     order = (not preferred, replacements[0] if preferred else "")
-    return _Entry(reported, inflected, cased, accepted, replacements, section.definition, order)
+    return _Entry(reported, inflected, compounded, cased, accepted, replacements, section.definition, order)
 
 
 def _finding(
@@ -231,6 +244,54 @@ def _base_form_hits(
         yield owners[index], doc[start:end]
 
 
+_CANDIDATE = re.compile(r"[^\W\d_]+")
+
+
+def _compound_hits(
+    text: str,
+    terms: Sequence[ConceptTerm],
+    word_test: Callable[[str], bool],
+    doc: Any | None,
+) -> Iterator[tuple[ConceptTerm, int, int]]:
+    by_stem: dict[str, list[ConceptTerm]] = {}
+    for term in terms:
+        folded = term.text.lower()
+        stems = [folded, folded[:-1]] if folded.endswith("e") and len(folded) > 4 else [folded]
+        for stem in stems:
+            by_stem.setdefault(stem, []).append(term)
+    if not by_stem:
+        return
+    lengths = {len(stem) for stem in by_stem}
+    alternation = "|".join(map(re.escape, sorted(by_stem, key=len, reverse=True)))
+    stem_at = re.compile(f"(?={alternation})")
+    tokens = {token.idx: token for token in doc} if doc is not None else {}
+    for candidate in _CANDIDATE.finditer(text):
+        written = candidate.group()
+        token = tokens.get(candidate.start())
+        forms = [written.lower()]
+        if token is not None and token.text == written:
+            forms.append(base_form(token))
+        seen: set[int] = set()
+        for form in dict.fromkeys(forms):
+            for position in (m.start() for m in stem_at.finditer(form)):
+                for length in lengths:
+                    for term in by_stem.get(form[position : position + length], ()):
+                        if id(term) not in seen and is_compound_of(term.text, form, word_test):
+                            seen.add(id(term))
+                            yield term, candidate.start(), candidate.end()
+
+
+def _compound_finding(
+    entry: _Entry, term: ConceptTerm, matched: str, start: int, end: int
+) -> Finding:
+    lead = f"'{matched}' contains '{term.text}'."
+    if entry.replacements:
+        quoted = " or ".join(f"'{text}'" for text in entry.replacements)
+        lead = f"{lead} Use {quoted} instead."
+    message = _message(lead, term.status_reason, entry.definition)
+    return _finding(term, _SEVERITY[term.usage_status], message, [], matched, start, end)
+
+
 def _accepted(sections: list[LanguageSection]) -> tuple[frozenset[str], frozenset[str]]:
     terms = [
         t
@@ -283,9 +344,15 @@ def _casing_findings(
 
 
 class TerminologyChecker:
-    def __init__(self, store: TerminologyStore, nlp: "NlpRegistry | None" = None) -> None:
+    def __init__(
+        self,
+        store: TerminologyStore,
+        nlp: "NlpRegistry | None" = None,
+        dictionaries_dir: Path | None = None,
+    ) -> None:
         self.store = store
         self.nlp = nlp
+        self.dictionaries_dir = dictionaries_dir
 
     def check(
         self,
@@ -315,8 +382,10 @@ class TerminologyChecker:
             status = self._check_regex(text, entries)
             casing = self._casing_regex(text, entries)
         base_forms = self._check_base_forms(analysis, entries, sections)
+        compounds = self._check_compounds(analysis, entries, sections)
         findings = _resolve_overlaps(
-            [(f, 0) for f in status] + [(f, 1) for f in base_forms], casing
+            [(f, 0) for f in status] + [(f, 1) for f in base_forms] + [(f, 2) for f in compounds],
+            casing,
         )
         findings.sort(key=lambda f: (f.span.start, f.span.end))
         return findings
@@ -343,6 +412,32 @@ class TerminologyChecker:
             if _case_ok(term, analysis.text, span)
             and accepts_pos(term.part_of_speech, head(span, language).pos_, language)
             and not _is_accepted(span.text, accepted)
+        ]
+
+    def _check_compounds(
+        self,
+        analysis: TextAnalysis,
+        entries: list[_Entry],
+        sections: list[LanguageSection],
+    ) -> list[Finding]:
+        owners = [(entry, term) for entry in entries for term in entry.compounded]
+        if not owners:
+            return []
+        dictionary = hunspell("de", self.dictionaries_dir)
+        if dictionary is None:
+            return []
+        accepted = _accepted(sections)
+        entry_of = {term.uid: entry for entry, term in owners}
+        hits = _compound_hits(
+            analysis.text,
+            [term for _, term in owners],
+            is_word(dictionary),
+            analysis.analysed_if_ready(),
+        )
+        return [
+            _compound_finding(entry_of[term.uid], term, analysis.text[start:end], start, end)
+            for term, start, end in hits
+            if not _is_accepted(analysis.text[start:end], accepted)
         ]
 
     def _check_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:

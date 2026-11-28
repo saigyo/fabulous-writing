@@ -1,0 +1,213 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from app.checkers.compounds import is_compound_of, is_word
+from app.checkers.terminology import TerminologyChecker
+from app.core.models import Finding, Language, Severity
+from app.nlp.analysis import TextAnalysis
+from app.nlp.dictionaries import hunspell
+from app.services.terminology import TermInput, TerminologyStore, UsageStatus
+from tests.terminology_helpers import add_concept
+
+P, D, F = UsageStatus.PREFERRED, UsageStatus.DEPRECATED, UsageStatus.FORBIDDEN
+DE, EN = Language.DE, Language.EN
+DICTIONARIES = Path(__file__).parent.parent / "dictionaries"
+PAIRS = json.loads((Path(__file__).parent / "data" / "compound_pairs.json").read_text("utf-8"))
+
+
+@pytest.fixture
+def store(db) -> TerminologyStore:
+    return TerminologyStore(db)
+
+
+def domain(store: TerminologyStore, name: str = "Dev") -> int:
+    return store.create_domain(name, owner_id=None).id
+
+
+def term(text: str, usage: UsageStatus = F, **fields) -> TermInput:
+    return TermInput(text=text, usage_status=usage, **fields)
+
+
+def compound(text: str, usage: UsageStatus = F, **fields) -> TermInput:
+    return term(text, usage, match_compounds=True, **fields)
+
+
+def check(
+    store: TerminologyStore,
+    domain_id: int,
+    text: str,
+    language: Language = DE,
+    nlp=None,
+    dictionaries_dir: Path | None = DICTIONARIES,
+) -> list[Finding]:
+    checker = TerminologyChecker(store, nlp=nlp, dictionaries_dir=dictionaries_dir)
+    return checker.check(text, language, domain_id, owner_id=1)
+
+
+def texts(findings: list[Finding]) -> list[str]:
+    return [f.span.text for f in findings]
+
+
+def test_rule_on_the_measured_pairs():
+    word_test = is_word(hunspell("de", DICTIONARIES))
+    wrong = [
+        (p["term"], p["word"])
+        for p in PAIRS
+        if is_compound_of(p["term"], p["word"], word_test) != p["rule"]
+    ]
+    assert wrong == []
+    assert sum(p["rule"] != p["compound"] for p in PAIRS) == 7
+
+
+def test_compound_finding(store):
+    d = domain(store)
+    add_concept(
+        store,
+        d,
+        language=DE,
+        definition="Tragbares Telefon.",
+        terms=[
+            term("Mobiltelefon", P),
+            compound("Handy", status_reason="Umgangssprache."),
+        ],
+    )
+    [finding] = check(store, d, "Der Handyvertrag läuft aus.")
+    assert finding.span.text == "Handyvertrag"
+    assert (finding.span.start, finding.span.end) == (4, 16)
+    assert finding.message == (
+        "'Handyvertrag' contains 'Handy'. Use 'Mobiltelefon' instead. "
+        "Umgangssprache. Tragbares Telefon."
+    )
+    assert finding.suggestions == []
+    assert finding.suggestions_base_form is False
+    assert finding.severity == Severity.ERROR
+    assert finding.rule_id.startswith("terminology.")
+
+    other = domain(store, "Other")
+    add_concept(store, other, language=DE, terms=[compound("Handy")])
+    [bare] = check(store, other, "Der Handyvertrag läuft aus.")
+    assert bare.message == "'Handyvertrag' contains 'Handy'."
+
+
+def test_hyphen_parts_are_candidates(store):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound("Handy")])
+    assert texts(check(store, d, "Der Premium-Handyvertrag.")) == ["Handyvertrag"]
+    assert texts(check(store, d, "Der Handy-Vertrag.")) == ["Handy"]
+
+
+@pytest.mark.parametrize(
+    ("forbidden", "text", "expected"),
+    [
+        ("Speicher", "Die Arbeitsspeicherverwaltung ist neu.", ["Arbeitsspeicherverwaltung"]),
+        ("Datei", "Die Konfigurationsdateien fehlen.", ["Konfigurationsdateien"]),
+    ],
+)
+def test_middle_part_and_inflected_compound(store, forbidden, text, expected):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound(forbidden)])
+    assert texts(check(store, d, text)) == expected
+
+
+def test_plain_inflection_is_not_a_compound(store):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound("Datei")])
+    assert check(store, d, "Wir prüfen die Dateien.") == []
+
+
+def test_switch_off_finds_no_compound(store):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Handy")])
+    assert check(store, d, "Der Handyvertrag läuft aus.") == []
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "text"),
+    [
+        (EN, "phone", "The phonebook is old."),
+        (DE, "virtuelle Maschine", "Die virtuelle Maschinenverwaltung."),
+        (DE, "Web-Server", "Der Web-Serverraum."),
+    ],
+)
+def test_language_and_shape_limit_the_pass(store, language, forbidden, text):
+    d = domain(store)
+    add_concept(store, d, language=language, terms=[compound(forbidden)])
+    assert check(store, d, text, language) == []
+
+
+def test_accepted_compound_is_not_reported(store):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound("Handy")])
+    add_concept(store, d, language=DE, terms=[term("Handyvertrag", P)])
+    assert check(store, d, "Der Handyvertrag läuft aus.") == []
+    assert texts(check(store, d, "Der Handyvertrag und das Handyspiel.")) == ["Handyspiel"]
+
+
+def test_both_switches_give_one_finding(store, nlp_registry):
+    d = domain(store)
+    add_concept(
+        store,
+        d,
+        language=DE,
+        terms=[term("Dokument", P), compound("Datei", match_inflections=True)],
+    )
+    findings = check(store, d, "Die Konfigurationsdateien fehlen.", nlp=nlp_registry)
+    assert texts(findings) == ["Konfigurationsdateien"]
+
+
+def test_exact_hit_of_another_term_hides_the_compound_hit(store):
+    text = "Der Handyvertrag läuft aus."
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Handyvertrag")])
+    add_concept(store, d, language=DE, terms=[compound("Handy")])
+    [finding] = check(store, d, text)
+    assert "'Handyvertrag' is forbidden" in finding.message
+
+    other = domain(store, "Other")
+    add_concept(store, other, language=DE, terms=[term("Handyvertrag", D)])
+    add_concept(store, other, language=DE, terms=[compound("Handy")])
+    [finding] = check(store, other, text)
+    assert finding.severity == Severity.ERROR
+    assert finding.message == "'Handyvertrag' contains 'Handy'."
+
+
+def test_missing_dictionary_skips_the_pass(store, tmp_path):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound("Handy")])
+    assert check(store, d, "Der Handyvertrag.", dictionaries_dir=tmp_path) == []
+    assert check(store, d, "Der Handyvertrag.", dictionaries_dir=None) == []
+
+
+def test_symbol_terms_do_not_break_the_pass(store):
+    d = domain(store)
+    add_concept(
+        store, d, language=DE, terms=[compound("C++"), compound("a.b"), compound("(x)")]
+    )
+    switched_off = domain(store, "Off")
+    add_concept(store, switched_off, language=DE, terms=[term("C++"), term("a.b"), term("(x)")])
+    text = "Wir nutzen C++ und a.b und (x)."
+    assert texts(check(store, d, text)) == texts(check(store, switched_off, text))
+
+
+def test_compound_pass_requests_no_analysis(store, nlp_registry):
+    class CountingRegistry:
+        analyze_calls = 0
+
+        def get(self, language: str):
+            return nlp_registry.get(language)
+
+        def analyze(self, text: str, language: str):
+            self.analyze_calls += 1
+            return nlp_registry.analyze(text, language)
+
+    text = "Der Handyvertrag läuft aus."
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound("Handy")])
+    counting = CountingRegistry()
+    findings = TerminologyChecker(
+        store, nlp=counting, dictionaries_dir=DICTIONARIES
+    ).check(text, DE, d, owner_id=1, analysis=TextAnalysis(counting, text, DE))
+    assert texts(findings) == ["Handyvertrag"]
+    assert counting.analyze_calls == 0

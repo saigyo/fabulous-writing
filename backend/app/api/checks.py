@@ -106,7 +106,11 @@ async def create_check(
             )
             job.add_findings("rules", findings)
         if "terminology" in body.checkers and body.domain_ids:
-            checker = TerminologyChecker(app.state.terminology_store, nlp=app.state.nlp)
+            checker = TerminologyChecker(
+                app.state.terminology_store,
+                nlp=app.state.nlp,
+                dictionaries_dir=app.state.settings.dictionaries_dir,
+            )
             findings: list[Finding] = []
             for domain_id in body.domain_ids:
                 # A foreign or deleted domain id yields no findings: the

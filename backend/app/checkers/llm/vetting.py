@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.core.models import Language
+from app.nlp.dictionaries import hunspell
 
 # Frequency dictionaries shipped by pyspellchecker that we use. Word-level
 # spell checking is not meaningful for ja/zh; they rely on the other stages.
@@ -29,13 +30,6 @@ _MAX_LENGTH_RATIO = 4.0
 
 _checkers: dict[str, object] = {}
 _checkers_lock = threading.Lock()
-
-# Hunspell dictionaries (spylls) keyed by (directory, language code). When
-# installed via scripts/install-dictionaries.sh they make the gate
-# morphology-aware: affix forms and German compounds resolve properly instead
-# of relying on the frequency list alone.
-_dictionaries: dict[tuple[str, str], object] = {}
-_dictionaries_lock = threading.Lock()
 
 _ADVICE_OPEN = "(（"
 _ADVICE_CLOSE = ")）"
@@ -68,25 +62,6 @@ def _spell_checker(code: str):
             except Exception:
                 _checkers[code] = None  # degrade open: gate skips
         return _checkers[code]
-
-
-def _hunspell(code: str, dictionaries_dir: Path | None):
-    if dictionaries_dir is None:
-        return None
-    key = (str(dictionaries_dir), code)
-    with _dictionaries_lock:
-        if key not in _dictionaries:
-            _dictionaries[key] = None  # degrade open
-            if (dictionaries_dir / f"{code}.dic").is_file():
-                try:
-                    from spylls.hunspell import Dictionary
-
-                    _dictionaries[key] = Dictionary.from_files(
-                        str(dictionaries_dir / code)
-                    )
-                except Exception:
-                    pass
-        return _dictionaries[key]
 
 
 def split_advice(candidates: list[str]) -> tuple[list[str], list[str]]:
@@ -148,7 +123,7 @@ def _unknown_words(
     if not unknown:
         return []
     offending = list(dict.fromkeys(w for w in words if w.lower() in unknown))
-    dictionary = _hunspell(code, dictionaries_dir)
+    dictionary = hunspell(code, dictionaries_dir)
     if dictionary is None:
         return offending
     # Union gate: hunspell rescues frequency-unknown words that are
