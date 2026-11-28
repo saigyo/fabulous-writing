@@ -1127,6 +1127,43 @@ describe('ConceptEntry term details', () => {
     expect(select.value).toBe('verb')
   })
 
+  it('dims the notes of an earlier text and disables their buttons until the new answer arrives', async () => {
+    const user = userEvent.setup()
+    answerTermCheck(
+      json(200, {
+        recognised: [
+          { part_of_speech: 'noun', source: 'dictionary' },
+          { part_of_speech: 'verb', source: 'dictionary' },
+        ],
+        known: true,
+        base_form: null,
+        example: null,
+        needs_example: false,
+        inflections: 'supported',
+        compounds: 'supported',
+      }),
+    )
+    renderEntry()
+    await user.click(button(en.termDetailsOf('sign-in'), enSection()))
+    const verb = (await within(enSection()).findByRole('button', {
+      name: en.termCheckSetPartOfSpeech('verb'),
+    })) as HTMLButtonElement
+    const notes = within(enSection()).getByRole('status')
+    expect(notes.getAttribute('aria-busy')).toBeNull()
+    expect(verb.disabled).toBe(false)
+
+    await user.type(termTexts(enSection())[0], 's')
+    expect(notes.getAttribute('aria-busy')).toBe('true')
+    expect(notes.className).toContain('term-check-notes-stale')
+    expect(verb.disabled).toBe(true)
+    const select = within(enSection()).getByRole('combobox', { name: en.partOfSpeechLabel }) as HTMLSelectElement
+    await user.click(verb)
+    expect(select.value).toBe('')
+
+    await waitFor(() => expect(verb.disabled).toBe(false))
+    expect(notes.getAttribute('aria-busy')).toBeNull()
+  })
+
   it('says an example was found even without a part of speech', async () => {
     const user = userEvent.setup()
     answerTermCheck(

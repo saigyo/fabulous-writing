@@ -195,6 +195,7 @@ function TermRow({
   const m = useMessages()
   const [open, setOpen] = useState(false)
   const check = useTermCheck(language, term, open)
+  const notes = termCheckNotes(term, language, check.result)
   const locked = saving || readOnly
   const text = term.text.trim()
   const detailsName = text ? m.termDetailsOf(text) : m.termDetails
@@ -279,7 +280,7 @@ function TermRow({
               onChange={(event) => onChange({ source: event.target.value })}
             />
           </label>
-          <div className="term-details-options">
+          <div className="term-details-column">
             <label>
               <span>{m.partOfSpeechLabel}</span>
               <select
@@ -297,6 +298,15 @@ function TermRow({
                 ))}
               </select>
             </label>
+            <TermCheckNotes
+              notes={notes.filter((note) => note.kind !== 'noEffect')}
+              text={text}
+              disabled={locked}
+              stale={!check.current}
+              onSetPartOfSpeech={(part) => onChange({ part_of_speech: part })}
+            />
+          </div>
+          <div className="term-details-column">
             <div className="term-switches">
               <label className="term-match-case">
                 <input
@@ -330,13 +340,14 @@ function TermRow({
                 </label>
               )}
             </div>
+            <TermCheckNotes
+              notes={notes.filter((note) => note.kind === 'noEffect')}
+              text={text}
+              disabled={locked}
+              className="term-switch-hint"
+              onSetPartOfSpeech={() => {}}
+            />
           </div>
-          <TermCheckNotes
-            notes={termCheckNotes(term, language, check)}
-            text={text}
-            disabled={locked}
-            onSetPartOfSpeech={(part) => onChange({ part_of_speech: part })}
-          />
           {onMove && (
             <div className="term-details-foot">
               <button type="button" className="plain-button" disabled={moveBlocked} onClick={onMove}>

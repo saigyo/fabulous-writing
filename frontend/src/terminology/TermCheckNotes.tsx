@@ -7,11 +7,15 @@ export function TermCheckNotes({
   notes,
   text,
   disabled,
+  stale = false,
+  className = '',
   onSetPartOfSpeech,
 }: {
   notes: TermCheckNote[]
   text: string
   disabled: boolean
+  stale?: boolean
+  className?: string
   onSetPartOfSpeech: (part: PartOfSpeech) => void
 }) {
   const m = useMessages()
@@ -50,7 +54,11 @@ export function TermCheckNotes({
   }
 
   return (
-    <ul className="term-check-notes" role="status">
+    <ul
+      className={`term-check-notes${stale ? ' term-check-notes-stale' : ''} ${className}`.trim()}
+      role="status"
+      aria-busy={stale || undefined}
+    >
       {notes.map((note) => (
         <li key={note.kind}>
           {noteText(note, m)}
@@ -61,7 +69,7 @@ export function TermCheckNotes({
                 type="button"
                 className="link-button"
                 aria-label={m.termCheckSetPartOfSpeech(m.partOfSpeechName(part))}
-                disabled={disabled}
+                disabled={disabled || stale}
                 onClick={() => onSetPartOfSpeech(part)}
               >
                 {m.partOfSpeechName(part)}

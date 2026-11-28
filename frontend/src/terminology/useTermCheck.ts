@@ -5,8 +5,10 @@ import type { TermDraft } from './conceptDraft'
 
 const DEBOUNCE_MS = 400
 
-export function useTermCheck(language: Language, term: TermDraft, enabled: boolean): TermCheckResult | null {
-  const [answer, setAnswer] = useState<TermCheckResult | null>(null)
+export type TermCheck = { result: TermCheckResult | null; current: boolean }
+
+export function useTermCheck(language: Language, term: TermDraft, enabled: boolean): TermCheck {
+  const [answer, setAnswer] = useState<{ key: string; result: TermCheckResult } | null>(null)
   const text = term.text.trim()
   const active = enabled && text !== ''
   const request: TermCheckRequest = {
@@ -27,7 +29,7 @@ export function useTermCheck(language: Language, term: TermDraft, enabled: boole
     const timer = setTimeout(() => {
       postTermCheck(JSON.parse(key) as TermCheckRequest, controller.signal).then(
         (result) => {
-          if (!controller.signal.aborted) setAnswer(result)
+          if (!controller.signal.aborted) setAnswer({ key, result })
         },
         () => {
           if (!controller.signal.aborted) setAnswer(null)
@@ -40,5 +42,5 @@ export function useTermCheck(language: Language, term: TermDraft, enabled: boole
     }
   }, [active, key])
 
-  return active ? answer : null
+  return active && answer ? { result: answer.result, current: answer.key === key } : { result: null, current: false }
 }

@@ -62,7 +62,7 @@ describe('useTermCheck', () => {
     await act(async () => vi.advanceTimersByTimeAsync(100))
     expect(post).toHaveBeenCalledTimes(1)
     expect(post.mock.calls[0][0]).toMatchObject({ language: 'en', text: 'files', usage_status: 'forbidden' })
-    expect(result.current).toEqual(answer('file'))
+    expect(result.current.result).toEqual(answer('file'))
   })
 
   it.each([
@@ -85,7 +85,7 @@ describe('useTermCheck', () => {
     const { result } = renderHook(() => useTermCheck('en', term(), true))
     await act(async () => vi.advanceTimersByTimeAsync(400))
     expect(post).toHaveBeenCalledTimes(1)
-    expect(result.current).toBeNull()
+    expect(result.current.result).toBeNull()
   })
 
   it('returns only the answer of the latest request when an earlier one arrives late', async () => {
@@ -103,7 +103,7 @@ describe('useTermCheck', () => {
 
     await act(async () => second.resolve(answer('file')))
     await act(async () => first.resolve(answer('fil')))
-    expect(result.current).toEqual(answer('file'))
+    expect(result.current.result).toEqual(answer('file'))
   })
 
   it('keeps the previous answer while the answer to a change is pending', async () => {
@@ -113,13 +113,17 @@ describe('useTermCheck', () => {
       initialProps: { t: term({ text: 'fil' }) },
     })
     await act(async () => vi.advanceTimersByTimeAsync(400))
-    expect(result.current).toEqual(answer('fil'))
+    expect(result.current.result).toEqual(answer('fil'))
+    expect(result.current.current).toBe(true)
     rerender({ t: term({ text: 'file' }) })
-    expect(result.current).toEqual(answer('fil'))
+    expect(result.current.result).toEqual(answer('fil'))
+    expect(result.current.current).toBe(false)
     await act(async () => vi.advanceTimersByTimeAsync(400))
-    expect(result.current).toEqual(answer('fil'))
+    expect(result.current.result).toEqual(answer('fil'))
+    expect(result.current.current).toBe(false)
     await act(async () => next.resolve(answer('file')))
-    expect(result.current).toEqual(answer('file'))
+    expect(result.current.result).toEqual(answer('file'))
+    expect(result.current.current).toBe(true)
   })
 
   it('clears the answer when the request for a change fails', async () => {
@@ -128,10 +132,10 @@ describe('useTermCheck', () => {
       initialProps: { t: term({ text: 'fil' }) },
     })
     await act(async () => vi.advanceTimersByTimeAsync(400))
-    expect(result.current).toEqual(answer('fil'))
+    expect(result.current.result).toEqual(answer('fil'))
     rerender({ t: term({ text: 'file' }) })
     await act(async () => vi.advanceTimersByTimeAsync(400))
-    expect(result.current).toBeNull()
+    expect(result.current.result).toBeNull()
   })
 
   it('clears the answer when the hook is disabled and does not bring it back when enabled again', async () => {
@@ -140,11 +144,11 @@ describe('useTermCheck', () => {
       initialProps: { on: true },
     })
     await act(async () => vi.advanceTimersByTimeAsync(400))
-    expect(result.current).toEqual(answer('file'))
+    expect(result.current.result).toEqual(answer('file'))
     rerender({ on: false })
-    expect(result.current).toBeNull()
+    expect(result.current.result).toBeNull()
     rerender({ on: true })
-    expect(result.current).toBeNull()
+    expect(result.current.result).toBeNull()
   })
 
   it('clears the answer when the text becomes blank', async () => {
@@ -154,7 +158,7 @@ describe('useTermCheck', () => {
     })
     await act(async () => vi.advanceTimersByTimeAsync(400))
     rerender({ t: term({ text: ' ' }) })
-    expect(result.current).toBeNull()
+    expect(result.current.result).toBeNull()
   })
 
   it('makes no second call for a re-render with an equal draft', async () => {

@@ -1349,12 +1349,11 @@ span.score-badge {
   gap: 0.4rem;
 }
 
-.term-details-options {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
-  gap: 0.4rem 0.75rem;
-  align-items: start;
+.term-details-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
 }
 
 .term-switches {
@@ -1364,19 +1363,25 @@ span.score-badge {
 }
 
 @media (max-width: 40rem) {
-  .term-details,
-  .term-details-options {
+  .term-details {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .term-check-notes {
   grid-column: 1 / -1;
-  max-width: 72ch;
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--text-dim);
+}
+
+.term-check-notes-stale {
+  opacity: 0.5;
+}
+
+.term-switch-hint {
+  font-size: 0.8rem;
 }
 
 .term-check-notes .link-button {
