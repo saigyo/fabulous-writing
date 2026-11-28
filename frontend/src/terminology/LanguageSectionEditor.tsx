@@ -136,6 +136,7 @@ export function LanguageSectionEditor({
           />
           {!readOnly && <p className="section-note">{m.baseFormHint}</p>}
           <div className="term-row term-head" aria-hidden="true">
+            <span />
             <span>{m.termLabel}</span>
             <span>{m.usageStatusLabel}</span>
             <span>{m.processStatusLabel}</span>
@@ -201,6 +202,17 @@ function TermRow({
 
   return (
     <div className="term-row">
+      <button
+        type="button"
+        className="icon-button term-toggle"
+        aria-label={detailsName}
+        title={detailsName}
+        aria-expanded={open}
+        disabled={saving}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? '▾' : '▸'}
+      </button>
       <input
         aria-label={m.termLabel}
         value={term.text}
@@ -236,16 +248,6 @@ function TermRow({
         onChange={(event) => onChange({ status_reason: event.target.value })}
       />
       <span className="term-actions">
-        <button
-          type="button"
-          className="link-button"
-          aria-label={detailsName}
-          aria-expanded={open}
-          disabled={saving}
-          onClick={() => setOpen(!open)}
-        >
-          {m.termDetails} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-        </button>
         {!readOnly && (
           <button
             type="button"
@@ -277,60 +279,64 @@ function TermRow({
               onChange={(event) => onChange({ source: event.target.value })}
             />
           </label>
-          <label>
-            <span>{m.partOfSpeechLabel}</span>
-            <select
-              value={term.part_of_speech ?? ''}
-              disabled={locked}
-              onChange={(event) =>
-                onChange({ part_of_speech: (event.target.value || null) as PartOfSpeech | null })
-              }
-            >
-              <option value="">{m.partOfSpeechNone}</option>
-              {PARTS_OF_SPEECH.map((pos) => (
-                <option key={pos} value={pos}>
-                  {m.partOfSpeechName(pos)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="term-details-options">
+            <label>
+              <span>{m.partOfSpeechLabel}</span>
+              <select
+                value={term.part_of_speech ?? ''}
+                disabled={locked}
+                onChange={(event) =>
+                  onChange({ part_of_speech: (event.target.value || null) as PartOfSpeech | null })
+                }
+              >
+                <option value="">{m.partOfSpeechNone}</option>
+                {PARTS_OF_SPEECH.map((pos) => (
+                  <option key={pos} value={pos}>
+                    {m.partOfSpeechName(pos)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="term-switches">
+              <label className="term-match-case">
+                <input
+                  type="checkbox"
+                  checked={term.case_sensitive ?? false}
+                  disabled={locked}
+                  onChange={(event) => onChange({ case_sensitive: event.target.checked })}
+                />
+                <span>{m.matchCaseLabel}</span>
+              </label>
+              {showsInflections(language) && (
+                <label className="term-match-case">
+                  <input
+                    type="checkbox"
+                    checked={term.match_inflections ?? false}
+                    disabled={locked}
+                    onChange={(event) => onChange({ match_inflections: event.target.checked })}
+                  />
+                  <span>{m.matchInflectionsLabel}</span>
+                </label>
+              )}
+              {showsCompounds(language) && (
+                <label className="term-match-case">
+                  <input
+                    type="checkbox"
+                    checked={term.match_compounds ?? false}
+                    disabled={locked}
+                    onChange={(event) => onChange({ match_compounds: event.target.checked })}
+                  />
+                  <span>{m.matchCompoundsLabel}</span>
+                </label>
+              )}
+            </div>
+          </div>
           <TermCheckNotes
             notes={termCheckNotes(term, language, check)}
             text={text}
             disabled={locked}
             onSetPartOfSpeech={(part) => onChange({ part_of_speech: part })}
           />
-          <label className="term-match-case">
-            <input
-              type="checkbox"
-              checked={term.case_sensitive ?? false}
-              disabled={locked}
-              onChange={(event) => onChange({ case_sensitive: event.target.checked })}
-            />
-            <span>{m.matchCaseLabel}</span>
-          </label>
-          {showsInflections(language) && (
-            <label className="term-match-case">
-              <input
-                type="checkbox"
-                checked={term.match_inflections ?? false}
-                disabled={locked}
-                onChange={(event) => onChange({ match_inflections: event.target.checked })}
-              />
-              <span>{m.matchInflectionsLabel}</span>
-            </label>
-          )}
-          {showsCompounds(language) && (
-            <label className="term-match-case">
-              <input
-                type="checkbox"
-                checked={term.match_compounds ?? false}
-                disabled={locked}
-                onChange={(event) => onChange({ match_compounds: event.target.checked })}
-              />
-              <span>{m.matchCompoundsLabel}</span>
-            </label>
-          )}
           {onMove && (
             <div className="term-details-foot">
               <button type="button" className="plain-button" disabled={moveBlocked} onClick={onMove}>

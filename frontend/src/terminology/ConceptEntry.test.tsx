@@ -1039,6 +1039,22 @@ describe('ConceptEntry term details', () => {
     expect(within(deSection()).queryByRole('textbox', { name: en.contextLabel })).toBeNull()
   })
 
+  it('has a disclosure toggle in front of the term field', async () => {
+    const user = userEvent.setup()
+    renderEntry()
+    const toggle = button(en.termDetailsOf('Login'), deSection())
+    const input = termTexts(deSection()).find((i) => i.value === 'Login')!
+    expect(toggle.getAttribute('type')).toBe('button')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle.textContent).toBe('▸')
+    expect(toggle.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toggle.textContent).toBe('▾')
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('shows the switches that fit the language of the section', async () => {
     const user = userEvent.setup()
     const zh = section(72, 'zh', [term(721, '登录')])
@@ -1189,7 +1205,7 @@ describe('ConceptEntry term details', () => {
     const user = userEvent.setup()
     renderEntry()
     const details = button(en.termDetailsOf('sign-in'), enSection())
-    expect(details.textContent).toContain(en.termDetails)
+    expect(details.getAttribute('title')).toBe(en.termDetailsOf('sign-in'))
     button(en.removeTermNamed('sign-in'), enSection())
 
     await user.click(button(en.addTerm, enSection()))
