@@ -259,3 +259,130 @@ def test_cache_is_bounded(nlp_registry):
     cache.get(counting, DE, second)
     cache.get(counting, DE, third)
     assert counting.analyze_calls == 5
+
+
+@pytest.mark.parametrize(
+    ("part_of_speech", "expected_filed", "expected_files"),
+    [
+        (PartOfSpeech.NOUN, [], ["files"]),
+        (None, ["filed"], ["files"]),
+        (PartOfSpeech.OTHER, ["filed"], ["files"]),
+    ],
+)
+def test_part_of_speech_limits_hits(
+    store, nlp_registry, part_of_speech, expected_filed, expected_files
+):
+    d = domain(store)
+    add_concept(
+        store, d, language=Language.EN,
+        terms=[term("document", P), inflected("file", part_of_speech=part_of_speech)],
+    )
+    filed = check(store, d, "She filed the report.", Language.EN, nlp_registry)
+    files = check(store, d, "She lost the files.", Language.EN, nlp_registry)
+    assert texts(filed) == expected_filed
+    assert texts(files) == expected_files
+
+
+def test_german_adjective_accepts_adverb_tag(store, nlp_registry):
+    d = domain(store)
+    add_concept(
+        store, d, language=DE,
+        terms=[term("abgeschlossen", P), inflected("fertig", part_of_speech=PartOfSpeech.ADJECTIVE)],
+    )
+    assert texts(check(store, d, "Das ist fertiger als gedacht.", DE, nlp_registry)) == ["fertiger"]
+    assert texts(check(store, d, "Wir lesen die fertigen Berichte.", DE, nlp_registry)) == [
+        "fertigen"
+    ]
+
+
+def test_head_of_a_multi_word_hit_decides(store, nlp_registry):
+    d = domain(store)
+    add_concept(
+        store, d, language=Language.EN,
+        terms=[term("sign in", P), inflected("log in", part_of_speech=PartOfSpeech.VERB)],
+    )
+    assert texts(check(store, d, "She logged in.", Language.EN, nlp_registry)) == ["logged in"]
+
+
+@pytest.mark.parametrize(
+    ("written", "text", "expected"),
+    [
+        ("Bug", "Wir beheben die Bugs.", ["Bugs"]),
+        ("Bug", "wir beheben die bugs", []),
+        ("bug", "Bugs treten auf.", ["Bugs"]),
+        ("bug", "Die Bugs treten auf.", []),
+    ],
+)
+def test_case_sensitive_term(store, nlp_registry, written, text, expected):
+    d = domain(store)
+    add_concept(
+        store, d, language=DE,
+        terms=[term("Fehler", P), inflected(written, case_sensitive=True)],
+    )
+    assert texts(check(store, d, text, DE, nlp_registry)) == expected
+
+
+def test_accepted_wording_is_not_reported(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Information", P), inflected("Datum")])
+    assert texts(check(store, d, "Die Daten fehlen.", DE, nlp_registry)) == ["Daten"]
+    add_concept(store, d, language=DE, terms=[term("Daten", P)])
+    assert check(store, d, "Die Daten fehlen.", DE, nlp_registry) == []
+
+
+@pytest.mark.parametrize(("case_sensitive", "expected"), [(True, ["Daten"]), (False, [])])
+def test_accepted_wording_respects_case_sensitivity(
+    store, nlp_registry, case_sensitive, expected
+):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Information", P), inflected("Datum")])
+    add_concept(store, d, language=DE, terms=[term("daten", P, case_sensitive=case_sensitive)])
+    assert texts(check(store, d, "Die Daten fehlen.", DE, nlp_registry)) == expected
+
+
+def test_exact_hit_of_another_term_wins(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected("Datei")])
+    add_concept(store, d, language=DE, terms=[term("Unterlagen", P), term("Dateien")])
+    (finding,) = check(store, d, "Die Dateien fehlen.", DE, nlp_registry)
+    assert finding.rule_id == f"terminology.{_uid(store, d, 'Dateien')}"
+    assert finding.span.text == "Dateien"
+    assert finding.suggestions == ["Unterlagen"]
+
+
+def test_error_beats_warning_across_passes(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Unterlagen", P), term("Dateien", D)])
+    add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected("Datei")])
+    (finding,) = check(store, d, "Die Dateien fehlen.", DE, nlp_registry)
+    assert finding.severity == Severity.ERROR
+    assert finding.suggestions == ["Dokument"]
+
+
+def test_two_base_form_hits_of_equal_severity_are_kept(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("VM", P), inflected("virtuelle Maschine")])
+    add_concept(store, d, language=DE, terms=[term("Gerät", P), inflected("Maschine")])
+    findings = check(store, d, "Wir starten die virtuellen Maschinen.", DE, nlp_registry)
+    assert sorted(texts(findings)) == ["Maschinen", "virtuellen Maschinen"]
+
+
+def _uid(store: TerminologyStore, domain_id: int, text: str) -> str:
+    sections = store.list_sections(domain_id, owner_id=1, language=DE)
+    return next(t.uid for s in sections for t in s.terms if t.text == text)
+
+
+def test_same_term_higher_rank_yields_to_lower_rank_even_if_that_is_dropped():
+    from app.checkers.terminology import _resolve_overlaps
+    from app.core.models import Category, Source, Span
+
+    def finding(rule_id: str, severity: Severity, start: int, end: int) -> Finding:
+        return Finding(
+            category=Category.TERMINOLOGY, severity=severity, source=Source.TERMINOLOGY,
+            rule_id=rule_id, message="m", span=Span(start=start, end=end, text="x" * (end - start)),
+        )
+
+    exact = finding("a", Severity.WARNING, 0, 5)
+    base_form = finding("a", Severity.WARNING, 3, 8)
+    other = finding("b", Severity.ERROR, 0, 2)
+    assert _resolve_overlaps([(exact, 0), (base_form, 1), (other, 0)], []) == [other]

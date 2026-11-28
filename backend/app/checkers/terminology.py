@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from app.checkers.term_forms import INFLECTION_LANGUAGES, TERM_FORMS, base_form
+from app.checkers.term_forms import INFLECTION_LANGUAGES, TERM_FORMS, accepts_pos, base_form, head
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
@@ -92,9 +92,32 @@ def _overlap_test(findings: list[Finding]) -> Callable[[Finding], bool]:
     return overlaps
 
 
-def _resolve_overlaps(status: list[Finding], casing: list[Finding]) -> list[Finding]:
-    hits_error = _overlap_test([f for f in status if f.severity == Severity.ERROR])
-    kept = [f for f in status if f.severity == Severity.ERROR or not hits_error(f)]
+def _lower_rank_test(
+    findings: list[tuple[Finding, int]], key: Callable[[Finding], Any]
+) -> Callable[[Finding, int], bool]:
+    groups: dict[Any, dict[int, list[Finding]]] = {}
+    for finding, rank in findings:
+        groups.setdefault(key(finding), {}).setdefault(rank, []).append(finding)
+    tests = {
+        group: {rank: _overlap_test(members) for rank, members in by_rank.items()}
+        for group, by_rank in groups.items()
+    }
+
+    def beaten(finding: Finding, rank: int) -> bool:
+        return any(
+            test(finding) for lower, test in tests[key(finding)].items() if lower < rank
+        )
+
+    return beaten
+
+
+def _resolve_overlaps(status: list[tuple[Finding, int]], casing: list[Finding]) -> list[Finding]:
+    same_term = _lower_rank_test(status, lambda f: f.rule_id)
+    status = [(f, rank) for f, rank in status if not same_term(f, rank)]
+    hits_error = _overlap_test([f for f, _ in status if f.severity == Severity.ERROR])
+    status = [(f, rank) for f, rank in status if f.severity == Severity.ERROR or not hits_error(f)]
+    same_severity = _lower_rank_test(status, lambda f: f.severity)
+    kept = [f for f, rank in status if not same_severity(f, rank)]
     hits_kept = _overlap_test(kept)
     return kept + [c for c in casing if not hits_kept(c)]
 
@@ -208,14 +231,31 @@ def _base_form_hits(
         yield owners[index], doc[start:end]
 
 
-def _without_exact_overlaps(base_forms: list[Finding], exact: list[Finding]) -> list[Finding]:
-    by_rule: dict[str | None, list[Finding]] = {}
-    for finding in exact:
-        by_rule.setdefault(finding.rule_id, []).append(finding)
-    overlaps = {rule_id: _overlap_test(findings) for rule_id, findings in by_rule.items()}
-    return [
-        f for f in base_forms if f.rule_id not in overlaps or not overlaps[f.rule_id](f)
+def _accepted(sections: list[LanguageSection]) -> tuple[frozenset[str], frozenset[str]]:
+    terms = [
+        t
+        for section in sections
+        for t in section.terms
+        if is_enforced(t.process_status)
+        and t.usage_status in (UsageStatus.PREFERRED, UsageStatus.ADMITTED)
     ]
+    folded = frozenset(t.text.casefold() for t in terms if not t.case_sensitive)
+    exact = frozenset(t.text for t in terms if t.case_sensitive)
+    return folded, exact
+
+
+def _is_accepted(text: str, accepted: tuple[frozenset[str], frozenset[str]]) -> bool:
+    folded, exact = accepted
+    return text.casefold() in folded or text in exact
+
+
+def _case_ok(term: ConceptTerm, text: str, span: Any) -> bool:
+    if not term.case_sensitive:
+        return True
+    first, wanted = span.text[0], term.text[0]
+    return first == wanted or (
+        first == wanted.upper() and wanted.islower() and _sentence_start(text, span.start_char)
+    )
 
 
 def _casing_finding(
@@ -274,12 +314,19 @@ class TerminologyChecker:
         else:
             status = self._check_regex(text, entries)
             casing = self._casing_regex(text, entries)
-        base_forms = _without_exact_overlaps(self._check_base_forms(analysis, entries), status)
-        findings = _resolve_overlaps(status + base_forms, casing)
+        base_forms = self._check_base_forms(analysis, entries, _accepted(sections))
+        findings = _resolve_overlaps(
+            [(f, 0) for f in status] + [(f, 1) for f in base_forms], casing
+        )
         findings.sort(key=lambda f: (f.span.start, f.span.end))
         return findings
 
-    def _check_base_forms(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
+    def _check_base_forms(
+        self,
+        analysis: TextAnalysis,
+        entries: list[_Entry],
+        accepted: tuple[frozenset[str], frozenset[str]],
+    ) -> list[Finding]:
         owners = [(entry, term) for entry in entries for term in entry.inflected]
         if not owners or self.nlp is None:
             return []
@@ -289,7 +336,13 @@ class TerminologyChecker:
             return []
         entry_of = {term.uid: entry for entry, term in owners}
         hits = _base_form_hits(doc, language, [term for _, term in owners], self.nlp)
-        return [_base_form_finding(entry_of[term.uid], term, span) for term, span in hits]
+        return [
+            _base_form_finding(entry_of[term.uid], term, span)
+            for term, span in hits
+            if _case_ok(term, analysis.text, span)
+            and accepts_pos(term.part_of_speech, head(span, language).pos_, language)
+            and not _is_accepted(span.text, accepted)
+        ]
 
     def _check_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:
         findings: list[Finding] = []
