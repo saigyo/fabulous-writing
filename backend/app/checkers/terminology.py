@@ -6,7 +6,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app.checkers.compounds import is_compound_of, is_word
-from app.checkers.term_forms import INFLECTION_LANGUAGES, TERM_FORMS, accepts_pos, base_form, head
+from app.checkers.term_forms import (
+    INFLECTION_LANGUAGES,
+    TERM_FORMS,
+    accepts_pos,
+    base_form,
+    head,
+    part_of_speech_of,
+)
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
@@ -14,6 +21,7 @@ from app.nlp.dictionaries import hunspell
 from app.services.terminology import (
     ConceptTerm,
     LanguageSection,
+    PartOfSpeech,
     TerminologyStore,
     UsageStatus,
     is_enforced,
@@ -290,6 +298,90 @@ def _compound_finding(
         lead = f"{lead} Use {quoted} instead."
     message = _message(lead, term.status_reason, entry.definition)
     return _finding(term, _SEVERITY[term.usage_status], message, [], matched, start, end)
+
+
+@dataclass(frozen=True)
+class TermHit:
+    text: str
+    start: int
+    end: int
+    part_of_speech: PartOfSpeech | None
+    base_form: str
+
+
+def _span_hit(text: str, start: int, end: int, span: Any | None, language: Language) -> TermHit:
+    if span is None or language == Language.ZH:
+        return TermHit(text, start, end, None, "")
+    return TermHit(
+        text,
+        start,
+        end,
+        part_of_speech_of(head(span, language).pos_),
+        " ".join(token.lemma_ for token in span),
+    )
+
+
+def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
+    text, language = analysis.text, analysis.language
+    if language not in CJK_LANGUAGES:
+        doc = analysis.analysed()
+        return [
+            _span_hit(
+                match.group(),
+                match.start(),
+                match.end(),
+                doc.char_span(match.start(), match.end(), alignment_mode="expand")
+                if doc is not None
+                else None,
+                language,
+            )
+            for match in re.finditer(rf"\b{re.escape(term.text)}\b", text, re.IGNORECASE)
+        ]
+    pipeline = analysis.pipeline()
+    if pipeline is None:
+        haystack, needle = text.lower(), term.text.lower()
+        starts = [m.start() for m in re.finditer(f"(?={re.escape(needle)})", haystack)]
+        return [
+            TermHit(text[start : start + len(needle)], start, start + len(needle), None, "")
+            for start in starts
+        ]
+    doc = analysis.tokens()
+    spans = [
+        doc[start:end]
+        for _, start, end in phrase_matches(
+            pipeline.vocab, doc, [pipeline.make_doc(term.text)], "LOWER"
+        )
+    ]
+    return [_span_hit(s.text, s.start_char, s.end_char, s, language) for s in spans]
+
+
+def find_term(
+    text: str,
+    language: Language,
+    term: ConceptTerm,
+    *,
+    nlp: "NlpRegistry | None",
+    dictionaries_dir: Path | None,
+) -> list[TermHit]:
+    analysis = TextAnalysis(nlp, text, language)
+    hits: list[TermHit] = []
+    if nlp is not None and language in INFLECTION_LANGUAGES:
+        doc = analysis.tokens() if language == Language.JA else analysis.analysed()
+        if doc is not None:
+            hits.extend(
+                _span_hit(span.text, span.start_char, span.end_char, span, language)
+                for _, span in _base_form_hits(doc, language, [term], nlp)
+            )
+    hits.extend(_exact_hits(analysis, term))
+    dictionary = hunspell("de", dictionaries_dir) if language == Language.DE else None
+    if dictionary is not None and _is_single_word(term.text):
+        hits.extend(
+            TermHit(text[start:end], start, end, PartOfSpeech.NOUN, text[start:end])
+            for _, start, end in _compound_hits(
+                text, [term], is_word(dictionary), analysis.analysed_if_ready()
+            )
+        )
+    return sorted(hits, key=lambda hit: hit.start)
 
 
 def _accepted(sections: list[LanguageSection]) -> tuple[frozenset[str], frozenset[str]]:

@@ -1,0 +1,802 @@
+[
+ {
+  "text": "applicazione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "documento",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "cartella",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "schermo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "tastiera",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "stampante",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "memoria",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "disco",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "rete",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "tabella",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "colonna",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "riga",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "utente",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "parola",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "accesso",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "sicurezza",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "chiave",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "certificato",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "errore",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "avviso",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "messaggio",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "allegato",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "pagina",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "paragrafo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "capitolo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "titolo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "immagine",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "grafico",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "rapporto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "fattura",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "contratto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "cliente",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "fornitore",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "ordine",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "consegna",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "pagamento",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "prezzo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "sconto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "tassa",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "offerta",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "richiesta",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "risposta",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "domanda",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "soluzione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "problema",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "compito",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "progetto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "appuntamento",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "riunione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "calendario",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "settimana",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "mese",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "anno",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "minuto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "azienda",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "ufficio",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "dipendente",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "gruppo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "ruolo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "diritto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "impostazione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "opzione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "funzione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "interfaccia",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "programma",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "versione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "aggiornamento",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "installazione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "copia",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "connessione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "indirizzo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "telefono",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "dispositivo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "batteria",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "cavo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "finestra",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "pulsante",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "elenco",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "ricerca",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "risultato",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "filtro",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "modello",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "modulo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "campo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "valore",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "numero",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "importo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "somma",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "data",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "periodo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "scadenza",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "processo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "fase",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "regola",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "guida",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "manuale",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "aiuto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "supporto",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "corso",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "esame",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "qualità",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "velocità",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "dimensione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "lunghezza",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "peso",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "colore",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "lingua",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "traduzione",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "frase",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "testo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "libro",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "giornale",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "articolo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "stanza",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "tavolo",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "strada",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "città",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "viaggio",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "ospedale",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "famiglia",
+  "part_of_speech": "noun"
+ },
+ {
+  "text": "aprire",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "chiudere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "salvare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "cancellare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "stampare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "inviare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "ricevere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "cercare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "trovare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "controllare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "modificare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "creare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "copiare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "incollare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "spostare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "caricare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "scaricare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "installare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "aggiornare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "avviare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "terminare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "accedere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "confermare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "ordinare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "pagare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "consegnare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "scrivere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "leggere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "parlare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "ascoltare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "vedere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "andare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "venire",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "guidare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "lavorare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "imparare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "comprare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "vendere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "aiutare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "chiedere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "rispondere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "mostrare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "usare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "scegliere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "condividere",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "collegare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "calcolare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "tradurre",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "aspettare",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "inserire",
+  "part_of_speech": "verb"
+ },
+ {
+  "text": "veloce",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "lento",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "grande",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "piccolo",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "nuovo",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "vecchio",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "buono",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "cattivo",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "facile",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "difficile",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "sicuro",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "importante",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "giusto",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "sbagliato",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "vuoto",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "pieno",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "corto",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "lungo",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "alto",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "basso",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "economico",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "caro",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "aperto",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "libero",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "privato",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "pubblico",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "digitale",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "attuale",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "valido",
+  "part_of_speech": "adjective"
+ },
+ {
+  "text": "disponibile",
+  "part_of_speech": "adjective"
+ }
+]

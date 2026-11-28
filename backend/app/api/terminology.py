@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, model_validator
 
 from app.api.deps import CurrentUser, get_current_user
+from app.checkers.term_check import TermCheckRequest, TermCheckResult, check_term
 from app.core.models import Language
 from app.core.permissions import features_for
 from app.services.ownership import GlobalReadOnlyError
@@ -331,3 +332,12 @@ def move_term(
     if outcome is None:
         raise HTTPException(404, "Term or target concept not found")
     return outcome
+
+
+@router.post("/terminology/term-check", dependencies=[Depends(get_current_user)])
+async def term_check(request: Request, body: TermCheckRequest) -> TermCheckResult:
+    return check_term(
+        body,
+        nlp=request.app.state.nlp,
+        dictionaries_dir=request.app.state.settings.dictionaries_dir,
+    )

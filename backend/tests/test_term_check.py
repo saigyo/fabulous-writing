@@ -1,0 +1,311 @@
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.checkers.term_check import LONE_READING_LANGUAGES, TermCheckRequest, check_term
+from app.checkers.term_forms import analyse_lone, part_of_speech_of
+from app.core.models import Language
+from app.nlp.registry import NlpRegistry
+from app.services.terminology import PartOfSpeech, UsageStatus
+
+DATA = Path(__file__).parent / "data"
+DICTIONARIES = Path(__file__).parent.parent / "dictionaries"
+NOUN, VERB = PartOfSpeech.NOUN, PartOfSpeech.VERB
+EN, DE, FR, ES, IT, JA, ZH = (
+    Language.EN,
+    Language.DE,
+    Language.FR,
+    Language.ES,
+    Language.IT,
+    Language.JA,
+    Language.ZH,
+)
+
+
+def check(
+    nlp,
+    language: Language,
+    text: str,
+    context: str = "",
+    usage: UsageStatus = UsageStatus.FORBIDDEN,
+    dictionaries_dir: Path | None = DICTIONARIES,
+):
+    request = TermCheckRequest(language=language, text=text, context=context, usage_status=usage)
+    return check_term(request, nlp=nlp, dictionaries_dir=dictionaries_dir)
+
+
+def recognised(result) -> list[tuple[PartOfSpeech, str]]:
+    return [(entry.part_of_speech, entry.source) for entry in result.recognised]
+
+
+@pytest.mark.parametrize("language", [DE, IT])
+def test_lone_reading_accuracy(nlp_registry, language):
+    terms = json.loads((DATA / f"lone_reading_{language.value}.json").read_text("utf-8"))
+    right = sum(
+        part_of_speech_of(analyse_lone(nlp_registry, language, term["text"]).head_tag)
+        == PartOfSpeech(term["part_of_speech"])
+        for term in terms
+    )
+    assert (right / len(terms) >= 0.95) == (language in LONE_READING_LANGUAGES)
+
+
+def test_english_two_readings(nlp_registry):
+    result = check(nlp_registry, EN, "file")
+    assert recognised(result) == [(NOUN, "dictionary"), (VERB, "dictionary")]
+    assert result.known is True
+    assert result.base_form is None
+    assert result.example is None
+    assert result.needs_example is False
+    assert (result.inflections, result.compounds) == ("supported", "unsupported")
+
+
+def test_english_unknown(nlp_registry):
+    result = check(nlp_registry, EN, "dockerize")
+    assert recognised(result) == []
+    assert result.known is False
+    assert result.needs_example is True
+
+
+def test_english_inflected(nlp_registry):
+    assert check(nlp_registry, EN, "files").base_form == "file"
+
+
+def test_english_example(nlp_registry):
+    result = check(nlp_registry, EN, "file", context="We filed the report.")
+    assert result.example is not None
+    assert result.example.found is True
+    assert (result.example.matched, result.example.part_of_speech, result.example.base_form) == (
+        "filed",
+        VERB,
+        "file",
+    )
+    assert recognised(result)[0] == (VERB, "example")
+    assert recognised(result)[1:] == [(NOUN, "dictionary"), (VERB, "dictionary")]
+
+
+def test_english_example_without_the_term(nlp_registry):
+    result = check(nlp_registry, EN, "file", context="Nothing here.")
+    assert result.example is not None
+    assert result.example.found is False
+    assert result.example.matched == ""
+    assert result.needs_example is False
+
+
+def test_english_phrase(nlp_registry):
+    result = check(nlp_registry, EN, "part of speech")
+    assert recognised(result) == [(NOUN, "phrase")]
+    assert result.known is None
+    assert result.base_form is None
+    assert result.needs_example is True
+
+
+def test_french(nlp_registry):
+    result = check(nlp_registry, FR, "fichier")
+    assert recognised(result) == [(NOUN, "dictionary")]
+    assert result.known is True
+
+
+def test_french_inflected(nlp_registry):
+    assert check(nlp_registry, FR, "fichiers").base_form == "fichier"
+
+
+def test_french_example(nlp_registry):
+    example = check(nlp_registry, FR, "fichier", context="Nous ouvrons les fichiers.").example
+    assert example is not None and example.found is True
+    assert (example.matched, example.part_of_speech, example.base_form) == (
+        "fichiers",
+        NOUN,
+        "fichier",
+    )
+
+
+def test_spanish_listed(nlp_registry):
+    result = check(nlp_registry, ES, "archivo")
+    assert recognised(result) == [(NOUN, "dictionary")]
+    assert result.known is None
+
+
+def test_spanish_not_listed(nlp_registry):
+    result = check(nlp_registry, ES, "dockerizar")
+    assert recognised(result) == []
+    assert result.known is None
+    assert result.needs_example is True
+
+
+def test_japanese_verb(nlp_registry):
+    result = check(nlp_registry, JA, "読み込む")
+    assert recognised(result) == [(VERB, "dictionary")]
+    assert result.known is True
+    assert result.base_form is None
+
+
+def test_japanese_unknown(nlp_registry):
+    assert check(nlp_registry, JA, "クバネティス").known is False
+
+
+def test_japanese_example(nlp_registry):
+    example = check(nlp_registry, JA, "読み込む", context="設定を読み込みました。").example
+    assert example is not None and example.found is True
+    assert (example.matched, example.part_of_speech, example.base_form) == (
+        "読み込み",
+        VERB,
+        "読み込む",
+    )
+
+
+def test_japanese_proper_noun_is_listed_as_noun(nlp_registry):
+    assert recognised(check(nlp_registry, JA, "東京")) == [(NOUN, "dictionary")]
+
+
+def test_japanese_inflected(nlp_registry):
+    assert check(nlp_registry, JA, "美しく").base_form == "美しい"
+
+
+def test_italian(nlp_registry):
+    result = check(nlp_registry, IT, "applicazione")
+    assert recognised(result) == []
+    assert result.known is None
+    assert result.needs_example is True
+
+
+def test_italian_example(nlp_registry):
+    result = check(nlp_registry, IT, "applicazione", context="Abbiamo due applicazioni.")
+    example = result.example
+    assert example is not None and example.found is True
+    assert (example.matched, example.part_of_speech, example.base_form) == (
+        "applicazioni",
+        NOUN,
+        "applicazione",
+    )
+    assert result.needs_example is False
+
+
+def test_italian_missing_model():
+    result = check(NlpRegistry({"it": "xx_bogus_model"}), IT, "applicazione")
+    assert result.inflections == "no_model"
+
+
+def test_preferred_draft_is_matched_like_a_forbidden_one(nlp_registry):
+    context = "Wir prüfen die Dateien."
+    preferred = check(nlp_registry, DE, "Datei", context=context, usage=UsageStatus.PREFERRED)
+    forbidden = check(nlp_registry, DE, "Datei", context=context)
+    assert preferred.example is not None and preferred.example.found is True
+    assert preferred.example == forbidden.example
+
+
+def test_german(nlp_registry):
+    result = check(nlp_registry, DE, "Datei")
+    assert result.known is None
+    assert result.needs_example is True
+    expected = [(NOUN, "phrase")] if DE in LONE_READING_LANGUAGES else []
+    assert recognised(result) == expected
+    assert result.base_form is None
+    assert (result.inflections, result.compounds) == ("supported", "supported")
+
+
+def test_german_inflected(nlp_registry):
+    result = check(nlp_registry, DE, "Dateien")
+    assert result.base_form == ("datei" if DE in LONE_READING_LANGUAGES else None)
+
+
+def test_german_example(nlp_registry):
+    result = check(nlp_registry, DE, "Datei", context="Wir prüfen die Dateien.")
+    example = result.example
+    assert example is not None and example.found is True
+    assert (example.matched, example.part_of_speech, example.base_form) == ("Dateien", NOUN, "Datei")
+    assert result.needs_example is False
+
+
+def test_german_compound_example(nlp_registry):
+    example = check(nlp_registry, DE, "Handy", context="Der Handyvertrag läuft aus.").example
+    assert example is not None and example.found is True
+    assert (example.matched, example.part_of_speech) == ("Handyvertrag", NOUN)
+
+
+def test_chinese(nlp_registry):
+    result = check(nlp_registry, ZH, "文件")
+    assert (result.inflections, result.compounds) == ("unsupported", "unsupported")
+    assert recognised(result) == []
+    assert (result.known, result.base_form) == (None, None)
+    assert result.needs_example is False
+
+
+def test_missing_model():
+    result = check(NlpRegistry({"de": "xx_bogus_model"}), DE, "Datei", context="Die Datei.")
+    assert result.inflections == "no_model"
+    assert result.example is not None and result.example.found is True
+    assert result.example.part_of_speech is None
+
+
+def test_missing_dictionary(nlp_registry, tmp_path):
+    result = check(nlp_registry, DE, "Handy", dictionaries_dir=tmp_path)
+    assert result.compounds == "no_dictionary"
+
+
+def test_not_german_has_no_compounds(nlp_registry):
+    assert check(nlp_registry, EN, "file").compounds == "unsupported"
+
+
+def test_request_limits():
+    TermCheckRequest(language=EN, text="x" * 200, context="y" * 1000, usage_status="forbidden")
+    with pytest.raises(ValueError):
+        TermCheckRequest(language=EN, text="x" * 201, usage_status="forbidden")
+    with pytest.raises(ValueError):
+        TermCheckRequest(language=EN, text="x", context="y" * 1001, usage_status="forbidden")
+
+
+URL = "/api/terminology/term-check"
+
+
+@pytest.fixture
+def client(authed_client: TestClient, nlp_registry) -> TestClient:
+    authed_client.app.state.nlp = nlp_registry
+    return authed_client
+
+
+def _counts(client: TestClient) -> tuple[int, ...]:
+    with client.app.state.db.connect() as conn:
+        return tuple(
+            conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()["n"]
+            for table in ("domains", "concepts", "terminology_changes")
+        )
+
+
+def _body(**fields) -> dict:
+    return {"language": "en", "text": "file", "usage_status": "forbidden", **fields}
+
+
+def test_endpoint_needs_a_session(client):
+    assert TestClient(client.app).post(URL, json=_body()).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "body",
+    [_body(text="x" * 10_000), _body(context="x" * 10_000), _body(language="xx")],
+    ids=["long text", "long context", "unknown language"],
+)
+def test_endpoint_rejects_bad_input(client, body):
+    assert client.post(URL, json=body).status_code == 422
+
+
+def test_endpoint_answers_and_leaves_the_store_alone(client):
+    before = _counts(client)
+    assert before[0] > 0
+    response = client.post(URL, json=_body(context="We filed the report."))
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "recognised": [
+            {"part_of_speech": "verb", "source": "example"},
+            {"part_of_speech": "noun", "source": "dictionary"},
+            {"part_of_speech": "verb", "source": "dictionary"},
+        ],
+        "known": True,
+        "base_form": None,
+        "example": {"found": True, "matched": "filed", "part_of_speech": "verb", "base_form": "file"},
+        "needs_example": False,
+        "inflections": "supported",
+        "compounds": "unsupported",
+    }
+    assert _counts(client) == before
