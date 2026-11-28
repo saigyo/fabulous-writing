@@ -1597,3 +1597,39 @@ class TestCheckClientTag:
         # validation runs) could silently break the field's own default
         # without this failing.
         assert CheckRequest(text="x", language="en").client == "web"
+
+
+def _count_analyze_calls(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    calls: list[str] = []
+    original = client.app.state.nlp.analyze
+
+    def counting(text: str, language: str):
+        calls.append(language)
+        return original(text, language)
+
+    monkeypatch.setattr(client.app.state.nlp, "analyze", counting)
+    return calls
+
+
+def test_rules_and_terminology_share_one_analysis(
+    client_with_two_domains, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, ids = client_with_two_domains
+    calls = _count_analyze_calls(client, monkeypatch)
+    body = {"text": "Use login and e-mail.", "language": "en",
+            "domain_ids": ids, "checkers": ["rules", "terminology"]}
+    response = client.post("/api/checks", json=body)
+    assert response.status_code == 202
+    assert any(f["source"] == "terminology" for f in response.json()["findings"])
+    assert len(calls) == 1
+
+
+def test_terminology_alone_requests_no_analysis(
+    client_with_two_domains, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, ids = client_with_two_domains
+    calls = _count_analyze_calls(client, monkeypatch)
+    body = {"text": "Use login and e-mail.", "language": "en",
+            "domain_ids": ids, "checkers": ["terminology"]}
+    assert client.post("/api/checks", json=body).status_code == 202
+    assert calls == []
