@@ -1137,9 +1137,10 @@ given term.
 - The part-of-speech limit depends on the tagger being right in the sentence.
 - A base-form suggestion is the term's base form and may not fit the sentence (the sidebar
   says so, see [the frontend document](frontend-architecture.md#terminology-screen)).
-  Whether the existing "Suggest fix" prompt returns a correctly inflected form in German,
-  French, Spanish and Italian has not been tested live; the message of a base-form finding is
-  not extended.
+  A live test on 2026-11-28 (`claude-haiku-5-5`, 18 inflected hits in German, French,
+  Spanish and Italian) showed that the existing "Suggest fix" prompt returns the correctly
+  inflected preferred term from the finding's message as it is; the message of a base-form
+  finding is therefore not extended.
 
 ### Seeding
 

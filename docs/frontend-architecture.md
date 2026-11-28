@@ -375,10 +375,9 @@ suggestions, where the built-in suggestions replace "Suggest fix" altogether:
 - A finding without suggestions, such as a compound hit, shows "Suggest fix" as every such
   finding does.
 
-Whether the existing "Suggest fix" prompt returns a correctly inflected replacement in
-German, French, Spanish and Italian has not been tested against a live model. The note is
-shown regardless, and the message of a base-form finding is not extended with a request for
-the inflected form.
+A live test on 2026-11-28 (18 inflected hits in German, French, Spanish and Italian) showed
+that the existing "Suggest fix" prompt returns the correctly inflected replacement, so the
+message of a base-form finding is not extended with a request for the inflected form.
 
 ## Finding identity across checks
 
