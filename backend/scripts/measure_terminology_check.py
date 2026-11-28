@@ -1,0 +1,210 @@
+"""Measures what switched-on terms add to the rules and terminology steps of a check.
+
+Run by hand from backend/:  uv run python scripts/measure_terminology_check.py [--runs N]
+
+For German and English it times the same steps as `create_check` (the rules
+checker, then the terminology checker on one shared `TextAnalysis`) on a text
+of 5,000 characters, with 0, 10 and 1,000 forbidden terms, with
+`match_inflections` off and on (the exact-match pass runs for both), with and
+without the rules checker, with a cold and a warm term-forms cache. Prints the
+median in milliseconds. It uses a temporary database and
+touches neither backend/data/fabulous.db nor backend/config.yaml.
+"""
+
+import argparse
+import statistics
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.checkers.rules.engine import RuleEngine  # noqa: E402
+from app.checkers.term_forms import TERM_FORMS  # noqa: E402
+from app.checkers.terminology import TerminologyChecker  # noqa: E402
+from app.core.config import NlpSettings, Settings  # noqa: E402
+from app.core.models import Language  # noqa: E402
+from app.nlp.analysis import TextAnalysis  # noqa: E402
+from app.nlp.registry import NlpRegistry  # noqa: E402
+from app.services.db.sqlite import SqliteDatabase  # noqa: E402
+from app.services.terminology import (  # noqa: E402
+    Actor,
+    ProcessStatus,
+    SectionInput,
+    TermInput,
+    TerminologyStore,
+    UsageStatus,
+)
+
+TEXT_CHARS = 5000
+CASES = ((0, False), (10, False), (10, True), (1000, False), (1000, True))
+OWNER = Actor(user_id=1, is_admin=True)
+
+SENTENCES = {
+    Language.EN: [
+        "The team opened two files before the review started.",
+        "She logged in to the server and checked the new settings.",
+        "Several users reported that the screens loaded slowly last week.",
+        "We will replace the old modules once the tests are passing again.",
+        "Please read the guidelines carefully and send your comments by Friday.",
+        "The manager explained why the budgets had been reduced this year.",
+    ],
+    Language.DE: [
+        "Das Team hat vor der Prüfung zwei Dateien geöffnet.",
+        "Sie hat sich am Server angemeldet und die neuen Einstellungen geprüft.",
+        "Mehrere Nutzer berichteten, dass die Bildschirme letzte Woche langsam geladen wurden.",
+        "Wir ersetzen die alten Module, sobald die Tests wieder erfolgreich laufen.",
+        "Bitte lesen Sie die Richtlinien sorgfältig und senden Sie Ihre Hinweise bis Freitag.",
+        "Die Leiterin erklärte, warum die Budgets in diesem Jahr gekürzt wurden.",
+    ],
+}
+
+# Terms that occur in the text above (as inflected forms); the first ten
+# terms of every run come from here so that the passes find hits.
+TEXT_TERMS = {
+    Language.EN: ["file", "server", "setting", "user", "screen", "module", "test", "guideline",
+                  "comment", "budget"],
+    Language.DE: ["Datei", "Server", "Einstellung", "Nutzer", "Bildschirm", "Modul", "Test",
+                  "Richtlinie", "Hinweis", "Budget"],
+}
+
+
+def build_text(language: Language) -> str:
+    sentences = SENTENCES[language]
+    parts: list[str] = []
+    length = 0
+    index = 0
+    while length < TEXT_CHARS:
+        sentence = sentences[index % len(sentences)]
+        parts.append(sentence)
+        length += len(sentence) + 1
+        index += 1
+    return " ".join(parts)[:TEXT_CHARS]
+
+
+def dictionary_words(dictionaries_dir: Path, language: Language, count: int) -> list[str]:
+    """Real words, evenly spread over the Hunspell word list, for the filler terms."""
+    lines = (dictionaries_dir / f"{language.value}.dic").read_text(encoding="utf-8").splitlines()
+    words = []
+    for line in lines[1:]:
+        word = line.split("/")[0].strip()
+        if word.isalpha() and 4 <= len(word) <= 12:
+            words.append(word)
+    step = max(1, len(words) // (count * 2))
+    return words[::step]
+
+
+def term_texts(language: Language, count: int, dictionaries_dir: Path) -> list[str]:
+    chosen = list(TEXT_TERMS[language])[:count]
+    seen = {text.casefold() for text in chosen}
+    for word in dictionary_words(dictionaries_dir, language, count):
+        if len(chosen) >= count:
+            break
+        if word.casefold() not in seen:
+            seen.add(word.casefold())
+            chosen.append(word)
+    return chosen
+
+
+def fill_store(
+    store: TerminologyStore, language: Language, texts: list[str], inflections: bool
+) -> int:
+    domain = store.create_domain(
+        f"Measure {language.value} {len(texts)} {inflections}", owner_id=None
+    )
+    for start in range(0, len(texts), 20):
+        terms = [
+            TermInput(
+                text=text,
+                usage_status=UsageStatus.FORBIDDEN,
+                process_status=ProcessStatus.ACTIVE,
+                match_inflections=inflections,
+            )
+            for text in texts[start : start + 20]
+        ]
+        terms.append(
+            TermInput(
+                text=f"Zielbegriff{start}",
+                usage_status=UsageStatus.PREFERRED,
+                process_status=ProcessStatus.ACTIVE,
+            )
+        )
+        concept = store.create_concept(
+            domain.id, [SectionInput(language=language, terms=terms)], actor=OWNER
+        )
+        assert concept is not None
+    return domain.id
+
+
+def median_ms(step, runs: int, before=None) -> float:
+    samples = []
+    for _ in range(runs):
+        if before is not None:
+            before()
+        started = time.perf_counter()
+        step()
+        samples.append((time.perf_counter() - started) * 1000)
+    return statistics.median(samples)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--runs", type=int, default=20)
+    parser.add_argument("--cold-runs-large", type=int, default=20)
+    args = parser.parse_args()
+
+    settings = Settings()
+    nlp = NlpRegistry(NlpSettings().models)
+    engine = RuleEngine(settings.rules_dir)
+    dictionaries_dir = settings.dictionaries_dir
+
+    with tempfile.TemporaryDirectory() as tmp:
+        store = TerminologyStore(SqliteDatabase(Path(tmp) / "measure.db"))
+        checker = TerminologyChecker(store, nlp=nlp, dictionaries_dir=dictionaries_dir)
+        rows: list[tuple[str, int, str, str, float, float, int]] = []
+        for language in (Language.DE, Language.EN):
+            text = build_text(language)
+            nlp.analyze("warm up", language.value)
+            for count, inflections in CASES:
+                domain_id = (
+                    fill_store(
+                        store, language, term_texts(language, count, dictionaries_dir), inflections
+                    )
+                    if count
+                    else store.create_domain(f"Empty {language.value}", owner_id=None).id
+                )
+                findings = 0
+                for with_rules in (True, False):
+
+                    def check(with_rules=with_rules, language=language, text=text,
+                              domain_id=domain_id) -> None:
+                        nonlocal findings
+                        analysis = TextAnalysis(nlp, text, language)
+                        if with_rules:
+                            engine.check(text, language, doc=analysis.analysed())
+                        findings = len(
+                            checker.check(text, language, domain_id, owner_id=1, analysis=analysis)
+                        )
+
+                    check()
+                    warm = median_ms(check, args.runs)
+                    cold_runs = args.cold_runs_large if count == 1000 else args.runs
+                    cold = median_ms(check, cold_runs, before=TERM_FORMS._entries.clear)
+                    rows.append((language.value, count, "on" if inflections else "off",
+                                 "yes" if with_rules else "no", cold, warm, findings))
+
+    print(f"text {TEXT_CHARS} chars, median of {args.runs} runs, milliseconds")
+    print(
+        f"{'lang':<5}{'terms':>6}{'infl.':>7}{'rules':>7}"
+        f"{'cold ms':>10}{'warm ms':>10}{'findings':>10}"
+    )
+    for language, count, switch, rules, cold, warm, findings in rows:
+        print(
+            f"{language:<5}{count:>6}{switch:>7}{rules:>7}"
+            f"{cold:>10.1f}{warm:>10.1f}{findings:>10}"
+        )
+
+
+if __name__ == "__main__":
+    main()

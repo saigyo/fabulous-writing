@@ -39,7 +39,11 @@ backend/
 │   │   └── admin.py             # /api/admin/users list/create/patch, /api/admin/tiers list (require_admin)
 │   ├── checkers/
 │   │   ├── pipeline.py          # duplicate-diagnosis dedup between checkers
-│   │   ├── terminology.py       # terminology checker (regex / CJK PhraseMatcher)
+│   │   ├── terminology.py       # terminology checker (exact, base-form and compound passes, casing)
+│   │   ├── term_forms.py        # base forms of a term, the cache of them, part-of-speech tables
+│   │   ├── compounds.py         # the German compound rule
+│   │   ├── token_matching.py    # one PhraseMatcher walk over a document, shared by all token passes
+│   │   ├── term_check.py        # POST /api/terminology/term-check: advice for a draft term
 │   │   ├── rules/               # deterministic YAML rule engine
 │   │   │   ├── engine.py        # RuleEngine + RuleConfig (profile filtering)
 │   │   │   ├── loader.py        # YAML loading & validation, rule identity
@@ -58,6 +62,8 @@ backend/
 │   │       ├── anchoring.py     # quote → span resolution (the LLM gate)
 │   │       └── vetting.py       # deterministic vetting of LLM fixes
 │   ├── nlp/registry.py          # lazy per-language spaCy pipelines
+│   ├── nlp/analysis.py          # TextAnalysis: tokens and full analysis of one text, built once per request
+│   ├── nlp/dictionaries.py      # Hunspell dictionaries, loaded once (vetting and compound pass)
 │   └── services/
 │       ├── db/
 │       │   ├── __init__.py      # seam contract: Database/Row protocols, UniqueViolationError, migrate_columns()
@@ -230,8 +236,9 @@ runs as a background `asyncio` task whose results stream to the client.
 POST /api/checks {text, language, domain_ids, checkers, rule_config,
                   llm_provider, llm_model, llm_instructions}
   │
-  ├─ rules        : NlpRegistry.analyze() → RuleEngine.check(doc, rule_config)   (inline)
-  ├─ terminology  : TerminologyChecker.check() per domain, deduped across domains (inline)
+  ├─ analysis     : one TextAnalysis(text, language) for the whole request
+  ├─ rules        : analysis.analysed() → RuleEngine.check(doc, rule_config)     (inline)
+  ├─ terminology  : TerminologyChecker.check(analysis=…) per domain, deduped across domains (inline)
   │
   └─ llm          : asyncio.create_task(_run_llm(...))                        (background)
                       └─ provider.generate() → parse → anchor → vet
@@ -464,7 +471,12 @@ these names.
 - `concept_languages(id, concept_id, language, definition, revision, created_*,
   modified_*)`, unique on `(concept_id, language)`. This is the language section.
 - `concept_terms(id, uid, section_id, text, usage_status, process_status, status_reason,
-  context, source, part_of_speech, case_sensitive, revision, created_*, modified_*)`.
+  context, source, part_of_speech, case_sensitive, match_inflections, match_compounds,
+  revision, created_*, modified_*)`. The two `match_*` columns are `INTEGER NOT NULL
+  DEFAULT 0`, listed in `TERM_COLUMNS` of `schema.py`, which both adds them to an existing
+  table and is what `manage_schema=false` verifies. They are fields of `TermInput` and
+  `ConceptTerm`, and part of `TERM_FIELDS` in `changes.py`, so a change of a switch is logged
+  like any other field.
 - `terminology_changes`, the change log (below).
 
 Deleting a domain, concept or section cascades to the rows below it. The same DDL text
@@ -749,7 +761,8 @@ parents first and never contained `terms_legacy`.
 ### Endpoints
 
 `app/api/terminology.py` has the domain endpoints (`GET`/`POST /api/domains`,
-`PUT`/`DELETE /api/domains/{id}`) and nine concept endpoints. Each concept endpoint is a thin
+`PUT`/`DELETE /api/domains/{id}`), nine concept endpoints and the term check
+(`POST /api/terminology/term-check`, described under [The term check](#the-term-check)). Each concept endpoint is a thin
 call to one store method; the rules, the version comparison and the ownership checks stay in
 the store. The former term endpoints (`/api/domains/{id}/terms`, `/api/terms/{id}`) and the
 layer that translated them into concepts are gone, with `get_concept_by_section` and
@@ -881,11 +894,16 @@ Matching:
     included, is not a finding.
   - Otherwise there is one finding per section and span, for the first cased term in the
     order preferred terms, then admitted terms, each sorted by `(text.casefold(), text)`.
-- **Overlaps within one domain**: a warning that overlaps an error is dropped. Two
-  overlapping status findings of the same severity are both kept. A casing finding that
-  overlaps any kept status finding is dropped, also when that status finding is a warning.
-  The test merges the intervals of the findings it compares against and looks each finding
-  up by bisection, so it is linear in the number of findings (sorting aside).
+- **Overlaps within one domain**: every status finding has the rank of its pass: exact 0,
+  base form 1, compound 2 (see [Inflected forms and compounds](#inflected-forms-and-compounds)).
+  `_resolve_overlaps` applies, in this order: a finding is dropped when it overlaps a finding
+  of the same term (same rule id) from a pass of lower rank; a warning that overlaps an error
+  is dropped; of two overlapping findings of the same severity the one with the higher rank is
+  dropped, counting only the findings that survived the two steps before; two of the same
+  rank and severity are both kept. A casing finding that overlaps any kept status finding is
+  dropped, also when that status finding is a warning. Each test merges the intervals of the
+  findings it compares against and looks each finding up by bisection, so it is linear in
+  the number of findings (sorting aside).
 
 **Order.** Sections with an enforced preferred term come first, sorted by the text of their
 first replacement, compared in Python; the other sections follow in store order. The
@@ -901,6 +919,215 @@ findings through `drop_duplicates`, which drops a later domain's finding that ov
 earlier domain's finding, whatever their severities. A concept shared by two domains is
 therefore reported once. Since warnings exist, an error of a later domain can be hidden by an
 overlapping warning of an earlier one. This is left as it is and belongs to issue #211.
+
+### Inflected forms and compounds
+
+Two per-term switches, `match_inflections` and `match_compounds` (both default off), add
+passes to the checker. A term with neither switch gives exactly the findings, messages and
+order of the exact and casing passes above; `test_terminology_baseline.py` pins this. The
+design is `docs/superpowers/specs/2026-11-28-terminology-t2-morphology-design.md`.
+
+**The passes and their order.** For one domain and language, `TerminologyChecker.check` runs
+the exact pass and the casing pass (as above), then the base-form pass, then the compound
+pass, and gives the findings of all three, with their pass rank, to `_resolve_overlaps`. A
+term takes part in a pass when it is enforced, its usage status is `forbidden` or
+`deprecated`, and the switch of the pass is on. `_entry` sorts a section's terms into the
+lists `reported`, `inflected` and `compounded` once per check. A pass without a qualifying
+term does nothing. The base-form pass runs for `en`, `de`, `fr`, `es`, `it` and `ja`; the
+compound pass for `de` only, and only for a term whose text has no whitespace and no hyphen.
+A missing pipeline or dictionary skips the pass silently and adds nothing to
+`skipped_rules`; the editor says so through the term check.
+
+**One analysis per request.** `TextAnalysis` (`app/nlp/analysis.py`) holds the outputs for one
+text and language: `tokens()` (tokenizer only), `analysed()` (the full pipeline, built on
+the first call and never twice, also when the answer is `None`) and `analysed_if_ready()`
+(what exists, never builds). `create_check` makes one and hands it to the rules checker and
+to every `TerminologyChecker.check` call. The rules checker asks for the full analysis for
+every language, as before. The terminology checker asks for it only in the base-form pass,
+for the western languages, and only when a section of the selected domain has a term in
+`inflected`. For Japanese the pass uses `tokens()`, whose tokenizer already reports base
+forms; for Chinese no pass exists. The compound pass never asks: it uses the analysis only
+if one exists. A check without switched-on terms therefore requests no analysis and runs no
+extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
+`test_japanese_requests_no_analysis`, `test_compound_pass_requests_no_analysis` and
+`test_terminology_alone_requests_no_analysis` in `test_check_api.py`).
+
+**Base-form pass** (`_check_base_forms`, `term_forms.py`, `token_matching.py`).
+- The base form of a token is its `lemma_`, or its text when the lemma is empty or the token
+  has no letter and no digit (the German pipeline gives every punctuation token the lemma
+  `--`), always compared after `str.casefold()` on both sides. Matching never uses the
+  matcher's `LOWER` attribute, which keeps "ß".
+- A term has up to three base-form sequences, duplicates removed: the case-folded tokens as
+  written; the term analysed on its own, dropped when the term has a part of speech and the
+  head of that analysis does not fit it; and, if the term's tokens occur in its example
+  sentence (`context`), the base forms of that occurrence in the analysed sentence. Only the
+  first occurrence supplies base forms.
+- `phrase_matches` (`token_matching.py`) registers all sequences of all terms in one
+  `PhraseMatcher` and walks the document once, whatever the number of terms. The same function
+  serves the exact and casing passes for Japanese and Chinese, with the attributes they used
+  before. The pass compares against a `Doc` made of the document's base forms. A hit's text
+  and offsets are those of the original tokens.
+- The head of a hit is `span.root` for the western languages and the last token for
+  Japanese. If the term has a part of speech other than `other`, the head must have an
+  accepted tag (`POS_TAGS` in `term_forms.py`): noun and proper noun accept `NOUN` and
+  `PROPN`; verb accepts `VERB` and `AUX`; adjective accepts `ADJ`, and for German also `ADV`,
+  because the pipeline tags a predicative adjective as an adverb; adverb accepts `ADV`.
+- A term with `case_sensitive` needs the first character of the hit to equal the term's;
+  for a term that starts with a lower-case letter, the upper-case form at a sentence start
+  (`_sentence_start`) is accepted too. Without the flag there is no case condition.
+- A hit whose text equals an enforced preferred or admitted term of any section of the same
+  domain and language is dropped (`_accepted`; compared case-folded, or exactly for a term
+  with `case_sensitive`). "Datum" forbidden with the switch on must not flag "Daten" when
+  "Daten" is preferred in another concept.
+- The finding is a status finding as above, with `M` the text of the hit as it stands.
+  `Finding.suggestions_base_form` is true exactly when the finding comes from this pass, has
+  a suggestion, and the hit is an inflected form: its text differs from the term's, compared
+  case-folded, and at least one of its tokens differs from its base form. It is false for
+  exact, casing and compound findings. Older clients ignore the field.
+
+**The term-forms cache** (`TermFormsCache`, the module's `TERM_FORMS`). Building the
+sequences of a term costs about 0.8 ms (measured below), so they are kept in memory per
+process, keyed on language, model name, term text, example sentence and part of speech.
+It holds at most 10,000 entries and drops the least recently used. An entry was measured at
+about 6.2 KB, so the bound is about 62 MB. Nothing is stored in the database, so a changed
+model never leaves stale forms. The term check does not use the cache, so drafts never enter
+it.
+
+**Compound pass** (`_check_compounds`, `compounds.py`; German). A candidate is a maximal run
+of letters in the text (`[^\W\d_]+`), so the parts of a hyphenated word are separate
+candidates. It is tested as written and, when an analysed document already exists for the
+request, also in the base form of the token that starts at the same offset and has the same
+text. The comparison is in lower case, not case-folded, so that the dictionary sees a part
+with its "ß". All stems of all terms are found in a candidate by one regular expression
+alternation, so the cost does not grow with terms times text length. For a term `t` and a
+candidate `w` with `w != t`, `w` is a compound of `t` when `t` occurs in it (or `t` without a
+final "e", if `t` has more than four letters), with `before` and `after` the rest of `w` on
+each side, and:
+- `before` is empty, or is a word once a linking element at its end is removed;
+- `after` is empty, is only a linking element, or is a word once a linking element at its
+  start is removed;
+- at least one side is a word in that sense;
+- with the shortened stem, `after` must be a word in that sense.
+
+The linking elements are "", "s", "es", "n", "en", "e", "er", "ens". A word has at least three
+letters and `dictionary.lookup(part.capitalize())` is true, with the dictionary the Hunspell
+`de.dic` from `app/nlp/dictionaries.py` (`hunspell`, loaded once per directory and shared
+with the spell gate in `vetting.py`). `case_sensitive` is ignored, because a term inside a
+compound loses its capital. The finding covers the whole candidate. Its message is `'W'
+contains 'T'.`, then `Use 'A' instead.` or `Use 'A' or 'B' instead.` if the section has
+replacements, then the term's status reason and the section's definition, joined by single
+spaces. It has no suggestions, because replacing the whole word with the preferred term
+would be wrong. The accepted-wordings rule applies to the candidate.
+
+**Accepted errors of the compound rule.** Measured on 103 word and term pairs
+(`tests/data/compound_pairs.json`), seven are wrong: two words with two readings (for
+example "Staubecken" reported for "Staub", "Druckerzeugnis" for "Drucker"), four
+derivations with a prefix ("Aufgabe" for "Gabe", "Eingang", "Vorschlag", "Übersicht"), and
+"Legende" for "Ende" ("Leg" passes as a word). A compound whose last part changes its vowel
+in the plural ("Handyverträgen" for "Vertrag") is missed. No list of prefixes is excluded:
+it would remove "Aufgabe" and also "Unterordner" for "Ordner". The switch is per term, and
+the writer sees every hit.
+
+### The term check
+
+`POST /api/terminology/term-check` (`app/checkers/term_check.py`, route in
+`app/api/terminology.py`) is open to any signed-in user, reads no stored data and changes
+nothing. The body is the draft of one term: `language`, `text` (1 to 200 characters, at
+least one visible), `part_of_speech`, `context` (up to 1,000 characters), `usage_status`,
+`match_inflections` and `match_compounds`. The answer is a `TermCheckResult`:
+
+| Field | Content |
+|---|---|
+| `recognised` | List of `{part_of_speech, source}`, in this order: the part of speech found in the example sentence (`example`); the parts of speech the dictionary lists for a one-token term (`dictionary`); for a term of several tokens, the part of speech of the head of the term analysed alone (`phrase`) |
+| `known` | Whether the dictionary contains the word, for English and Japanese only; otherwise `null`. True also for an inflected form of a listed word |
+| `base_form` | Set when the term text is not itself a listed base form but is an inflected form of a listed word, or, for Japanese, when its one token has a different base form; never for a term of several tokens |
+| `example` | Only when a `context` was sent: `found`, and then `matched`, `part_of_speech` and `base_form` of the first hit by offset |
+| `needs_example` | True unless `recognised` holds an entry from `dictionary` or `example` |
+| `inflections` | `supported`, `no_model` (the pipeline is not installed) or `unsupported` (Chinese) |
+| `compounds` | `supported`, `no_dictionary` or `unsupported` (every language but German) |
+
+**Sources per language.**
+
+| Language | Dictionary | `known` reported | Without example sentence |
+|---|---|---|---|
+| Japanese | tokenizer dictionary (a term is known when it is one morpheme the tokenizer does not mark out of vocabulary) | yes | parts of speech from the dictionary |
+| English | word lists of the lemmatizer (`lemma_index`, all parts of speech) | yes | parts of speech from the dictionary |
+| French, Spanish | the same word lists, used when they contain the word | no: the lists lack many common verbs | parts of speech if listed, otherwise `needs_example` |
+| German, Italian | none | no | `needs_example` |
+| Chinese | none | no | every advice field empty, `needs_example` false |
+
+German and Italian have no dictionary of this kind. The table `LONE_READING_LANGUAGES` in
+`term_check.py` would list the languages in which the pipeline's reading of a term on its
+own is good enough to offer (source `phrase`, and a base form), and it is **empty**. It was
+measured on 200 common terms per language (`tests/data/lone_reading_de.json`,
+`lone_reading_it.json`): the right part of speech was shown for 84 % of the German terms and
+90 % of the Italian ones, below the threshold of 95 %, so both languages ask for an example
+sentence.
+
+**The example sentence** is matched with `find_term`, which returns raw hits and builds no
+finding. It treats both switches as on and applies neither the part-of-speech limit, the
+case rule nor accepted wordings, whatever the draft's usage and process status. The hits come
+from the same generators the checker uses: the exact hits (the term's text between word
+boundaries, ignoring case; for Japanese and Chinese its tokens), the base-form hits
+(computed without the cache) and, for German with the dictionary, the compound hits (part of
+speech noun, the candidate as base form). The first hit by offset is reported, a base-form
+hit before an exact hit at the same offset. The part of speech of a hit is the tag of its
+head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
+`AUX` to verb, `ADJ` to adjective, `ADV` to adverb, anything else to other); a Japanese
+proper noun from the dictionary is listed as noun. Without a pipeline both the part of speech
+and the base form of an exact hit are empty. The field `replacement` of the design (whether
+inflected forms of a preferred term can be generated) is not built.
+
+### Measured cost
+
+`backend/scripts/measure_terminology_check.py`, run by hand from `backend/` (it is not a
+test, uses a temporary SQLite database and starts no server). It times the rules and
+terminology steps of `create_check` on one shared `TextAnalysis` for a text of 5,000
+characters, with 0, 10 and 1,000 forbidden terms, `match_inflections` off and on, with and
+without the rules checker, and with a cold (cleared) and a warm term-forms cache. The
+median of 20 runs, in milliseconds, on an Apple-silicon laptop with a load average of about
+3, with the rules checker and a warm cache:
+
+| Language | 0 terms | 1,000 terms, switch off | 1,000 terms, switch on | Switch on, cold cache |
+|---|---|---|---|---|
+| German | 66 | 104 to 112 | 109 to 118 | 940 to 1,030 |
+| English | 56 | 98 to 100 | 103 to 105 | 820 to 846 |
+
+- **The switch costs about 5 ms** with 1,000 terms and the rules checker on (4.7 to 5.4 ms in
+  German, 5.1 to 5.2 in English over two runs), and 0.5 to 2 ms with 10 terms. The 10 ms
+  expected before the measurement holds. A profile of the pass splits it into about 2.5 ms
+  in the matcher walk, 2.5 ms collecting hits from the cache and 1 ms building findings.
+- **Most of the added time with 1,000 terms is the exact pass**, which is unchanged by this
+  work and costs about 40 ms for 1,000 terms whether or not a switch is on (the 1,000-term
+  rows with the switch off; the standard library's `re` cache holds 512 patterns, so the 1,000
+  patterns are compiled again in every check).
+- **Without the rules checker**, a switched-on term makes the terminology checker request the
+  analysis itself: about 60 ms more for 5,000 characters, which the rules checker pays anyway
+  when it runs.
+- **A cold cache costs about 0.8 ms per term**, once per process and term. The design assumed
+  0.17 ms; the three analyses of a term (as written, alone, in its example) and the
+  documents built from them cost more.
+- **A check without switched-on terms costs what it cost before.** That rests on the tests
+  above (no analysis is requested, no pass runs), not on a run on `main`, where the script
+  does not exist.
+
+### Known limits
+
+These are documented for the writer; the term check and the example sentence show them for a
+given term.
+
+- Phrases whose words are reordered or separated, and German separable verbs in separated
+  position, are not found.
+- The pipelines miss some forms. Measured: the small German model leaves "speicherten"
+  unchanged; the French one leaves the verb "porte" unchanged. The writer can add such a
+  form as a term of its own.
+- The accepted errors of the compound rule above.
+- The part-of-speech limit depends on the tagger being right in the sentence.
+- A base-form suggestion is the term's base form and may not fit the sentence (the sidebar
+  says so, see [the frontend document](frontend-architecture.md#terminology-screen)).
+  Whether the existing "Suggest fix" prompt returns a correctly inflected form in German,
+  French, Spanish and Italian has not been tested live; the message of a base-form finding is
+  not extended.
 
 ### Seeding
 
@@ -3078,7 +3305,11 @@ each API router, anchoring, vetting, providers, profiles, seeding, …). Convent
   set, and `test_terminology_concurrency.py` (Postgres only) checks the locks: one test
   races OS processes, four run a thread against a lock held on a raw connection (see
   [Locks and their order](#locks-and-their-order)). `test_terminology_checker_statuses.py`
-  covers the checker's status, replacement, message, casing and overlap rules. Guard tests
+  covers the checker's status, replacement, message, casing and overlap rules.
+  `test_terminology_inflections.py` and `test_terminology_compounds.py` cover the two passes,
+  `test_term_check.py` the term check, `test_text_analysis.py` the one-analysis-per-request
+  holder; they use the language pipelines from one session-scoped fixture in `conftest.py`.
+  Guard tests
   are checked by deleting the guard and watching the test fail. `terminology_helpers.py` holds
   the shared builders.
 - Anchoring and vetting have dedicated edge-case suites (ambiguous quotes, fuzzy

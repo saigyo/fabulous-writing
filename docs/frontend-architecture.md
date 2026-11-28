@@ -60,7 +60,7 @@ frontend/src/
 ├── findings/                  # pure helpers over findings
 │   ├── equivalence.ts         # match findings across checks (id migration)
 │   ├── group.ts / severity.ts / source.ts   # sidebar grouping & counter chips
-│   └── suggestions.ts         # built-in suggestions win, else LLM-fetched extras
+│   └── suggestions.ts         # built-in suggestions win, else LLM-fetched extras; base-form ones are joined with them
 ├── scoring/
 │   └── score.ts               # pure scoring v1 (mechanics + craft + overall);
 │                               # normative spec docs/scoring.md; golden tests
@@ -114,6 +114,9 @@ frontend/src/
 │   ├── useTransferRun.ts      # the real run: running, errors, the out-of-date case
 │   ├── transfer.ts            # logic: suggestions, result rows, notices
 │   ├── labels.ts              # logic: label, other wordings, search, order of the list
+│   ├── termCheck.ts           # logic: which switches a language shows, the notes for a term check answer
+│   ├── useTermCheck.ts        # the debounced term-check request for one open term
+│   ├── TermCheckNotes.tsx     # renders the notes; a recognised part of speech is a button
 │   └── conceptDraft.ts        # logic: entry state, unsaved counts, problems, request bodies
 ├── admin/                     # AdminView.tsx: user list/create/row-edit, is_admin-gated (M6)
 ├── activity/                  # ActivityView.tsx + StackedBarChart.tsx (B40, #124)
@@ -350,6 +353,32 @@ via `AdviceNotes` (`sidebar/Sidebar.tsx`), a plain `<p className="advice-note">�
 never a candidate for the apply path, so unlike every other action in the detail card it
 gets no button, no handler, and no `stopPropagation` — a click on it does nothing but
 bubble to the row's own select/deselect toggle.
+
+**Base-form suggestions.** A terminology finding of the base-form pass carries
+`suggestions_base_form: true` (see the
+[backend's inflected forms](backend-architecture.md#inflected-forms-and-compounds)): its
+suggestion is the term's base form, which may not fit the sentence. `SuggestionArea`
+(`sidebar/Sidebar.tsx`) therefore treats such a finding differently from one with plain
+suggestions, where the built-in suggestions replace "Suggest fix" altogether:
+
+- The base-form buttons are shown with the note "Base form. Adjust the ending to fit the
+  sentence." (`baseFormSuggestionNote`, rendered as an `advice-note`), and below them the
+  "Suggest fix" button (or "Retry suggestion" after an error, or the "asking" line while the request
+  runs). The request is the unchanged one: span, message, language, rule id.
+- `effectiveSuggestions` (`findings/suggestions.ts`) returns, for such a finding, the base
+  forms followed by the fetched replacements, without duplicates; for any other finding the
+  built-in suggestions still win and the fetched ones are used only when there are none. Once
+  replacements were fetched, the buttons are the combined list, the note stays and "Suggest
+  fix" is gone.
+- A fetch that returned nothing leaves the base-form buttons and the note and adds "The LLM
+  found no replacement." An error is shown under the buttons.
+- A finding without suggestions, such as a compound hit, shows "Suggest fix" as every such
+  finding does.
+
+Whether the existing "Suggest fix" prompt returns a correctly inflected replacement in
+German, French, Spanish and Italian has not been tested against a live model. The note is
+shown regardless, and the message of a base-form finding is not extended with a request for
+the inflected form.
 
 ## Finding identity across checks
 
@@ -803,6 +832,39 @@ which merge a server answer into the state. `ConceptList`, `ConceptEntry` and
 `LanguageSectionEditor` only call them and render the result; a rule such as "this
 section cannot be saved" or "this link is unsaved" must not be re-implemented in a
 component.
+
+**Switches and term check in the term details.** Each term's details (`TermRow` in
+`LanguageSectionEditor.tsx`) hold two more checkboxes next to "Match case":
+`match_inflections` ("Also match inflected forms"), shown for every language except
+Chinese, and `match_compounds` ("Also match inside compounds"), shown for German only
+(`showsInflections`, `showsCompounds` in `termCheck.ts`). Both are fields of `TermDraft`,
+so they count as changes, are sent in `termInput` and are read back by `draftOf`. The field
+the screen calls "Example sentence" (`contextLabel`) is the stored `context`.
+
+While the details are open, `useTermCheck(language, term, open)` sends
+`POST /api/terminology/term-check` (`postTermCheck`, see the
+[backend's term check](backend-architecture.md#the-term-check)) 400 ms after the last change
+of the text, part of speech, example sentence, usage status or either switch. The request
+is aborted when a newer one starts or the details close; the answer is kept with the request
+it belongs to and returned only while that is still the current one, so a late answer for
+older input is never shown. A failed request shows nothing. The check is advice: it never
+blocks a save and never changes a draft by itself.
+
+`termCheckNotes(term, language, result)` in `termCheck.ts` decides which notes to show and
+in which order; `TermCheckNotes` renders them as a `role="status"` list and decides nothing.
+The notes are:
+
+| Note | Shown when |
+|---|---|
+| This only has an effect on forbidden and deprecated terms | a switch is on and the term is preferred or admitted (needs no answer) |
+| The language model is not installed | the inflection switch is on and `inflections` is `no_model` |
+| The German dictionary is not installed | the compound switch is on and `compounds` is `no_dictionary` |
+| "X" looks like an inflected form of "Y" | `base_form` is set |
+| Found in your example as a verb (base form "file"), or not found | an example sentence was sent; a hit without a part of speech or base form gives the plain "Found in your example sentence." |
+| Recognised as noun or verb, one button each | parts of speech were recognised and none is selected; a button sets the selection |
+| "X" is not known as a verb. Inflected forms of that kind may be missed. Add an example sentence to test it | a part of speech other than `other` is selected and none of the recognised ones matches it (noun and proper noun count as equal) |
+| "X" is not in the dictionary | `known` is `false` (English and Japanese only) |
+| Add an example sentence so that the part of speech can be determined | `needs_example` |
 
 **The list's language** is state of `TerminologyView` (`listLanguage`, initially the UI
 locale), not of `ConceptList`, so the list keeps it after an entry was open. A new
