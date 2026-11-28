@@ -991,10 +991,20 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
   accepted tag (`POS_TAGS` in `term_forms.py`): noun and proper noun accept `NOUN` and
   `PROPN`; verb accepts `VERB` and `AUX`; adjective accepts `ADJ`, and for German also `ADV`,
   because the pipeline tags a predicative adjective as an adverb; adverb accepts `ADV`.
-  **Exception:** when the head matches the term's element only through a dictionary stem
-  and not through the pipeline's base form, the limit is not applied, because the
-  pipeline's reading of that token is unreliable ("Lösche" at the start of a sentence is
-  tagged `NOUN`, "entfernst" `ADV`).
+  **A head matched only through a dictionary stem** (not through the pipeline's base form)
+  is guarded differently, because the dictionary also gives stems across derivations
+  ("Leitung" gives "leiten", "données" gives "donner") and because the tagger is
+  unreliable exactly where the pipeline missed the form ("Lösche" at the start of a
+  sentence is tagged `NOUN`, "entfernst" `ADV`). `_dictionary_hit_ok`:
+  - German: the first letter of the head must have the case of the first letter of the
+    term's token at that position, or be a capital at a sentence start (`_sentence_start`)
+    for a lower-case term; no part-of-speech limit. German nouns are capitalised, which
+    separates "Leitung", "Einstellungen" and "Bauten" from the verbs and "banden" from
+    "Band", while "Lösche die Datei." stays found.
+  - English, French, Spanish, Italian: the part-of-speech limit applies as for any hit.
+    For a term without a part of speech (or `other`), the head's tag must fit the part of
+    speech of the head of the term's lone analysis (`TermForms.lone_part`); without a lone
+    analysis the hit is dropped.
 - A term with `case_sensitive` needs the first character of the hit to equal the term's;
   for a term that starts with a lower-case letter, the upper-case form at a sentence start
   (`_sentence_start`) is accepted too. Without the flag there is no case condition.
@@ -1126,10 +1136,12 @@ hit before an exact hit at the same offset. The part of speech of a hit is the t
 head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
 `AUX` to verb, `ADJ` to adjective, `ADV` to adverb, anything else to other); a Japanese
 proper noun from the dictionary is listed as noun. A base-form hit whose head matched only
-through a dictionary stem has no part of speech (`None`), and its base form is the matched
-sequence of the term joined by spaces ("Lösche" for "löschen" gives "löschen"); no
-`example` entry is then added to `recognised`, so `needs_example` can stay true while an
-example was found, and the editor leaves out its hint when an example is entered. Without a
+through a dictionary stem must pass the same guard as in the checker (`_dictionary_hit_ok`),
+so "Leitung" is not reported as found for "leiten". Its base form is the matched sequence of
+the term joined by spaces ("Lösche" for "löschen" gives "löschen"). In German it has no
+part of speech (`None`): no `example` entry is then added to `recognised`, so
+`needs_example` can stay true while an example was found, and the editor leaves out its
+hint when an example is entered. In the other languages it reports the head's tag. Without a
 pipeline both the part of speech and the base form of an exact hit are empty. The field
 `replacement` of the design (whether inflected forms of a preferred term can be generated)
 is not built.
@@ -1190,12 +1202,15 @@ given term.
   unchanged; the French one leaves the verb "porte" unchanged. Where a spelling dictionary
   is installed, its stems find many of them; otherwise the writer can add such a form as a
   term of its own.
-- A dictionary stem can be another word, and the part-of-speech limit is not applied to a
-  head matched only through the dictionary. Seen in probes: "Band" (noun) finds "band" and
-  "banden" (of "binden"), "leiten" finds "Leitung", "einstellen" finds "Einstellungen",
-  "bauen" finds "Bauten"; Italian "testare" finds "testo" and "documentare" finds
-  "documento"; French "donner" finds "données" and "taire" finds "Tu"; Spanish "archivar"
-  finds "archivo"; English "leave" finds the noun "leaves".
+- A dictionary stem can be another word. After the guard above, probes still found: in
+  German, a derivation at a sentence start ("Leitung ist wichtig." for "leiten",
+  "Einstellungen fehlen." for "einstellen", "Bauten sind teuer." for "bauen") and a
+  derivation of the same case ("Speicherung" for the noun "Speicher"); in French, a verb
+  whose forms the dictionary shares with another verb ("ouvrent" for the rare "ouvrer").
+- The guard costs hits where the tagger is wrong outside German: "Supprime le fichier."
+  (`NOUN`), "Enregistre", "Clique" in French; "Elimina los ficheros.", "Borra", "Guardas"
+  (`PROPN`) in Spanish; "Lei salva il testo." (`ADJ`) in Italian. Imperatives at the start
+  of a sentence are the common case.
 - The accepted errors of the compound rule above.
 - The part-of-speech limit depends on the tagger being right in the sentence.
 - A base-form suggestion is the term's base form and may not fit the sentence (the sidebar

@@ -233,6 +233,7 @@ class _BaseFormHit(NamedTuple):
     span: Any
     sequence: tuple[str, ...]
     via_dictionary: bool
+    forms: TermForms
 
 
 def _is_inflected(hit: _BaseFormHit) -> bool:
@@ -264,8 +265,9 @@ def _base_form_hits(
     ] = TERM_FORMS.get,
 ) -> Iterator[_BaseFormHit]:
     by_first: dict[str, list[tuple[int, int, tuple[str, ...]]]] = {}
-    for index, term in enumerate(terms):
-        for rank, sequence in enumerate(term_forms(nlp, language, term, dictionary).sequences):
+    all_forms = [term_forms(nlp, language, term, dictionary) for term in terms]
+    for index, forms_of_term in enumerate(all_forms):
+        for rank, sequence in enumerate(forms_of_term.sequences):
             if sequence:
                 by_first.setdefault(sequence[0], []).append((index, rank, sequence))
     if not by_first:
@@ -286,7 +288,25 @@ def _base_form_hits(
                 if (index, end) not in found or choice < found[index, end]:
                     found[index, end] = choice
         for (index, end), (via_dictionary, _, sequence) in sorted(found.items()):
-            yield _BaseFormHit(terms[index], doc[start:end], sequence, via_dictionary)
+            yield _BaseFormHit(
+                terms[index], doc[start:end], sequence, via_dictionary, all_forms[index]
+            )
+
+
+def _dictionary_hit_ok(hit: _BaseFormHit, text: str, language: Language) -> bool:
+    # A stem can come from a derivation ("Leitung" gives "leiten"). German
+    # nouns are capitalised, which separates them where the tagger is wrong;
+    # elsewhere the head's tag must fit the term's part of speech.
+    token = head(hit.span, language)
+    if language == Language.DE:
+        first, wanted = token.text[0], hit.forms.written[token.i - hit.span.start][0]
+        return first.isupper() == wanted.isupper() or (
+            first.isupper() and wanted.islower() and _sentence_start(text, token.idx)
+        )
+    part = hit.term.part_of_speech
+    if part is None or part == PartOfSpeech.OTHER:
+        part = hit.forms.lone_part
+    return part is not None and accepts_pos(part, token.pos_, language)
 
 
 def _lower_lemma(token: Any) -> str:
@@ -363,9 +383,10 @@ def _span_hit(text: str, start: int, end: int, span: Any | None, language: Langu
 
 def _base_form_term_hit(hit: _BaseFormHit, language: Language) -> TermHit:
     span = hit.span
-    if hit.via_dictionary:
-        return TermHit(span.text, span.start_char, span.end_char, None, " ".join(hit.sequence))
-    return _span_hit(span.text, span.start_char, span.end_char, span, language)
+    if not hit.via_dictionary:
+        return _span_hit(span.text, span.start_char, span.end_char, span, language)
+    part = None if language == Language.DE else part_of_speech_of(head(span, language).pos_)
+    return TermHit(span.text, span.start_char, span.end_char, part, " ".join(hit.sequence))
 
 
 def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
@@ -421,6 +442,7 @@ def find_term(
                 for hit in _base_form_hits(
                     doc, language, [term], nlp, dictionary, compute_term_forms
                 )
+                if not hit.via_dictionary or _dictionary_hit_ok(hit, text, language)
             )
     hits.extend(_exact_hits(analysis, term))
     if hits:
@@ -556,8 +578,9 @@ class TerminologyChecker:
             for hit in hits
             if _case_ok(hit.term, analysis.text, hit.span)
             and (
-                hit.via_dictionary
-                or accepts_pos(hit.term.part_of_speech, head(hit.span, language).pos_, language)
+                _dictionary_hit_ok(hit, analysis.text, language)
+                if hit.via_dictionary
+                else accepts_pos(hit.term.part_of_speech, head(hit.span, language).pos_, language)
             )
             and not _is_accepted(hit.span.text, accepted)
         ]

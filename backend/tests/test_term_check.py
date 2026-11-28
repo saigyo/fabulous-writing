@@ -272,6 +272,18 @@ def test_example_found_through_the_dictionary_has_no_part_of_speech(nlp_registry
     assert "example" not in [entry.source for entry in result.recognised]
 
 
+def test_german_derivation_is_not_found_in_the_example(nlp_registry):
+    result = check(nlp_registry, DE, "leiten", context="Die Leitung ist neu.", part_of_speech=VERB)
+    assert result.example == ExampleResult(found=False)
+
+
+def test_example_found_through_the_dictionary_outside_german_has_the_head_tag(nlp_registry):
+    result = check(nlp_registry, IT, "eliminare", context="Elimina il documento.")
+    assert result.example == ExampleResult(
+        found=True, matched="Elimina", part_of_speech=VERB, base_form="eliminare"
+    )
+
+
 def test_german_compound_example(nlp_registry):
     example = check(nlp_registry, DE, "Handy", context="Der Handyvertrag läuft aus.").example
     assert example is not None and example.found is True
