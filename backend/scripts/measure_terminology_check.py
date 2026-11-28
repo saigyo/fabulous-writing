@@ -5,9 +5,10 @@ Run by hand from backend/:  uv run python scripts/measure_terminology_check.py [
 For German and English it times the same steps as `create_check` (the rules
 checker, then the terminology checker on one shared `TextAnalysis`) on a text
 of 5,000 characters, with 0, 10 and 1,000 forbidden terms, with
-`match_inflections` off and on (the exact-match pass runs for both), with and
-without the rules checker, with a cold and a warm term-forms cache. Prints the
-median in milliseconds. It uses a temporary database and
+`match_inflections` off and on (the exact-match pass runs for both), with the
+spelling dictionary as a second source of base forms and without it, with and
+without the rules checker, with a cold and a warm term-forms cache and with a
+cold word cache of dictionary stems. Prints the median in milliseconds. It uses a temporary database and
 touches neither backend/data/fabulous.db nor backend/config.yaml.
 """
 
@@ -26,6 +27,7 @@ from app.checkers.terminology import TerminologyChecker  # noqa: E402
 from app.core.config import NlpSettings, Settings  # noqa: E402
 from app.core.models import Language  # noqa: E402
 from app.nlp.analysis import TextAnalysis  # noqa: E402
+from app.nlp.dictionaries import STEMS  # noqa: E402
 from app.nlp.registry import NlpRegistry  # noqa: E402
 from app.services.db.sqlite import SqliteDatabase  # noqa: E402
 from app.services.terminology import (  # noqa: E402
@@ -161,8 +163,11 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         store = TerminologyStore(SqliteDatabase(Path(tmp) / "measure.db"))
-        checker = TerminologyChecker(store, nlp=nlp, dictionaries_dir=dictionaries_dir)
-        rows: list[tuple[str, int, str, str, float, float, int]] = []
+        checkers = {
+            "yes": TerminologyChecker(store, nlp=nlp, dictionaries_dir=dictionaries_dir),
+            "no": TerminologyChecker(store, nlp=nlp),
+        }
+        rows: list[tuple[str, int, str, str, str, float, float, float, int]] = []
         for language in (Language.DE, Language.EN):
             text = build_text(language)
             nlp.analyze("warm up", language.value)
@@ -175,10 +180,12 @@ def main() -> None:
                     else store.create_domain(f"Empty {language.value}", owner_id=None).id
                 )
                 findings = 0
-                for with_rules in (True, False):
+                sources = ("yes", "no") if inflections else ("-",)
+                for source, with_rules in ((s, r) for s in sources for r in (True, False)):
+                    checker = checkers.get(source, checkers["yes"])
 
                     def check(with_rules=with_rules, language=language, text=text,
-                              domain_id=domain_id) -> None:
+                              domain_id=domain_id, checker=checker) -> None:
                         nonlocal findings
                         analysis = TextAnalysis(nlp, text, language)
                         if with_rules:
@@ -191,18 +198,20 @@ def main() -> None:
                     warm = median_ms(check, args.runs)
                     cold_runs = args.cold_runs_large if count == 1000 else args.runs
                     cold = median_ms(check, cold_runs, before=TERM_FORMS._entries.clear)
-                    rows.append((language.value, count, "on" if inflections else "off",
-                                 "yes" if with_rules else "no", cold, warm, findings))
+                    cold_words = median_ms(check, args.runs, before=STEMS.clear)
+                    rows.append((language.value, count, "on" if inflections else "off", source,
+                                 "yes" if with_rules else "no", cold, warm, cold_words, findings))
 
     print(f"text {TEXT_CHARS} chars, median of {args.runs} runs, milliseconds")
+    print("cold: term forms cleared; words cold: dictionary stems cleared, term forms warm")
     print(
-        f"{'lang':<5}{'terms':>6}{'infl.':>7}{'rules':>7}"
-        f"{'cold ms':>10}{'warm ms':>10}{'findings':>10}"
+        f"{'lang':<5}{'terms':>6}{'infl.':>7}{'dict.':>7}{'rules':>7}"
+        f"{'cold ms':>10}{'warm ms':>10}{'words cold ms':>15}{'findings':>10}"
     )
-    for language, count, switch, rules, cold, warm, findings in rows:
+    for language, count, switch, source, rules, cold, warm, cold_words, findings in rows:
         print(
-            f"{language:<5}{count:>6}{switch:>7}{rules:>7}"
-            f"{cold:>10.1f}{warm:>10.1f}{findings:>10}"
+            f"{language:<5}{count:>6}{switch:>7}{source:>7}{rules:>7}"
+            f"{cold:>10.1f}{warm:>10.1f}{cold_words:>15.1f}{findings:>10}"
         )
 
 

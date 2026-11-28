@@ -63,7 +63,7 @@ backend/
 │   │       └── vetting.py       # deterministic vetting of LLM fixes
 │   ├── nlp/registry.py          # lazy per-language spaCy pipelines
 │   ├── nlp/analysis.py          # TextAnalysis: tokens and full analysis of one text, built once per request
-│   ├── nlp/dictionaries.py      # Hunspell dictionaries, loaded once (vetting and compound pass)
+│   ├── nlp/dictionaries.py      # Hunspell dictionaries, loaded once (vetting, compound pass), and the cache of word stems
 │   └── services/
 │       ├── db/
 │       │   ├── __init__.py      # seam contract: Database/Row protocols, UniqueViolationError, migrate_columns()
@@ -952,26 +952,49 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
 `test_japanese_requests_no_analysis`, `test_compound_pass_requests_no_analysis` and
 `test_terminology_alone_requests_no_analysis` in `test_check_api.py`).
 
-**Base-form pass** (`_check_base_forms`, `term_forms.py`, `token_matching.py`).
-- The base form of a token is its `lemma_`, or its text when the lemma is empty or the token
-  has no letter and no digit (the German pipeline gives every punctuation token the lemma
-  `--`), always compared after `str.casefold()` on both sides. Matching never uses the
+**Base-form pass** (`_check_base_forms`, `_base_form_hits`, `term_forms.py`).
+- The pipeline's base form of a token is its `lemma_`, or its text when the lemma is empty or
+  the token has no letter and no digit (the German pipeline gives every punctuation token the
+  lemma `--`), always compared after `str.casefold()` on both sides. Matching never uses the
   matcher's `LOWER` attribute, which keeps "ß".
-- A term has up to three base-form sequences, duplicates removed: the case-folded tokens as
+- **The spelling dictionary is a second source of base forms** (`base_forms` in
+  `term_forms.py`). For English, German, French, Spanish and Italian, when the Hunspell
+  dictionary of the language is installed (`stem_dictionary`; never for Japanese), the
+  base forms of a token are the pipeline's base form and the stems the dictionary gives for
+  the token, case-folded. A token without a letter gets no stems. The small German model
+  leaves "Lösche" (imperative at the start of a sentence), "löschst", "entfernst" and
+  "Handys" as they are and reduces "speichert" to "speicheren"; the dictionary gives
+  "löschen", "entfernen", "Handy" and "speichern". It misses "gelöscht", which the pipeline
+  reduces. A stem can be another word: "entfernten" gives "entfernen" and "entfernt", so a
+  token has a set of base forms. Without `dictionaries_dir` or without the file, the
+  pipeline is the only source, silently.
+- A term has up to four base-form sequences, duplicates removed: the case-folded tokens as
   written; the term analysed on its own, dropped when the term has a part of speech and the
-  head of that analysis does not fit it; and, if the term's tokens occur in its example
-  sentence (`context`), the base forms of that occurrence in the analysed sentence. Only the
-  first occurrence supplies base forms.
-- `phrase_matches` (`token_matching.py`) registers all sequences of all terms in one
-  `PhraseMatcher` and walks the document once, whatever the number of terms. The same function
-  serves the exact and casing passes for Japanese and Chinese, with the attributes they used
-  before. The pass compares against a `Doc` made of the document's base forms. A hit's text
-  and offsets are those of the original tokens.
+  head of that analysis does not fit it; if the term's tokens occur in its example sentence
+  (`context`), the base forms of that occurrence in the analysed sentence (only the first
+  occurrence supplies them); and, with a dictionary, the term's tokens as written, each
+  replaced by its stem. That last sequence exists only when the dictionary gives exactly one
+  stem for every token with a letter (tokens without one stay as written), and only for a
+  term text of at most 200 characters.
+- **Matching.** `_base_form_hits` indexes every sequence of every term by its first element,
+  computes the base forms of each token of the document once, and walks the document once
+  per domain. At each token it looks up the candidates whose first element is among the
+  token's base forms and keeps those whose further elements are among the base forms of the
+  following tokens, so the work per token does not grow with the number of terms. A run that
+  several sequences of one term match is one hit; the sequence is chosen by preferring one
+  that matches the head through the pipeline's base form, then the earlier sequence. A hit's
+  text and offsets are those of the original tokens. `phrase_matches` (`token_matching.py`,
+  one `PhraseMatcher` pass) still serves the exact and casing passes for Japanese and
+  Chinese; it could not express a token with several base forms.
 - The head of a hit is `span.root` for the western languages and the last token for
   Japanese. If the term has a part of speech other than `other`, the head must have an
   accepted tag (`POS_TAGS` in `term_forms.py`): noun and proper noun accept `NOUN` and
   `PROPN`; verb accepts `VERB` and `AUX`; adjective accepts `ADJ`, and for German also `ADV`,
   because the pipeline tags a predicative adjective as an adverb; adverb accepts `ADV`.
+  **Exception:** when the head matches the term's element only through a dictionary stem
+  and not through the pipeline's base form, the limit is not applied, because the
+  pipeline's reading of that token is unreliable ("Lösche" at the start of a sentence is
+  tagged `NOUN`, "entfernst" `ADV`).
 - A term with `case_sensitive` needs the first character of the hit to equal the term's;
   for a term that starts with a lower-case letter, the upper-case form at a sentence start
   (`_sentence_start`) is accepted too. Without the flag there is no case condition.
@@ -982,18 +1005,33 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
 - The finding is a status finding as above, with `M` the text of the hit as it stands.
   `Finding.suggestions_base_form` is true exactly when the finding comes from this pass, has
   a suggestion, and the hit is an inflected form: its text differs from the term's, compared
-  case-folded, and at least one of its tokens differs from its base form. It is false for
-  exact, casing and compound findings. Older clients ignore the field.
+  case-folded, and at least one of its tokens, case-folded, differs from the element of the
+  term's sequence it matched. It is false for exact, casing and compound findings. Older
+  clients ignore the field.
 
 **The term-forms cache** (`TermFormsCache`, the module's `TERM_FORMS`). Building the
 sequences of a term costs about 0.8 ms (measured below), so they are kept in memory per
-process, keyed on language, model name, term text, example sentence and part of speech.
+process, keyed on language, model name, term text, example sentence, part of speech and
+the dictionary (or none).
 It holds at most 10,000 entries and drops the least recently used. An entry was measured at
 about 6.2 KB, so the bound is about 62 MB. Nothing is stored in the database, so a changed
 model never leaves stale forms. The term check does not use the cache, so drafts never enter
 it. Beyond 10,000 switched-on terms in one check, each check evicts and rebuilds entries
 (about 0.8 ms per term, on the event loop), and the first check after a start pays the same
 per term.
+
+**The word cache** (`StemCache`, `STEMS` in `app/nlp/dictionaries.py`). A dictionary lookup
+costs about 0.2 ms per German word (0.18 ms measured over 359 distinct words), so the stems
+of each word are kept per process, keyed on the dictionary and the word as written, at most
+50,000 words, least recently used dropped first, behind a lock (about 360 bytes an entry
+measured, so about 18 MB at the bound). Each distinct word of a text is looked up once. A
+lookup asks spylls (`lookuper.good_forms`) for the word as written and in lower case, with `capitalization=False` and `compound_forms=False`: compound forms
+carry no stem and their search grows steeply with the length of a word (a word of 5,000
+letters took 0.4 to 1.4 s, without them about 1 ms), and spylls' own case variants took 0.1
+to 1.7 s for a single capital letter ("I" in French, "E" in Italian, "T" in German) and
+gave stems such as "e" and "o" for "I". The lower-cased lookup covers a capitalised word
+at the start of a sentence; an all-capitals word ("HANDYS") gets no stem of a capitalised
+entry. An exception from a lookup counts as no stems and never fails a check.
 
 **Length limits.** A stored term text over 200 characters (`MAX_TERM_TEXT`) is not analysed
 alone, only the sequence as written is kept; a stored example sentence over 1,000
@@ -1080,15 +1118,21 @@ finding. It treats both switches as on and applies neither the part-of-speech li
 case rule nor accepted wordings, whatever the draft's usage and process status. The hits come
 from the same generators the checker uses: the exact hits (the term's text between word
 boundaries, ignoring case; for Japanese and Chinese its tokens), the base-form hits
-(computed without the cache) and, for German with the dictionary, the compound hits (part of
-speech noun, the candidate as base form). A compound hit is reported only when there is no
+(computed without the term-forms cache, with the dictionary as a second source) and, for
+German with the dictionary, the compound hits (part of speech noun, the candidate as base
+form). A compound hit is reported only when there is no
 exact or base-form hit; otherwise the first hit by offset is reported, a base-form
 hit before an exact hit at the same offset. The part of speech of a hit is the tag of its
 head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
 `AUX` to verb, `ADJ` to adjective, `ADV` to adverb, anything else to other); a Japanese
-proper noun from the dictionary is listed as noun. Without a pipeline both the part of speech
-and the base form of an exact hit are empty. The field `replacement` of the design (whether
-inflected forms of a preferred term can be generated) is not built.
+proper noun from the dictionary is listed as noun. A base-form hit whose head matched only
+through a dictionary stem has no part of speech (`None`), and its base form is the matched
+sequence of the term joined by spaces ("Lösche" for "löschen" gives "löschen"); no
+`example` entry is then added to `recognised`, so `needs_example` can stay true while an
+example was found, and the editor leaves out its hint when an example is entered. Without a
+pipeline both the part of speech and the base form of an exact hit are empty. The field
+`replacement` of the design (whether inflected forms of a preferred term can be generated)
+is not built.
 
 ### Measured cost
 
@@ -1119,6 +1163,18 @@ median of 20 runs, in milliseconds, on an Apple-silicon laptop with a load avera
 - **A cold cache costs about 0.8 ms per term**, once per process and term. The design assumed
   0.17 ms; the three analyses of a term (as written, alone, in its example) and the
   documents built from them cost more.
+- **The spelling dictionary as a second source** (Task 10, run on 2026-11-28 with a load
+  average of about 8; the script now also runs each switched-on case without the dictionary
+  and with a cleared word cache). With 1,000 switched-on terms and the rules checker, the
+  base-form pass adds 3.2 to 4.0 ms in German and 3.6 to 3.9 ms in English with a warm word
+  cache over two runs (for example 113.4 to 117.4 ms and 105.7 to 109.6 ms); the
+  dictionary's share of that is 0 to 2.2 ms in German and 0.3 to 3.2 ms in English. The new
+  matching is not slower than the `PhraseMatcher` pass it replaced (1.4 to 3.5 ms without
+  the dictionary, 5 ms before). A cold term-forms cache costs about 10 ms more for 1,000
+  terms. A cleared word cache adds 9 to 10 ms in German and nothing measurable in English,
+  for the 56 distinct words of the measured text; a text of 5,000 characters with about 400
+  distinct German words would pay about 70 ms once. An English lookup costs about 0.01 ms.
+  In the measured German text the dictionary adds 11 hits ("Module" for "Modul").
 - **A check without switched-on terms costs what it cost before.** That rests on the tests
   above (no analysis is requested, no pass runs), not on a run on `main`, where the script
   does not exist.
@@ -1131,8 +1187,15 @@ given term.
 - Phrases whose words are reordered or separated, and German separable verbs in separated
   position, are not found.
 - The pipelines miss some forms. Measured: the small German model leaves "speicherten"
-  unchanged; the French one leaves the verb "porte" unchanged. The writer can add such a
-  form as a term of its own.
+  unchanged; the French one leaves the verb "porte" unchanged. Where a spelling dictionary
+  is installed, its stems find many of them; otherwise the writer can add such a form as a
+  term of its own.
+- A dictionary stem can be another word, and the part-of-speech limit is not applied to a
+  head matched only through the dictionary. Seen in probes: "Band" (noun) finds "band" and
+  "banden" (of "binden"), "leiten" finds "Leitung", "einstellen" finds "Einstellungen",
+  "bauen" finds "Bauten"; Italian "testare" finds "testo" and "documentare" finds
+  "documento"; French "donner" finds "données" and "taire" finds "Tu"; Spanish "archivar"
+  finds "archivo"; English "leave" finds the noun "leaves".
 - The accepted errors of the compound rule above.
 - The part-of-speech limit depends on the tagger being right in the sentence.
 - A base-form suggestion is the term's base form and may not fit the sentence (the sidebar

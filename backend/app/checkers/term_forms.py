@@ -1,10 +1,12 @@
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Language
+from app.nlp.dictionaries import STEMS, hunspell
 from app.services.terminology import ConceptTerm, PartOfSpeech
 
 if TYPE_CHECKING:
@@ -59,6 +61,23 @@ def base_form(token: Any) -> str:
     return token.lemma_.casefold()
 
 
+def stem_dictionary(language: Language, dictionaries_dir: Path | None) -> Any | None:
+    if language not in INFLECTION_LANGUAGES or language == Language.JA:
+        return None
+    return hunspell(language.value, dictionaries_dir)
+
+
+def _has_letter(text: str) -> bool:
+    return any(char.isalpha() for char in text)
+
+
+def base_forms(token: Any, dictionary: Any | None) -> frozenset[str]:
+    own = base_form(token)
+    if dictionary is None or not _has_letter(token.text):
+        return frozenset((own,))
+    return STEMS.get(dictionary, token.text) | {own}
+
+
 def _analyse(nlp: "NlpRegistry", language: Language, text: str) -> Any | None:
     if language == Language.JA:
         pipeline = nlp.get(language.value)
@@ -82,10 +101,9 @@ def analyse_lone(nlp: "NlpRegistry", language: Language, text: str) -> LoneAnaly
 @dataclass(frozen=True)
 class TermForms:
     sequences: tuple[tuple[str, ...], ...]
-    needles: tuple[Any, ...]
 
 
-_NO_FORMS = TermForms((), ())
+_NO_FORMS = TermForms(())
 
 
 def _example_forms(
@@ -104,13 +122,27 @@ def _example_forms(
     return tuple(map(base_form, analysed[start:end]))
 
 
-def compute_term_forms(nlp: "NlpRegistry", language: Language, term: ConceptTerm) -> TermForms:
+def _stem_sequence(written: Any, dictionary: Any) -> tuple[str, ...] | None:
+    sequence: list[str] = []
+    for token in written:
+        if not _has_letter(token.text):
+            sequence.append(token.text.casefold())
+            continue
+        stems = STEMS.get(dictionary, token.text)
+        if len(stems) != 1:
+            return None
+        sequence.extend(stems)
+    return tuple(sequence)
+
+
+def compute_term_forms(
+    nlp: "NlpRegistry", language: Language, term: ConceptTerm, dictionary: Any | None = None
+) -> TermForms:
     pipeline = nlp.get(language.value)
     if pipeline is None:
         return _NO_FORMS
-    from spacy.tokens import Doc
-
-    candidates = [tuple(token.text.casefold() for token in pipeline.make_doc(term.text))]
+    written = pipeline.make_doc(term.text)
+    candidates = [tuple(token.text.casefold() for token in written)]
     lone = (
         analyse_lone(nlp, language, term.text) if len(term.text) <= MAX_TERM_TEXT else None
     )
@@ -123,9 +155,14 @@ def compute_term_forms(nlp: "NlpRegistry", language: Language, term: ConceptTerm
     )
     if example is not None:
         candidates.append(example)
-    sequences = tuple(dict.fromkeys(candidates))
-    needles = tuple(Doc(pipeline.vocab, words=list(sequence)) for sequence in sequences)
-    return TermForms(sequences, needles)
+    stemmed = (
+        _stem_sequence(written, dictionary)
+        if dictionary is not None and len(term.text) <= MAX_TERM_TEXT
+        else None
+    )
+    if stemmed is not None:
+        candidates.append(stemmed)
+    return TermForms(tuple(dict.fromkeys(candidates)))
 
 
 class TermFormsCache:
@@ -138,20 +175,27 @@ class TermFormsCache:
         with self._lock:
             return len(self._entries)
 
-    def get(self, nlp: "NlpRegistry", language: Language, term: ConceptTerm) -> TermForms:
+    def get(
+        self,
+        nlp: "NlpRegistry",
+        language: Language,
+        term: ConceptTerm,
+        dictionary: Any | None = None,
+    ) -> TermForms:
         key = (
             language,
             nlp.model_name(language.value),
             term.text,
             term.context,
             term.part_of_speech,
+            dictionary,
         )
         with self._lock:
             forms = self._entries.get(key)
             if forms is not None:
                 self._entries.move_to_end(key)
                 return forms
-        forms = compute_term_forms(nlp, language, term)
+        forms = compute_term_forms(nlp, language, term, dictionary)
         with self._lock:
             self._entries[key] = forms
             self._entries.move_to_end(key)

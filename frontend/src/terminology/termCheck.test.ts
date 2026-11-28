@@ -102,6 +102,13 @@ describe('termCheckNotes', () => {
   it('9: asks for an example sentence', () => {
     expect(kinds(term(), result({ needs_example: true }))).toEqual(['needsExample'])
   })
+  it('9: does not ask for an example sentence when one is entered', () => {
+    const r = result({
+      needs_example: true,
+      example: { found: true, matched: 'Lösche', part_of_speech: null, base_form: 'löschen' },
+    })
+    expect(kinds(term(), r)).toEqual(['exampleFound'])
+  })
   it('gives several notes in the order of the rules', () => {
     const r = result({
       base_form: 'file',
