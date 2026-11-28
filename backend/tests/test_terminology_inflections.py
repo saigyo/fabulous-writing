@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -647,6 +648,8 @@ def test_dictionary_hit_without_lone_analysis_is_rejected(nlp_registry):
     assert hit.via_dictionary and _dictionary_hit_ok(hit, text, Language.FR)
     without_lone = hit._replace(forms=replace(forms, lone_part=None))
     assert not _dictionary_hit_ok(without_lone, text, Language.FR)
+    read_as_other = hit._replace(forms=replace(forms, lone_part=PartOfSpeech.OTHER))
+    assert not _dictionary_hit_ok(read_as_other, text, Language.FR)
 
 
 def _fr_dictionary():
@@ -677,6 +680,7 @@ class CountingDictionary:
     def __init__(self, fail: bool = False) -> None:
         self.lookups: list[str] = []
         self.lookuper = self
+        self.aff = SimpleNamespace(ICONV=None)
         self.fail = fail
 
     def good_forms(self, word: str, **_):
@@ -755,3 +759,59 @@ def test_a_term_gets_a_stem_sequence_only_from_exactly_one_stem(nlp_registry, te
     plain = compute_term_forms(nlp_registry, DE, concept_term).sequences
     stemmed = compute_term_forms(nlp_registry, DE, concept_term, _dictionary()).sequences
     assert stemmed == (plain if added is None else (*plain, added))
+
+
+def test_long_word_is_not_looked_up_or_cached():
+    from app.nlp.dictionaries import MAX_LOOKUP_WORD, StemCache
+
+    cache = StemCache()
+    dictionary = CountingDictionary()
+    assert cache.get(dictionary, "A" * (MAX_LOOKUP_WORD + 1)) == frozenset()
+    assert (dictionary.lookups, len(cache)) == ([], 0)
+    cache.get(dictionary, "A" * MAX_LOOKUP_WORD)
+    assert (len(dictionary.lookups), len(cache)) == (2, 1)
+
+
+def test_input_conversion_of_the_dictionary_applies():
+    from app.nlp.dictionaries import StemCache, hunspell
+
+    french = hunspell("fr", DICTIONARIES)
+    assert StemCache().get(french, "aujourd’hui") == {"aujourd'hui"}
+
+
+class CountingForms(frozenset):
+    operations = [0]
+
+    def __contains__(self, element) -> bool:
+        CountingForms.operations[0] += 1
+        return super().__contains__(element)
+
+    def __iter__(self):
+        CountingForms.operations[0] += 1
+        return super().__iter__()
+
+
+def _shared_first_word_hits(nlp_registry, monkeypatch, count: int):
+    from app.checkers import terminology
+
+    original = terminology.base_forms
+    monkeypatch.setattr(
+        terminology, "base_forms", lambda token, d: CountingForms(original(token, d))
+    )
+    doc = nlp_registry.analyze(" ".join(["the cat sat"] * 300) + " the zork7", "en")
+    terms = [_concept_term(index, f"the zork{index}") for index in range(count)]
+    forms = {t.uid: TermForms((("the", t.text[4:]),), ("the", t.text[4:]), None) for t in terms}
+    CountingForms.operations[0] = 0
+    hits = list(_base_form_hits(
+        doc, Language.EN, terms, nlp_registry, None, lambda *a: forms[a[2].uid]
+    ))
+    return [hit.span.text for hit in hits], CountingForms.operations[0]
+
+
+def test_work_per_token_does_not_grow_with_terms_that_share_a_first_word(
+    nlp_registry, monkeypatch
+):
+    few_hits, few = _shared_first_word_hits(nlp_registry, monkeypatch, 10)
+    many_hits, many = _shared_first_word_hits(nlp_registry, monkeypatch, 2_000)
+    assert few_hits == many_hits == ["the zork7"]
+    assert many < 2 * few
