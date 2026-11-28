@@ -253,6 +253,7 @@ export const fr: Messages = {
   termCheckBaseForm: (text, base) => `« ${text} » ressemble à une forme fléchie de « ${base} ».`,
   termCheckNeedsExample: 'Ajoute une phrase d’exemple pour que la catégorie grammaticale puisse être déterminée.',
   termCheckExampleFound: (part, base) => `Trouvé dans ton exemple comme ${part} (forme de base « ${base} »).`,
+  termCheckExampleFoundPlain: 'Trouvé dans ta phrase d’exemple.',
   termCheckExampleMissing: 'Introuvable dans ta phrase d’exemple.',
   termCheckNoModel: 'Les formes fléchies ne peuvent pas être reconnues : le modèle de langue n’est pas installé.',
   termCheckNoDictionary: 'Les mots composés ne peuvent pas être reconnus : le dictionnaire allemand n’est pas installé.',

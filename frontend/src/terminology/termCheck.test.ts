@@ -44,7 +44,9 @@ describe('termCheckNotes', () => {
     expect(termCheckNotes(term(), 'en', found)).toEqual([
       { kind: 'exampleFound', part: 'verb', baseForm: 'file' },
     ])
-    const missing = result({ example: { found: false, matched: null, part_of_speech: null, base_form: null } })
+    const plain = result({ example: { found: true, matched: 'files', part_of_speech: null, base_form: '' } })
+    expect(termCheckNotes(term(), 'en', plain)).toEqual([{ kind: 'exampleFound', part: null, baseForm: '' }])
+    const missing = result({ example: { found: false, matched: '', part_of_speech: null, base_form: '' } })
     expect(kinds(term(), missing)).toEqual(['exampleMissing'])
   })
   it('6: lists the recognised parts of speech once each, in order, when the term has none', () => {

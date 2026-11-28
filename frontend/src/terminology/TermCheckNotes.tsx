@@ -30,7 +30,9 @@ export function TermCheckNotes({
       case 'needsExample':
         return messages.termCheckNeedsExample
       case 'exampleFound':
-        return messages.termCheckExampleFound(messages.partOfSpeechName(note.part), note.baseForm)
+        return note.part && note.baseForm
+          ? messages.termCheckExampleFound(messages.partOfSpeechName(note.part), note.baseForm)
+          : messages.termCheckExampleFoundPlain
       case 'exampleMissing':
         return messages.termCheckExampleMissing
       case 'noModel':

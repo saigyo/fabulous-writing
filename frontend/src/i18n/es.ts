@@ -252,6 +252,7 @@ export const es: Messages = {
   termCheckBaseForm: (text, base) => `«${text}» parece una forma flexionada de «${base}».`,
   termCheckNeedsExample: 'Añade una frase de ejemplo para que se pueda determinar la categoría gramatical.',
   termCheckExampleFound: (part, base) => `Encontrado en tu ejemplo como ${part} (forma base «${base}»).`,
+  termCheckExampleFoundPlain: 'Encontrado en tu frase de ejemplo.',
   termCheckExampleMissing: 'No se ha encontrado en tu frase de ejemplo.',
   termCheckNoModel: 'No se pueden detectar formas flexionadas: el modelo de idioma no está instalado.',
   termCheckNoDictionary: 'No se pueden detectar palabras compuestas: el diccionario alemán no está instalado.',

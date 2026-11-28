@@ -249,6 +249,7 @@ export const it: Messages = {
   termCheckBaseForm: (text, base) => `«${text}» sembra una forma flessa di «${base}».`,
   termCheckNeedsExample: 'Aggiungi una frase di esempio, così si può determinare la categoria grammaticale.',
   termCheckExampleFound: (part, base) => `Trovato nel tuo esempio come ${part} (forma base «${base}»).`,
+  termCheckExampleFoundPlain: 'Trovato nella tua frase di esempio.',
   termCheckExampleMissing: 'Non trovato nella tua frase di esempio.',
   termCheckNoModel: 'Le forme flesse non possono essere riconosciute: il modello linguistico non è installato.',
   termCheckNoDictionary: 'I composti non possono essere riconosciuti: il dizionario tedesco non è installato.',
