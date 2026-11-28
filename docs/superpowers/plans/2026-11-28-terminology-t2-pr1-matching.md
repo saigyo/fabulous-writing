@@ -598,6 +598,47 @@ Each review gets the spec, this plan, the task reports and the diff of its range
 
 Delivery is one pull request. The logbook entry is its last commit, on the owner's cue.
 
+## Rulings during execution
+
+- **Reviews as in the Execution Plan**, not after every task; the controller ran the gate after each task.
+- **Branch.** The local branch was renamed `terminology-t2-pr1-matching` before the first push; spec, plan and implementation share it.
+- **Lone reading (Task 6, spec 8.3).** The measurement compares the part of speech the term check would show, by exact equality. German reached 84 % (29 of 30 lone adjectives are tagged as adverbs), Italian 90 %. `LONE_READING_LANGUAGES` is empty: both languages ask for an example sentence.
+- **`known` for an inflected form of a listed word is true,** so that "inflected form of" and "not in the dictionary" never appear together.
+- **French like Spanish (review R2).** The French word list lacks many common verbs (10 of 22 tested). It is used when it contains the word, and `known` is never reported for French. Spec 8.2 was amended.
+- **Compound code compares in lower case (review R2).** A first fix case-folded it, which turned "ß" into "ss" before dictionary lookups; that was an error in the controller's instruction and was corrected in the next commit.
+- **Cache bound 10,000 entries (review R1),** after about 6 KB per entry was measured. Term-check drafts do not enter the cache.
+- **Readings 20 and 21** record two choices review R1 confirmed.
+- **A found example without a part of speech (review R3)** shows "Found in your example sentence."; the English catalog adds "a" or "an" itself.
+- **Limits for analysed terms (final review).** A stored term text over 200 characters is compared as written only; a stored example over 1,000 characters supplies no base forms. Spec 6.3 was amended.
+- **Example hit order (final review).** The term check reports a compound hit only when there is no exact or base-form hit; Reading 15 was amended.
+- **Task 8, Step 1 is open.** The live test of the existing LLM prompt was not run; it waits for the owner's cue. The message sentence that depends on it was not added.
+- **Task 9, Step 2.** The script was not run on `main`, where it does not exist. That a check without switched-on terms costs what it cost before rests on the tests that assert no analysis and no further pass.
+
+## Reviews during execution
+
+- **R1** (Tasks 1 to 4, opus): spec met, no defect in the code. One important test gap (nothing proved that the request's analysis is shared with the terminology checker) and four minor points; one fix round, confirmed.
+- **R2** (Tasks 5 and 6, sonnet): three important findings (the French word list; two untested routes of the compound pass) and seven minor ones; one fix round per task, confirmed.
+- **R3** (Tasks 7 and 8, sonnet): four important findings (two English texts without article, no note for a found example without part of speech, a German text naming the wrong status, no message when "Suggest fix" on a base form finds nothing) and five minor ones; one fix round per task, confirmed.
+- **Browser trial** on a scratch stack: passed for the term details in German, English and Chinese and for the sidebar. It found that a selected part of speech contradicted by the example got no note; fixed in the final wave.
+- **Final review** (opus): ready after one fix wave. Two important findings: stored example sentences were analysed without a length limit (above one million characters every check on the domain failed), and the compound pass grew with the number of terms times the text length. Both fixed with five smaller points; confirmed by a scoped re-check.
+- **Left open, for the owner:** a compound-only hit in the example always reports "noun", so with adjective or verb selected the new note reads oddly; the cache key holds the full text of a stored example, also one that is too long to be analysed; `_exact_hits` repeats the matching logic of the exact pass (belongs to #230); the Chinese no-analysis test asserts only the call count.
+
+## Measurements
+
+Backend, 5,000-character text, load average 2 to 3, two runs:
+
+| | German | English |
+|---|---|---|
+| Rules checker alone, no terms | 64 to 68 ms | 56 to 58 ms |
+| 1,000 switched-on terms, rules checker on, warm cache: added by the base-form pass | about 5 ms | about 5 ms |
+| First check after a start (cold cache), 1,000 switched-on terms | about 0.9 s | about 0.8 s |
+| Terminology alone with a switched-on term: analysis the checker requests itself | about 60 ms | about 55 ms |
+| Exact pass with 1,000 terms, switch on or off (#230) | about 40 ms | about 40 ms |
+
+Compound pass on a 200,000-character text: 0.07 s for 1,000 terms and 0.08 s for 10,000 (before the final wave: 0.39 s and 2.53 s).
+
+Suites, start of the branch against its final commit: backend on SQLite 23.2 s (1887 passed) against about 26 s (2014 passed), which is 11 to 14 % more and above the plan's 10 %. The reason is 127 more tests, with each test worker loading the language pipelines its tests need. Backend on Postgres 27.7 s (2234 passed) against about 30 s (2428 passed). `npm test` 4.1 s (82 files) against 5.2 to 5.8 s (85 files, 1397 tests).
+
 ## Self-review
 
 - **Spec coverage.** Section 5: Task 1. 6.1 to 6.4: Tasks 2 to 4. 6.5: Task 5. 6.6: Task 3. 7.4: Task 3 (the flag). 7.5: Task 8. 8: Tasks 6 and 7. 9: Tasks 2, 3 and 9. 10: Task 9. 13: each bullet has its tests in the task that owns the code; the generators' tests belong to the second plan.
