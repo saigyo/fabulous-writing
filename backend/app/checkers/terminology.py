@@ -296,13 +296,16 @@ def _base_form_hits(
 def _dictionary_hit_ok(hit: _BaseFormHit, text: str, language: Language) -> bool:
     # A stem can come from a derivation ("Leitung" gives "leiten"). German
     # nouns are capitalised, which separates them where the tagger is wrong;
-    # elsewhere the head's tag must fit the term's part of speech.
+    # elsewhere the head's tag must fit the term's part of speech, except at a
+    # sentence start, where taggers misread imperatives ("Supprime").
     token = head(hit.span, language)
     if language == Language.DE:
         first, wanted = token.text[0], hit.forms.written[token.i - hit.span.start][0]
         return first.isupper() == wanted.isupper() or (
             first.isupper() and wanted.islower() and _sentence_start(text, token.idx)
         )
+    if _sentence_start(text, token.idx):
+        return True
     part = hit.term.part_of_speech
     if part is None or part == PartOfSpeech.OTHER:
         part = hit.forms.lone_part
