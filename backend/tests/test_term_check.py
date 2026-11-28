@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.checkers.term_check import LONE_READING_LANGUAGES, TermCheckRequest, check_term
-from app.checkers.term_forms import analyse_lone, part_of_speech_of
+from app.checkers.term_forms import TERM_FORMS, analyse_lone, part_of_speech_of
 from app.core.models import Language
 from app.nlp.registry import NlpRegistry
 from app.services.terminology import PartOfSpeech, UsageStatus
@@ -104,7 +104,15 @@ def test_english_phrase(nlp_registry):
 def test_french(nlp_registry):
     result = check(nlp_registry, FR, "fichier")
     assert recognised(result) == [(NOUN, "dictionary")]
-    assert result.known is True
+    assert result.known is None
+    assert result.needs_example is False
+
+
+def test_french_not_listed(nlp_registry):
+    result = check(nlp_registry, FR, "envoyer")
+    assert recognised(result) == []
+    assert result.known is None
+    assert result.needs_example is True
 
 
 def test_french_inflected(nlp_registry):
@@ -195,6 +203,20 @@ def test_preferred_draft_is_matched_like_a_forbidden_one(nlp_registry):
     assert preferred.example == forbidden.example
 
 
+def test_german_lone_reading_when_measured_good_enough(nlp_registry, monkeypatch):
+    monkeypatch.setattr("app.checkers.term_check.LONE_READING_LANGUAGES", frozenset({DE}))
+    result = check(nlp_registry, DE, "Datei")
+    assert recognised(result) == [(NOUN, "phrase")]
+    assert result.needs_example is True
+
+
+def test_term_check_leaves_the_term_cache_alone(nlp_registry):
+    before = len(TERM_FORMS)
+    result = check(nlp_registry, DE, "Datei", context="Gestern prüften wir alle Dateien.")
+    assert result.example is not None and result.example.matched == "Dateien"
+    assert len(TERM_FORMS) == before
+
+
 def test_german(nlp_registry):
     result = check(nlp_registry, DE, "Datei")
     assert result.known is None
@@ -254,6 +276,8 @@ def test_request_limits():
         TermCheckRequest(language=EN, text="x" * 201, usage_status="forbidden")
     with pytest.raises(ValueError):
         TermCheckRequest(language=EN, text="x", context="y" * 1001, usage_status="forbidden")
+    with pytest.raises(ValueError):
+        TermCheckRequest(language=EN, text=" \t\n", usage_status="forbidden")
 
 
 URL = "/api/terminology/term-check"
@@ -283,8 +307,13 @@ def test_endpoint_needs_a_session(client):
 
 @pytest.mark.parametrize(
     "body",
-    [_body(text="x" * 10_000), _body(context="x" * 10_000), _body(language="xx")],
-    ids=["long text", "long context", "unknown language"],
+    [
+        _body(text="x" * 10_000),
+        _body(text="   "),
+        _body(context="x" * 10_000),
+        _body(language="xx"),
+    ],
+    ids=["long text", "blank text", "long context", "unknown language"],
 )
 def test_endpoint_rejects_bad_input(client, body):
     assert client.post(URL, json=body).status_code == 422
