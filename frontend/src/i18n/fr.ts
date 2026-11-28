@@ -254,6 +254,7 @@ export const fr: Messages = {
   termCheckNeedsExample: 'Ajoute une phrase d’exemple pour que la catégorie grammaticale puisse être déterminée.',
   termCheckExampleFound: (part, base) => `Trouvé dans ton exemple comme ${part} (forme de base « ${base} »).`,
   termCheckExampleFoundPlain: 'Trouvé dans ta phrase d’exemple.',
+  termCheckExampleOtherPart: (found, selected) => `Dans ton exemple, le terme est ${found}, pas ${selected}. Avec cette catégorie grammaticale, ces emplois ne sont pas détectés.`,
   termCheckExampleMissing: 'Introuvable dans ta phrase d’exemple.',
   termCheckNoModel: 'Les formes fléchies ne peuvent pas être reconnues : le modèle de langue n’est pas installé.',
   termCheckNoDictionary: 'Les mots composés ne peuvent pas être reconnus : le dictionnaire allemand n’est pas installé.',

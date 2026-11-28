@@ -214,6 +214,7 @@ export interface Messages {
   termCheckNeedsExample: string
   termCheckExampleFound: (part: string, base: string) => string
   termCheckExampleFoundPlain: string
+  termCheckExampleOtherPart: (found: string, selected: string) => string
   termCheckExampleMissing: string
   termCheckNoModel: string
   termCheckNoDictionary: string

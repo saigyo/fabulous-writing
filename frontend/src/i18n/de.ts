@@ -250,6 +250,7 @@ export const de: Messages = {
   termCheckNeedsExample: 'Füge einen Beispielsatz hinzu, damit die Wortart bestimmt werden kann.',
   termCheckExampleFound: (part, base) => `In deinem Beispiel gefunden als ${part} (Grundform „${base}“).`,
   termCheckExampleFoundPlain: 'In deinem Beispielsatz gefunden.',
+  termCheckExampleOtherPart: (found, selected) => `In deinem Beispiel ist der Begriff ${found}, nicht ${selected}. Bei dieser Wortart werden solche Verwendungen nicht gefunden.`,
   termCheckExampleMissing: 'In deinem Beispielsatz nicht gefunden.',
   termCheckNoModel: 'Gebeugte Formen können nicht gefunden werden: Das Sprachmodell ist nicht installiert.',
   termCheckNoDictionary: 'Komposita können nicht gefunden werden: Das deutsche Wörterbuch ist nicht installiert.',

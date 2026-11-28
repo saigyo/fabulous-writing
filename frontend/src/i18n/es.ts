@@ -253,6 +253,7 @@ export const es: Messages = {
   termCheckNeedsExample: 'Añade una frase de ejemplo para que se pueda determinar la categoría gramatical.',
   termCheckExampleFound: (part, base) => `Encontrado en tu ejemplo como ${part} (forma base «${base}»).`,
   termCheckExampleFoundPlain: 'Encontrado en tu frase de ejemplo.',
+  termCheckExampleOtherPart: (found, selected) => `En tu ejemplo el término es ${found}, no ${selected}. Con esta categoría gramatical, esos usos no se detectan.`,
   termCheckExampleMissing: 'No se ha encontrado en tu frase de ejemplo.',
   termCheckNoModel: 'No se pueden detectar formas flexionadas: el modelo de idioma no está instalado.',
   termCheckNoDictionary: 'No se pueden detectar palabras compuestas: el diccionario alemán no está instalado.',

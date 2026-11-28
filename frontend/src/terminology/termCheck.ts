@@ -8,6 +8,7 @@ export type TermCheckNote =
   | { kind: 'baseForm'; baseForm: string }
   | { kind: 'needsExample' }
   | { kind: 'exampleFound'; part: PartOfSpeech | null; baseForm: string }
+  | { kind: 'exampleOtherPart'; part: PartOfSpeech; selected: PartOfSpeech }
   | { kind: 'exampleMissing' }
   | { kind: 'noModel' }
   | { kind: 'noDictionary' }
@@ -38,6 +39,8 @@ export function termCheckNotes(
   if (inflections && result.inflections === 'no_model') notes.push({ kind: 'noModel' })
   if (compounds && result.compounds === 'no_dictionary') notes.push({ kind: 'noDictionary' })
   if (result.base_form) notes.push({ kind: 'baseForm', baseForm: result.base_form })
+  const own = term.part_of_speech
+  let exampleOtherPart = false
   if (result.example !== null) {
     const { found, part_of_speech, base_form } = result.example
     notes.push(
@@ -45,12 +48,16 @@ export function termCheckNotes(
         ? { kind: 'exampleFound', part: part_of_speech, baseForm: base_form }
         : { kind: 'exampleMissing' },
     )
+    if (found && part_of_speech && own && own !== 'other' && sameKind(part_of_speech) !== sameKind(own)) {
+      notes.push({ kind: 'exampleOtherPart', part: part_of_speech, selected: own })
+      exampleOtherPart = true
+    }
   }
   const recognised = [...new Set(result.recognised.map((r) => r.part_of_speech))]
-  const own = term.part_of_speech
   if (recognised.length > 0 && !own) {
     notes.push({ kind: 'recognised', parts: recognised })
   } else if (
+    !exampleOtherPart &&
     recognised.length > 0 &&
     own &&
     own !== 'other' &&
