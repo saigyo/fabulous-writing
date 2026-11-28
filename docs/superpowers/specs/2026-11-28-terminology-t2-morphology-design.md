@@ -271,11 +271,18 @@ Passes 2 and 3 are skipped when the domain has no term that qualifies.
   matches when any of its base forms equals the term's. The dictionary
   gets right what the pipeline misses above, and "Verträgen" to
   "Vertrag"; the pipeline gets right what the dictionary misses
-  ("gelöscht"). When the head of a hit matches only through the
-  dictionary, the part-of-speech limit is not applied to that hit,
-  because the pipeline's reading of that token is unreliable; the term
-  check then reports the example as found without a part of speech.
-  Without a dictionary the pipeline is the only source, silently.
+  ("gelöscht"). The dictionary also links derivations ("Leitung" to
+  "leiten", "données" to "donner"), so a hit whose head matches only
+  through the dictionary is guarded. At the start of a sentence or line
+  it is accepted in every language, because the taggers misread
+  capitalised imperatives there. Elsewhere, German requires the word to
+  be capitalised like the term (nouns are capitalised, verbs are not)
+  and applies no part-of-speech limit; the other languages apply the
+  part-of-speech limit, using the term's own reading when no part of
+  speech is set. A nominalised verb at the start of a sentence therefore
+  matches its verb term ("Leitung ist wichtig." for "leiten"); this is
+  accepted. Without a dictionary the pipeline is the only source,
+  silently.
 - **Punctuation and symbols.** A token without a letter or digit is
   compared as written, because the pipelines give all such tokens the
   same base form.
