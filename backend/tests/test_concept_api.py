@@ -433,3 +433,21 @@ def test_term_switches_round_trip_and_default_to_false(client: TestClient) -> No
     on, off = response.json()["sections"][0]["terms"]
     assert (on["match_inflections"], on["match_compounds"]) == (True, True)
     assert (off["match_inflections"], off["match_compounds"]) == (False, False)
+
+
+def test_a_save_without_the_switch_fields_keeps_them(client: TestClient) -> None:
+    concept = _concept(client, _domain(client), preferred="sign in")
+    [existing] = concept["sections"][0]["terms"]
+    body = _en_body(concept, [
+        _term("sign in", "preferred", id=existing["id"],
+              match_inflections=True, match_compounds=True),
+    ])
+    concept = _save_language(client, concept, "en", body).json()
+    omitted = _en_body(concept, [_term("sign in", "preferred", id=existing["id"])])
+    for term in omitted["terms"]:
+        term.pop("match_inflections", None)
+        term.pop("match_compounds", None)
+    response = _save_language(client, concept, "en", omitted)
+    assert response.status_code == 200, response.text
+    [kept] = response.json()["sections"][0]["terms"]
+    assert (kept["match_inflections"], kept["match_compounds"]) == (True, True)

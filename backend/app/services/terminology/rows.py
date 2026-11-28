@@ -189,6 +189,15 @@ def _term_values(term: TermInput | ConceptTerm) -> tuple:
     return tuple(int(v) if isinstance(v, bool) else v for v in values)
 
 
+def _keeping_unset_switches(term: TermInput, stored: ConceptTerm) -> TermInput:
+    omitted = {
+        field: getattr(stored, field)
+        for field in ("match_inflections", "match_compounds")
+        if field not in term.model_fields_set
+    }
+    return term.model_copy(update=omitted) if omitted else term
+
+
 def _insert_term(conn: Any, section_id: int, term: TermInput, now: str | None, user_id: int | None) -> None:
     conn.execute(
         f"INSERT INTO concept_terms (uid, section_id, {', '.join(TERM_FIELDS)},"
@@ -244,7 +253,9 @@ def apply_sections(
             if term.id is None:
                 _insert_term(conn, existing.id, term, now, user_id)
                 changed = True
-            elif _term_values(term) != _term_values(current_terms[term.id]):
+                continue
+            term = _keeping_unset_switches(term, current_terms[term.id])
+            if _term_values(term) != _term_values(current_terms[term.id]):
                 conn.execute(
                     f"UPDATE concept_terms SET {', '.join(f'{f} = ?' for f in TERM_FIELDS)},"
                     " revision = revision + 1, modified_at = ?, modified_by = ? WHERE id = ?",

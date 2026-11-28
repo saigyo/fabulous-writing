@@ -927,6 +927,11 @@ passes to the checker. A term with neither switch gives exactly the findings, me
 order of the exact and casing passes above; `test_terminology_baseline.py` pins this. The
 design is `docs/superpowers/specs/2026-11-28-terminology-t2-morphology-design.md`.
 
+**Saving the switches.** `apply_sections` keeps the stored value of a switch that the request
+did not set (`model_fields_set`) on an existing term, so a client that does not know the switches
+cannot switch them off; an explicit false switches off and is logged, and a new term gets false.
+Other term fields are replaced as before.
+
 **The passes and their order.** For one domain and language, `TerminologyChecker.check` runs
 the exact pass and the casing pass (as above), then the base-form pass, then the compound
 pass, and gives the findings of all three, with their pass rank, to `_resolve_overlaps`. A

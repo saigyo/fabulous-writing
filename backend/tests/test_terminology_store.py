@@ -977,3 +977,63 @@ def test_existing_database_gains_the_columns(db):
         concept_id = conn.execute("SELECT id FROM concepts").fetchone()["id"]
     (found,) = store.get_concept(concept_id, owner_id=1).sections[0].terms
     assert (found.match_inflections, found.match_compounds) == (False, False)
+
+
+def _switched_section(store):
+    d = store.create_domain("Cloud", owner_id=1)
+    created = store.create_concept(
+        d.id,
+        [section(Language.DE, term("Anmeldung", match_inflections=True, match_compounds=True))],
+        actor=ME,
+    )
+    return created, created.sections[0]
+
+
+def _save_terms(store, created, sec, *terms):
+    return store.save_section(
+        created.id,
+        SectionInput(language=Language.DE, id=sec.id, revision=sec.revision, terms=list(terms)),
+        actor=ME,
+    ).sections[0].terms
+
+
+def test_a_save_that_omits_the_switches_keeps_them(store, db):
+    created, sec = _switched_section(store)
+    before = len(changes(db))
+    saved = _save_terms(store, created, sec, term("Anmeldung", id=sec.terms[0].id))
+    assert (saved[0].match_inflections, saved[0].match_compounds) == (True, True)
+    assert len(changes(db)) == before
+
+
+def test_an_explicit_false_switches_off_and_is_logged(store, db):
+    created, sec = _switched_section(store)
+    saved = _save_terms(
+        store, created, sec,
+        term("Anmeldung", id=sec.terms[0].id, match_inflections=False, match_compounds=False),
+    )
+    assert (saved[0].match_inflections, saved[0].match_compounds) == (False, False)
+    assert changes(db)[-1]["changes"] == [
+        {"field": "match_inflections", "old": True, "new": False},
+        {"field": "match_compounds", "old": True, "new": False},
+    ]
+
+
+def test_one_omitted_switch_keeps_while_the_other_is_set(store):
+    created, sec = _switched_section(store)
+    saved = _save_terms(
+        store, created, sec, term("Anmeldung", id=sec.terms[0].id, match_compounds=False)
+    )
+    assert (saved[0].match_inflections, saved[0].match_compounds) == (True, False)
+
+
+def test_a_new_term_without_the_switches_gets_false(store):
+    created, sec = _switched_section(store)
+    saved = _save_terms(store, created, sec, term("Anmeldung", id=sec.terms[0].id),
+                        term("Login", UsageStatus.ADMITTED))
+    assert (saved[1].match_inflections, saved[1].match_compounds) == (False, False)
+
+
+def test_from_term_carries_the_switches_as_set_fields(store):
+    _, sec = _switched_section(store)
+    given = TermInput.from_term(sec.terms[0])
+    assert {"match_inflections", "match_compounds"} <= given.model_fields_set
