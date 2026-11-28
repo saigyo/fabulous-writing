@@ -4,11 +4,17 @@ from pathlib import Path
 import pytest
 
 from app.checkers.compounds import is_compound_of, is_word
-from app.checkers.terminology import TerminologyChecker
+from app.checkers.terminology import TerminologyChecker, _compound_hits
 from app.core.models import Finding, Language, Severity
 from app.nlp.analysis import TextAnalysis
 from app.nlp.dictionaries import hunspell
-from app.services.terminology import TermInput, TerminologyStore, UsageStatus
+from app.services.terminology import (
+    ConceptTerm,
+    ProcessStatus,
+    TermInput,
+    TerminologyStore,
+    UsageStatus,
+)
 from tests.terminology_helpers import add_concept
 
 P, D, F = UsageStatus.PREFERRED, UsageStatus.DEPRECATED, UsageStatus.FORBIDDEN
@@ -211,3 +217,45 @@ def test_compound_pass_requests_no_analysis(store, nlp_registry):
     ).check(text, DE, d, owner_id=1, analysis=TextAnalysis(counting, text, DE))
     assert texts(findings) == ["Handyvertrag"]
     assert counting.analyze_calls == 0
+
+
+def test_shortened_stem_finds_the_term_without_its_e(store):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound("Schule")])
+    assert texts(check(store, d, "Das Schulbuch fehlt.")) == ["Schulbuch"]
+
+
+def test_case_sensitive_is_ignored_in_the_compound_pass(store):
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[compound("Handy", case_sensitive=True)])
+    assert texts(check(store, d, "Der Handyvertrag läuft aus.")) == ["Handyvertrag"]
+
+
+class StubToken:
+    def __init__(self, idx: int, text: str, lemma: str) -> None:
+        self.idx, self.text, self.lemma_ = idx, text, lemma
+
+
+def hits(term_text: str, text: str, doc) -> list[tuple[str, int, int]]:
+    concept_term = ConceptTerm(
+        id=1, uid="t1", text=term_text, usage_status=F, process_status=ProcessStatus.ACTIVE
+    )
+    word_test = is_word(hunspell("de", DICTIONARIES))
+    return [
+        (t.text, start, end)
+        for t, start, end in _compound_hits(text, [concept_term], word_test, doc)
+    ]
+
+
+def test_base_form_route_uses_the_lemma_of_the_token_at_the_candidate():
+    text = "Handyverträgen"
+    token = StubToken(0, "Handyverträgen", "Handyvertrag")
+    assert hits("Vertrag", text, [token]) == [("Vertrag", 0, 14)]
+    assert hits("Vertrag", text, None) == []
+    other = StubToken(0, "Handy", "Handyvertrag")
+    assert hits("Vertrag", text, [other]) == []
+
+
+def test_base_form_route_folds_case_on_both_sides():
+    token = StubToken(0, "Hauptstraßen", "Hauptstraße")
+    assert hits("Straße", "Hauptstraßen", [token]) == [("Straße", 0, 12)]
