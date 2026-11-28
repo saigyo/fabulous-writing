@@ -3,7 +3,7 @@ import { useMessages } from '../i18n'
 import type { Messages } from '../i18n/messages'
 import { languageName } from '../languages'
 import { useStore } from '../state/store'
-import type { PartOfSpeech, ProcessStatus, UsageStatus } from '../types'
+import type { Language, PartOfSpeech, ProcessStatus, UsageStatus } from '../types'
 import {
   newTerm,
   sectionChanges,
@@ -12,6 +12,9 @@ import {
   type SectionState,
   type TermDraft,
 } from './conceptDraft'
+import { showsCompounds, showsInflections, termCheckNotes } from './termCheck'
+import { TermCheckNotes } from './TermCheckNotes'
+import { useTermCheck } from './useTermCheck'
 
 interface LanguageSectionEditorProps {
   section: SectionState
@@ -141,6 +144,7 @@ export function LanguageSectionEditor({
           {section.terms.map((term) => (
             <TermRow
               key={term.key}
+              language={section.language}
               term={term}
               readOnly={readOnly}
               saving={saving}
@@ -169,6 +173,7 @@ export function LanguageSectionEditor({
 }
 
 function TermRow({
+  language,
   term,
   readOnly,
   saving,
@@ -177,6 +182,7 @@ function TermRow({
   onMove,
   moveBlocked,
 }: {
+  language: Language
   term: TermDraft
   readOnly: boolean
   saving: boolean
@@ -187,6 +193,7 @@ function TermRow({
 }) {
   const m = useMessages()
   const [open, setOpen] = useState(false)
+  const check = useTermCheck(language, term, open)
   const locked = saving || readOnly
   const text = term.text.trim()
   const detailsName = text ? m.termDetailsOf(text) : m.termDetails
@@ -287,6 +294,14 @@ function TermRow({
               ))}
             </select>
           </label>
+          {open && (
+            <TermCheckNotes
+              notes={termCheckNotes(term, language, check)}
+              text={text}
+              disabled={locked}
+              onSetPartOfSpeech={(part) => onChange({ part_of_speech: part })}
+            />
+          )}
           <label className="term-match-case">
             <input
               type="checkbox"
@@ -296,6 +311,28 @@ function TermRow({
             />
             <span>{m.matchCaseLabel}</span>
           </label>
+          {showsInflections(language) && (
+            <label className="term-match-case">
+              <input
+                type="checkbox"
+                checked={term.match_inflections ?? false}
+                disabled={locked}
+                onChange={(event) => onChange({ match_inflections: event.target.checked })}
+              />
+              <span>{m.matchInflectionsLabel}</span>
+            </label>
+          )}
+          {showsCompounds(language) && (
+            <label className="term-match-case">
+              <input
+                type="checkbox"
+                checked={term.match_compounds ?? false}
+                disabled={locked}
+                onChange={(event) => onChange({ match_compounds: event.target.checked })}
+              />
+              <span>{m.matchCompoundsLabel}</span>
+            </label>
+          )}
           {onMove && (
             <div className="term-details-foot">
               <button type="button" className="plain-button" disabled={moveBlocked} onClick={onMove}>

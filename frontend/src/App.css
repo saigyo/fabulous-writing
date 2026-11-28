@@ -1329,6 +1329,18 @@ span.score-badge {
   gap: 0.4rem;
 }
 
+.term-check-notes {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-dim);
+}
+
+.term-check-notes .link-button {
+  margin-left: 0.4rem;
+}
+
 .term-details-foot {
   grid-column: 1 / -1;
   display: flex;

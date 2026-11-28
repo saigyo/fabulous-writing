@@ -35,6 +35,8 @@ function term(id: number, text: string, over: Partial<ConceptTerm> = {}): Concep
     source: '',
     part_of_speech: null,
     case_sensitive: false,
+    match_inflections: false,
+    match_compounds: false,
     revision: 1,
     created_at: null,
     created_by: null,
@@ -157,6 +159,10 @@ describe('sectionChanges', () => {
   it('counts each changed field of a term', () => {
     expect(sectionChanges(editTerm(en(), 0, { text: 'Apple', context: 'fruit' }))).toBe(2)
   })
+  it('counts a toggled switch of a saved term as 1', () => {
+    expect(sectionChanges(editTerm(en(), 0, { match_inflections: true }))).toBe(1)
+    expect(sectionChanges(editTerm(en(), 0, { match_compounds: true }))).toBe(1)
+  })
   it('counts an added term as 1', () => {
     const s = en()
     expect(sectionChanges({ ...s, terms: [...s.terms, { ...newTerm(), text: 'pome' }] })).toBe(1)
@@ -273,6 +279,11 @@ describe('toSectionInput', () => {
     const input = toSectionInput({ ...sectionOf(entryFromConcept(concept()), 'en'), removed: true })
     expect(input).toMatchObject({ id: 10, revision: 2, terms: [] })
   })
+  it('sends a toggled switch and gives a new term both switches off', () => {
+    const input = toSectionInput(editTerm(sectionOf(entryFromConcept(concept()), 'en'), 0, { match_inflections: true }))
+    expect(input.terms[0]).toMatchObject({ match_inflections: true, match_compounds: false })
+    expect(newTerm()).toMatchObject({ match_inflections: false, match_compounds: false })
+  })
   it('sends every field of a term and no key', () => {
     const input = toSectionInput(sectionOf(entryFromConcept(concept()), 'de'))
     expect(input.terms).toEqual([
@@ -286,6 +297,8 @@ describe('toSectionInput', () => {
         source: '',
         part_of_speech: null,
         case_sensitive: false,
+        match_inflections: false,
+        match_compounds: false,
       },
     ])
   })

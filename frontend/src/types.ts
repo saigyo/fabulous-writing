@@ -71,6 +71,8 @@ export interface ConceptTerm {
   source: string
   part_of_speech: PartOfSpeech | null
   case_sensitive: boolean
+  match_inflections: boolean
+  match_compounds: boolean
   revision: number
   created_at: string | null
   created_by: number | null
@@ -165,6 +167,33 @@ export interface TermInput {
   source?: string
   part_of_speech?: PartOfSpeech | null
   case_sensitive?: boolean
+  match_inflections?: boolean
+  match_compounds?: boolean
+}
+
+export interface TermCheckRequest {
+  language: Language
+  text: string
+  part_of_speech?: PartOfSpeech | null
+  context?: string
+  usage_status: UsageStatus
+  match_inflections: boolean
+  match_compounds: boolean
+}
+
+export interface TermCheckResult {
+  recognised: { part_of_speech: PartOfSpeech; source: 'dictionary' | 'example' | 'phrase' }[]
+  known: boolean | null
+  base_form: string | null
+  example: {
+    found: boolean
+    matched: string | null
+    part_of_speech: PartOfSpeech | null
+    base_form: string | null
+  } | null
+  needs_example: boolean
+  inflections: 'supported' | 'no_model' | 'unsupported'
+  compounds: 'supported' | 'no_dictionary' | 'unsupported'
 }
 
 export interface SectionInput {

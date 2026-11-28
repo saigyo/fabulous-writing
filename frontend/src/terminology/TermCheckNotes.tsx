@@ -1,0 +1,67 @@
+import { useMessages } from '../i18n'
+import type { Messages } from '../i18n/messages'
+import type { PartOfSpeech } from '../types'
+import type { TermCheckNote } from './termCheck'
+
+export function TermCheckNotes({
+  notes,
+  text,
+  disabled,
+  onSetPartOfSpeech,
+}: {
+  notes: TermCheckNote[]
+  text: string
+  disabled: boolean
+  onSetPartOfSpeech: (part: PartOfSpeech) => void
+}) {
+  const m = useMessages()
+  if (notes.length === 0) return null
+
+  function noteText(note: TermCheckNote, messages: Messages): string {
+    switch (note.kind) {
+      case 'recognised':
+        return messages.termCheckRecognised(note.parts.map((p) => messages.partOfSpeechName(p)))
+      case 'notKnownAs':
+        return messages.termCheckNotKnownAs(text, messages.partOfSpeechName(note.part))
+      case 'unknown':
+        return messages.termCheckUnknown(text)
+      case 'baseForm':
+        return messages.termCheckBaseForm(text, note.baseForm)
+      case 'needsExample':
+        return messages.termCheckNeedsExample
+      case 'exampleFound':
+        return messages.termCheckExampleFound(messages.partOfSpeechName(note.part), note.baseForm)
+      case 'exampleMissing':
+        return messages.termCheckExampleMissing
+      case 'noModel':
+        return messages.termCheckNoModel
+      case 'noDictionary':
+        return messages.termCheckNoDictionary
+      case 'noEffect':
+        return messages.termCheckNoEffect
+    }
+  }
+
+  return (
+    <ul className="term-check-notes" role="status">
+      {notes.map((note) => (
+        <li key={note.kind}>
+          {noteText(note, m)}
+          {note.kind === 'recognised' &&
+            note.parts.map((part) => (
+              <button
+                key={part}
+                type="button"
+                className="link-button"
+                aria-label={m.termCheckSetPartOfSpeech(m.partOfSpeechName(part))}
+                disabled={disabled}
+                onClick={() => onSetPartOfSpeech(part)}
+              >
+                {m.partOfSpeechName(part)}
+              </button>
+            ))}
+        </li>
+      ))}
+    </ul>
+  )
+}
