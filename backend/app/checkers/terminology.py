@@ -10,9 +10,9 @@ from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
     TERM_FORMS,
     TermForms,
-    _term_forms,
     accepts_pos,
     base_form,
+    compute_term_forms,
     head,
     part_of_speech_of,
 )
@@ -283,8 +283,6 @@ def _compound_hits(
     if not by_stem:
         return
     lengths = {len(stem) for stem in by_stem}
-    alternation = "|".join(map(re.escape, sorted(by_stem, key=len, reverse=True)))
-    stem_at = re.compile(f"(?={alternation})")
     tokens = {token.idx: token for token in doc} if doc is not None else {}
     for candidate in _CANDIDATE.finditer(text):
         written = candidate.group()
@@ -294,7 +292,7 @@ def _compound_hits(
             forms.append(_lower_lemma(token))
         seen: set[int] = set()
         for form in dict.fromkeys(forms):
-            for position in (m.start() for m in stem_at.finditer(form)):
+            for position in range(len(form)):
                 for length in lengths:
                     for term in by_stem.get(form[position : position + length], ()):
                         if id(term) not in seen and is_compound_of(term.text, form, word_test):
@@ -383,18 +381,20 @@ def find_term(
         if doc is not None:
             hits.extend(
                 _span_hit(span.text, span.start_char, span.end_char, span, language)
-                for _, span in _base_form_hits(doc, language, [term], nlp, _term_forms)
+                for _, span in _base_form_hits(doc, language, [term], nlp, compute_term_forms)
             )
     hits.extend(_exact_hits(analysis, term))
+    if hits:
+        return sorted(hits, key=lambda hit: hit.start)
     dictionary = hunspell("de", dictionaries_dir) if language == Language.DE else None
-    if dictionary is not None and _is_single_word(term.text):
-        hits.extend(
-            TermHit(text[start:end], start, end, PartOfSpeech.NOUN, text[start:end])
-            for _, start, end in _compound_hits(
-                text, [term], is_word(dictionary), analysis.analysed_if_ready()
-            )
+    if dictionary is None or not _is_single_word(term.text):
+        return []
+    return [
+        TermHit(text[start:end], start, end, PartOfSpeech.NOUN, text[start:end])
+        for _, start, end in _compound_hits(
+            text, [term], is_word(dictionary), analysis.analysed_if_ready()
         )
-    return sorted(hits, key=lambda hit: hit.start)
+    ]
 
 
 def _accepted(sections: list[LanguageSection]) -> tuple[frozenset[str], frozenset[str]]:
@@ -542,7 +542,8 @@ class TerminologyChecker:
         return [
             _compound_finding(entry_of[term.uid], term, analysis.text[start:end], start, end)
             for term, start, end in hits
-            if not _is_accepted(analysis.text[start:end], accepted)        ]
+            if not _is_accepted(analysis.text[start:end], accepted)
+        ]
 
     def _check_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:
         findings: list[Finding] = []

@@ -991,15 +991,26 @@ process, keyed on language, model name, term text, example sentence and part of 
 It holds at most 10,000 entries and drops the least recently used. An entry was measured at
 about 6.2 KB, so the bound is about 62 MB. Nothing is stored in the database, so a changed
 model never leaves stale forms. The term check does not use the cache, so drafts never enter
-it.
+it. Beyond 10,000 switched-on terms in one check, each check evicts and rebuilds entries
+(about 0.8 ms per term, on the event loop), and the first check after a start pays the same
+per term.
+
+**Length limits.** A stored term text over 200 characters (`MAX_TERM_TEXT`) is not analysed
+alone, only the sequence as written is kept; a stored example sentence over 1,000
+characters (`MAX_TERM_CONTEXT`) is not analysed at all. The term check accepts at most the
+same lengths (`TermCheckRequest.text` and `.context`). A stored example longer than 1,000
+characters therefore makes the editor's term check answer 422, and the editor shows no
+notes for that term.
 
 **Compound pass** (`_check_compounds`, `compounds.py`; German). A candidate is a maximal run
 of letters in the text (`[^\W\d_]+`), so the parts of a hyphenated word are separate
 candidates. It is tested as written and, when an analysed document already exists for the
 request, also in the base form of the token that starts at the same offset and has the same
 text. The comparison is in lower case, not case-folded, so that the dictionary sees a part
-with its "ß". All stems of all terms are found in a candidate by one regular expression
-alternation, so the cost does not grow with terms times text length. For a term `t` and a
+with its "ß". All stems of all terms are found in a candidate without a regular expression:
+each position of a candidate is tested against the stems of the lengths that occur, a
+hash lookup each, so the cost grows with the text length and the number of distinct
+stem lengths, not with the number of terms. For a term `t` and a
 candidate `w` with `w != t`, `w` is a compound of `t` when `t` occurs in it (or `t` without a
 final "e", if `t` has more than four letters), with `before` and `after` the rest of `w` on
 each side, and:
@@ -1070,7 +1081,8 @@ case rule nor accepted wordings, whatever the draft's usage and process status. 
 from the same generators the checker uses: the exact hits (the term's text between word
 boundaries, ignoring case; for Japanese and Chinese its tokens), the base-form hits
 (computed without the cache) and, for German with the dictionary, the compound hits (part of
-speech noun, the candidate as base form). The first hit by offset is reported, a base-form
+speech noun, the candidate as base form). A compound hit is reported only when there is no
+exact or base-form hit; otherwise the first hit by offset is reported, a base-form
 hit before an exact hit at the same offset. The part of speech of a hit is the tag of its
 head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
 `AUX` to verb, `ADJ` to adjective, `ADV` to adverb, anything else to other); a Japanese

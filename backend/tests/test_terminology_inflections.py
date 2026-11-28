@@ -1,6 +1,6 @@
 import pytest
 
-from app.checkers.term_forms import TermFormsCache
+from app.checkers.term_forms import MAX_TERM_TEXT, TermFormsCache
 from app.checkers.terminology import TerminologyChecker
 from app.core.models import Finding, Language, Severity
 from app.nlp.analysis import TextAnalysis
@@ -168,6 +168,7 @@ class CountingRegistry:
     def __init__(self, inner: NlpRegistry) -> None:
         self.inner = inner
         self.analyze_calls = 0
+        self.analysed: list[str] = []
 
     def get(self, language: str):
         return self.inner.get(language)
@@ -177,6 +178,7 @@ class CountingRegistry:
 
     def analyze(self, text: str, language: str):
         self.analyze_calls += 1
+        self.analysed.append(text)
         return self.inner.analyze(text, language)
 
 
@@ -196,6 +198,35 @@ def test_no_analysis_without_qualifying_term(store, nlp_registry):
     for domain_id in (first, second):
         checker.check(text, DE, domain_id, owner_id=1, analysis=analysis)
     assert counting.analyze_calls == 1
+
+
+def test_long_example_is_not_analysed(store, nlp_registry):
+    context = "Wir prüfen die Dateien. " * 50_000
+    assert len(context) > 1_000_000
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected("Datei", context=context)])
+    counting = CountingRegistry(nlp_registry)
+    text = "Die Datei und die Dateien."
+    findings = TerminologyChecker(store, nlp=counting).check(text, DE, d, owner_id=1)
+    assert texts(findings) == ["Datei", "Dateien"]
+    assert context not in counting.analysed
+
+
+def test_long_term_text_is_not_analysed_alone(store, nlp_registry):
+    long_text = " ".join(["Datei"] * 60)
+    assert len(long_text) > MAX_TERM_TEXT
+    d = domain(store)
+    add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected(long_text)])
+    counting = CountingRegistry(nlp_registry)
+    findings = TerminologyChecker(store, nlp=counting).check(
+        "Wir prüfen die Dateien.", DE, d, owner_id=1
+    )
+    assert findings == []
+    assert long_text not in counting.analysed
+    long_text_hit = TerminologyChecker(store, nlp=counting).check(
+        f"Hier steht {long_text} wirklich.", DE, d, owner_id=1
+    )
+    assert len(long_text_hit) == 1
 
 
 def test_japanese_requests_no_analysis(store, nlp_registry):
