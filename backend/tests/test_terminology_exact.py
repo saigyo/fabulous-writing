@@ -231,3 +231,77 @@ def _draft(text: str) -> ConceptTerm:
 def test_term_check(text: str, term: str, hit: tuple[str, int, int]) -> None:
     hits = find_term(text, Language.DE, _draft(term), nlp=None, dictionaries_dir=None)
     assert [(h.text, h.start, h.end) for h in hits] == [hit]
+
+
+def _cjk_found(store, text: str, language: Language, d: int, nlp) -> list[str]:
+    findings = TerminologyChecker(store, nlp=nlp).check(text, language, d, owner_id=1)
+    return [f.span.text for f in findings]
+
+
+@pytest.mark.parametrize("language", [Language.JA, Language.ZH])
+def test_same_term_overlap_is_not_applied_for_ja_and_zh(store, nlp_registry, language) -> None:
+    d = _domain(store)
+    add_term(store, d, language=language, preferred="b", forbidden_variants=["a a"])
+    assert _cjk_found(store, "a a a", language, d, nlp_registry) == ["a a", "a a"]
+
+
+def test_japanese_without_a_model_uses_the_substring_fallback(store) -> None:
+    d = _domain(store)
+    add_term(store, d, language=Language.JA, preferred="ログイン", forbidden_variants=["サインイン"])
+    text = "サインインは使わないでください。"
+    assert _cjk_found(store, text, Language.JA, d, None) == ["サインイン"]
+
+
+class _Renamed:
+    def __init__(self, inner, name: str) -> None:
+        self._inner = inner
+        self._name = name
+
+    def model_name(self, language: str) -> str:
+        return self._name
+
+    def __getattr__(self, name: str):
+        return getattr(self._inner, name)
+
+
+def test_japanese_terms_are_tokenized_once_per_domain_state(
+    store, nlp_registry, monkeypatch
+) -> None:
+    MATCHERS.clear()
+    d = _domain(store)
+    add_term(store, d, language=Language.JA, preferred="ログイン", forbidden_variants=["サインイン"])
+    pipeline = nlp_registry.get("ja")
+    calls: list[str] = []
+    make_doc = pipeline.make_doc
+
+    def counting(text, *args, **kwargs):
+        calls.append(text)
+        return make_doc(text, *args, **kwargs)
+
+    monkeypatch.setattr(pipeline, "make_doc", counting)
+    terms = {"ログイン", "サインイン"}
+    text = "サインインは使わないでください。"
+    assert _cjk_found(store, text, Language.JA, d, nlp_registry) == ["サインイン"]
+    first = [c for c in calls if c in terms]
+    assert first
+    assert _cjk_found(store, text, Language.JA, d, nlp_registry) == ["サインイン"]
+    assert [c for c in calls if c in terms] == first
+
+
+def test_the_model_name_is_part_of_the_japanese_cache_key(store, nlp_registry, monkeypatch) -> None:
+    MATCHERS.clear()
+    built: list[object] = []
+    build = token_matching.TokenMatchers.__init__
+
+    def counting(self, groups) -> None:
+        built.append(groups)
+        build(self, groups)
+
+    monkeypatch.setattr(token_matching.TokenMatchers, "__init__", counting)
+    d = _domain(store)
+    add_term(store, d, language=Language.JA, preferred="ログイン", forbidden_variants=["サインイン"])
+    text = "サインインは使わないでください。"
+    for name in ("model-a", "model-b"):
+        registry = _Renamed(nlp_registry, name)
+        assert _cjk_found(store, text, Language.JA, d, registry) == ["サインイン"]
+    assert len(built) == 2

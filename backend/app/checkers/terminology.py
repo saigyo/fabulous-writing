@@ -19,7 +19,7 @@ from app.checkers.term_forms import (
     part_of_speech_of,
     stem_dictionary,
 )
-from app.checkers.token_matching import MATCHERS, PlainMatchers, phrase_matches
+from app.checkers.token_matching import MATCHERS, PlainMatchers, TokenMatchers, phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
 from app.nlp.dictionaries import MAX_LOOKUP_WORD, hunspell
@@ -845,23 +845,44 @@ class TerminologyChecker:
         )
         return status, casing
 
+    def _cjk_matchers(
+        self, analysis: TextAnalysis, pipeline: Any, groups: tuple[_Group, _Group, _Group]
+    ) -> TokenMatchers:
+        assert self.nlp is not None
+        language = analysis.language
+        return MATCHERS.get(
+            _matcher_key(language, self.nlp.model_name(language.value) or "", groups),
+            sum(map(len, groups)),
+            lambda: TokenMatchers(
+                [
+                    (
+                        attr,
+                        [[t.text for t in pipeline.make_doc(term.text)] for _, term in group],
+                    )
+                    for attr, group in zip(_ATTRS, groups)
+                ]
+            ),
+        )
+
     def _casing_cjk(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
         # Only meaningful for Latin terms embedded in CJK text: pure CJK
         # strings have no case, so lowercasing never changes them.
-        cased = [(entry, term) for entry in entries for term in entry.cased]
-        if not cased:
+        groups = _term_groups(entries)
+        if not groups[2]:
             return []
         text = analysis.text
         pipeline = analysis.pipeline()
         if pipeline is None:
-            return self._casing_substring(text, cased)
+            return self._casing_substring(text, groups[2])
         doc = analysis.tokens()
-        needles = [pipeline.make_doc(term.text) for _, term in cased]
-        matches = sorted(phrase_matches(pipeline.vocab, doc, needles, "LOWER"))
+        matches = self._cjk_matchers(analysis, pipeline, groups).matches(2, doc)
         spans = ((index, doc[start:end]) for index, start, end in matches)
         return _casing_findings(
             text,
-            ((*cased[index], span.text, span.start_char, span.end_char) for index, span in spans),
+            (
+                (*groups[2][index], span.text, span.start_char, span.end_char)
+                for index, span in spans
+            ),
         )
 
     def _casing_substring(
@@ -886,24 +907,26 @@ class TerminologyChecker:
             # Documented fallback without a tokenizer: may over-match inside
             # longer words, but keeps terminology working.
             return self._check_substring(analysis.text, entries)
+        groups = _term_groups(entries)
+        if not (groups[0] or groups[1]):
+            return []
         doc = analysis.tokens()
+        matchers = self._cjk_matchers(analysis, pipeline, groups)
+        rank = {id(term): n for n, term in enumerate(t for e in entries for t in e.reported)}
+        hits = sorted(
+            (
+                (*groups[group][index], start, end)
+                for group in (0, 1)
+                for index, start, end in matchers.matches(group, doc)
+            ),
+            key=lambda hit: (rank[id(hit[1])], hit[2]),
+        )
         findings: list[Finding] = []
-        for attr, case_sensitive in (("ORTH", True), ("LOWER", False)):
-            group = [
-                (entry, term)
-                for entry in entries
-                for term in entry.reported
-                if term.case_sensitive is case_sensitive
-            ]
-            if not group:
-                continue
-            needles = [pipeline.make_doc(term.text) for _, term in group]
-            for index, start, end in phrase_matches(pipeline.vocab, doc, needles, attr):
-                entry, term = group[index]
-                span = doc[start:end]
-                findings.append(
-                    _status_finding(entry, term, span.text, span.start_char, span.end_char)
-                )
+        for entry, term, start, end in hits:
+            span = doc[start:end]
+            findings.append(
+                _status_finding(entry, term, span.text, span.start_char, span.end_char)
+            )
         return findings
 
     def _check_substring(self, text: str, entries: list[_Entry]) -> list[Finding]:
