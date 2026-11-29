@@ -13,14 +13,21 @@ with the design and are changed only together with a decision on it.
 |---|---|
 | `termbase.json` | The test termbase |
 | `cases.json` | The cases, grouped into documents |
-| `findings-today.json` | Complete findings of the checker before the change, per document |
-| `findings-expected.json` | Complete findings expected after the change, per document |
+| `findings-today.json` | Findings of the checker before the change, per document |
+| `findings-expected.json` | Findings expected after the change, per document |
 | `seed.py` | Loads termbase and documents into a running server |
 
 In the JSON files the invisible characters are written as escapes:
 `\u00a0` no-break space, `\u202f` narrow no-break space, `\u00ad` soft
 hyphen, `\u200b` zero-width space, `\u0308` combining diaeresis. Keep
 them that way when editing.
+
+A finding in the two findings files has the fields `severity`,
+`category`, `source`, `message`, `suggestions`, `suggestions_base_form`
+and `span`, and the findings of a document are sorted by start, end and
+message. Two fields are left out because they differ in every database:
+`id` and `rule_id`. The tests check on the raw findings that `rule_id`
+names the term whose text was matched.
 
 ## Termbase
 

@@ -8,6 +8,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 21,
         "end": 26,
@@ -22,6 +23,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 57,
         "end": 62,
@@ -36,6 +38,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 182,
         "end": 191,
@@ -50,6 +53,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 226,
         "end": 235,
@@ -64,6 +68,7 @@
       "suggestions": [
         "GitHub"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 267,
         "end": 273,
@@ -78,6 +83,7 @@
       "suggestions": [
         "GitHub"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 306,
         "end": 312,
@@ -92,6 +98,7 @@
       "suggestions": [
         "macOS"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 424,
         "end": 429,
@@ -106,6 +113,7 @@
       "suggestions": [
         "macOS"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 461,
         "end": 467,
@@ -118,6 +126,7 @@
       "source": "terminology",
       "message": "'eigentlich' is forbidden.",
       "suggestions": [],
+      "suggestions_base_form": false,
       "span": {
         "start": 496,
         "end": 506,
@@ -132,6 +141,7 @@
       "suggestions": [
         "Rechner"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 578,
         "end": 580,
@@ -146,6 +156,7 @@
       "suggestions": [
         "Nachricht"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 635,
         "end": 639,
@@ -160,6 +171,7 @@
       "suggestions": [
         "Mobiltelefon"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 664,
         "end": 669,
@@ -174,6 +186,7 @@
       "suggestions": [
         "Mobiltelefon"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 749,
         "end": 754,
@@ -188,6 +201,7 @@
       "suggestions": [
         "Mobiltelefon"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 781,
         "end": 786,
@@ -202,6 +216,7 @@
       "suggestions": [
         "Nachricht"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 815,
         "end": 821,
@@ -216,6 +231,7 @@
       "suggestions": [
         "Nachricht"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 846,
         "end": 852,
@@ -230,6 +246,7 @@
       "suggestions": [
         "Anschrift"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 846,
         "end": 860,
@@ -244,6 +261,7 @@
       "suggestions": [
         "Netz"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 954,
         "end": 957,
@@ -258,6 +276,7 @@
       "suggestions": [
         "Netz"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1033,
         "end": 1036,
@@ -272,6 +291,7 @@
       "suggestions": [
         "Netz"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1049,
         "end": 1052,
@@ -286,6 +306,7 @@
       "suggestions": [
         "in Betrieb nehmen"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1088,
         "end": 1102,
@@ -300,6 +321,7 @@
       "suggestions": [
         "in Betrieb nehmen"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1130,
         "end": 1145,
@@ -314,6 +336,7 @@
       "suggestions": [
         "in Betrieb nehmen"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1173,
         "end": 1187,
@@ -328,6 +351,7 @@
       "suggestions": [
         "in Betrieb nehmen"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1215,
         "end": 1229,
@@ -342,6 +366,7 @@
       "suggestions": [
         "in Betrieb nehmen"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1257,
         "end": 1271,
@@ -356,6 +381,7 @@
       "suggestions": [
         "in Betrieb nehmen"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1299,
         "end": 1313,
@@ -370,6 +396,7 @@
       "suggestions": [
         "Stand der Technik"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1436,
         "end": 1452,
@@ -384,6 +411,7 @@
       "suggestions": [
         "Stand der Technik"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1474,
         "end": 1490,
@@ -398,6 +426,7 @@
       "suggestions": [
         "z. B."
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1551,
         "end": 1555,
@@ -412,6 +441,7 @@
       "suggestions": [
         "z. B."
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1617,
         "end": 1621,
@@ -426,6 +456,7 @@
       "suggestions": [
         "z. B."
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1650,
         "end": 1654,
@@ -440,6 +471,7 @@
       "suggestions": [
         "z. B."
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1676,
         "end": 1680,
@@ -454,6 +486,7 @@
       "suggestions": [
         "und so weiter"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1712,
         "end": 1716,
@@ -468,6 +501,7 @@
       "suggestions": [
         "und so weiter"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1783,
         "end": 1787,
@@ -482,6 +516,7 @@
       "suggestions": [
         "Nummer"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1815,
         "end": 1817,
@@ -496,6 +531,7 @@
       "suggestions": [
         "Nummer"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1843,
         "end": 1845,
@@ -510,6 +546,7 @@
       "suggestions": [
         ".NET"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1918,
         "end": 1922,
@@ -524,6 +561,7 @@
       "suggestions": [
         ".NET"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1999,
         "end": 2003,
@@ -538,6 +576,7 @@
       "suggestions": [
         ".NET"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2038,
         "end": 2044,
@@ -552,6 +591,7 @@
       "suggestions": [
         "C#"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2073,
         "end": 2075,
@@ -566,6 +606,7 @@
       "suggestions": [
         "C#"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2141,
         "end": 2148,
@@ -580,6 +621,7 @@
       "suggestions": [
         "C++"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2180,
         "end": 2183,
@@ -594,6 +636,7 @@
       "suggestions": [
         "C++"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2215,
         "end": 2218,
@@ -608,6 +651,7 @@
       "suggestions": [
         "C++"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2287,
         "end": 2290,
@@ -622,6 +666,7 @@
       "suggestions": [
         "und"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2321,
         "end": 2322,
@@ -636,6 +681,7 @@
       "suggestions": [
         "und"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2356,
         "end": 2357,
@@ -650,6 +696,7 @@
       "suggestions": [
         "rund um die Uhr"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2389,
         "end": 2393,
@@ -664,6 +711,7 @@
       "suggestions": [
         "ISO 9001"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2447,
         "end": 2455,
@@ -678,6 +726,7 @@
       "suggestions": [
         "ISO 9001"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2482,
         "end": 2490,
@@ -692,6 +741,7 @@
       "suggestions": [
         "ISO 9001"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2587,
         "end": 2594,
@@ -706,6 +756,7 @@
       "suggestions": [
         "Visual Studio Code"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2620,
         "end": 2638,
@@ -720,6 +771,7 @@
       "suggestions": [
         "Visual Studio Code"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2665,
         "end": 2683,
@@ -734,6 +786,7 @@
       "suggestions": [
         "Kennwort"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2755,
         "end": 2763,
@@ -748,6 +801,7 @@
       "suggestions": [
         "Kennwort"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2790,
         "end": 2798,
@@ -762,6 +816,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2817,
         "end": 2822,
@@ -776,6 +831,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2830,
         "end": 2835,
@@ -790,6 +846,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2843,
         "end": 2848,
@@ -804,6 +861,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2854,
         "end": 2859,
@@ -818,6 +876,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2883,
         "end": 2888,
@@ -832,6 +891,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2898,
         "end": 2903,
@@ -846,6 +906,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2908,
         "end": 2913,
@@ -860,6 +921,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2921,
         "end": 2926,
@@ -874,6 +936,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2985,
         "end": 2990,
@@ -888,6 +951,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2992,
         "end": 2997,
@@ -902,6 +966,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2999,
         "end": 3004,
@@ -916,6 +981,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3006,
         "end": 3011,
@@ -930,6 +996,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3013,
         "end": 3018,
@@ -944,6 +1011,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3027,
         "end": 3032,
@@ -958,6 +1026,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3068,
         "end": 3073,
@@ -972,6 +1041,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3087,
         "end": 3092,
@@ -986,6 +1056,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3102,
         "end": 3107,
@@ -1000,6 +1071,7 @@
       "suggestions": [
         "Anmeldung"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3155,
         "end": 3160,
@@ -1014,6 +1086,7 @@
       "suggestions": [
         "Straße"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3189,
         "end": 3196,
@@ -1028,6 +1101,7 @@
       "suggestions": [
         "Straße"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3223,
         "end": 3230,
@@ -1042,6 +1116,7 @@
       "suggestions": [
         "nebenbei"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3294,
         "end": 3302,
@@ -1056,6 +1131,7 @@
       "suggestions": [
         "nebenbei"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3328,
         "end": 3336,
@@ -1070,6 +1146,7 @@
       "suggestions": [
         "sehr"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3509,
         "end": 3518,
@@ -1084,6 +1161,7 @@
       "suggestions": [
         "sehr"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3549,
         "end": 3558,
@@ -1098,6 +1176,7 @@
       "suggestions": [
         "sehr"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3559,
         "end": 3568,
@@ -1112,6 +1191,7 @@
       "suggestions": [
         "3D-Druck"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3590,
         "end": 3598,
@@ -1126,6 +1206,7 @@
       "suggestions": [
         "3D-Druck"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 3623,
         "end": 3632,
@@ -1142,6 +1223,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 18,
         "end": 23,
@@ -1156,6 +1238,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 48,
         "end": 53,
@@ -1170,6 +1253,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 118,
         "end": 124,
@@ -1184,6 +1268,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 149,
         "end": 156,
@@ -1198,6 +1283,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 181,
         "end": 187,
@@ -1212,6 +1298,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 212,
         "end": 218,
@@ -1226,6 +1313,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 243,
         "end": 249,
@@ -1240,6 +1328,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 385,
         "end": 392,
@@ -1254,6 +1343,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 482,
         "end": 489,
@@ -1268,6 +1358,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 514,
         "end": 521,
@@ -1282,6 +1373,7 @@
       "suggestions": [
         "cannot"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 545,
         "end": 552,
@@ -1296,6 +1388,7 @@
       "suggestions": [
         "cannot"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 600,
         "end": 607,
@@ -1310,6 +1403,7 @@
       "suggestions": [
         "email"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 658,
         "end": 664,
@@ -1324,6 +1418,7 @@
       "suggestions": [
         "email"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 692,
         "end": 698,
@@ -1338,6 +1433,7 @@
       "suggestions": [
         "email"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 766,
         "end": 770,
@@ -1352,6 +1448,7 @@
       "suggestions": [
         "email"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 801,
         "end": 805,
@@ -1366,6 +1463,7 @@
       "suggestions": [
         "email"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 836,
         "end": 840,
@@ -1380,6 +1478,7 @@
       "suggestions": [
         "and so on"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 911,
         "end": 915,
@@ -1394,6 +1493,7 @@
       "suggestions": [
         "and so on"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 958,
         "end": 962,
@@ -1408,6 +1508,7 @@
       "suggestions": [
         "for example"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1027,
         "end": 1031,
@@ -1422,6 +1523,7 @@
       "suggestions": [
         "for example"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1062,
         "end": 1066,
@@ -1436,6 +1538,7 @@
       "suggestions": [
         "for example"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1134,
         "end": 1138,
@@ -1450,6 +1553,7 @@
       "suggestions": [
         "C#"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1170,
         "end": 1172,
@@ -1464,6 +1568,7 @@
       "suggestions": [
         "C#"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1238,
         "end": 1245,
@@ -1478,6 +1583,7 @@
       "suggestions": [
         "Node.js"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1274,
         "end": 1281,
@@ -1492,6 +1598,7 @@
       "suggestions": [
         "Node.js"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1310,
         "end": 1317,
@@ -1506,6 +1613,7 @@
       "suggestions": [
         "Node.js"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1382,
         "end": 1388,
@@ -1520,6 +1628,7 @@
       "suggestions": [
         ".NET"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1417,
         "end": 1421,
@@ -1534,6 +1643,7 @@
       "suggestions": [
         ".NET"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1453,
         "end": 1457,
@@ -1548,6 +1658,7 @@
       "suggestions": [
         "and"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1516,
         "end": 1517,
@@ -1562,6 +1673,7 @@
       "suggestions": [
         "and"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1549,
         "end": 1550,
@@ -1576,6 +1688,7 @@
       "suggestions": [
         "O'Reilly"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1575,
         "end": 1583,
@@ -1590,6 +1703,7 @@
       "suggestions": [
         "do not"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1672,
         "end": 1677,
@@ -1604,6 +1718,7 @@
       "suggestions": [
         "do not"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1705,
         "end": 1710,
@@ -1618,6 +1733,7 @@
       "suggestions": [
         "United States"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1761,
         "end": 1765,
@@ -1632,6 +1748,7 @@
       "suggestions": [
         "United States"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1795,
         "end": 1799,
@@ -1646,6 +1763,7 @@
       "suggestions": [
         "current"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1897,
         "end": 1913,
@@ -1660,6 +1778,7 @@
       "suggestions": [
         "current"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1933,
         "end": 1950,
@@ -1674,6 +1793,7 @@
       "suggestions": [
         "current"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1970,
         "end": 1986,
@@ -1688,6 +1808,7 @@
       "suggestions": [
         "Windows 11"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2044,
         "end": 2054,
@@ -1702,6 +1823,7 @@
       "suggestions": [
         "Windows 11"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2082,
         "end": 2092,
@@ -1716,6 +1838,7 @@
       "suggestions": [
         "Windows 11"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2158,
         "end": 2163,
@@ -1730,6 +1853,7 @@
       "suggestions": [
         "or"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2187,
         "end": 2193,
@@ -1744,6 +1868,7 @@
       "suggestions": [
         "GitHub"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2246,
         "end": 2252,
@@ -1758,6 +1883,7 @@
       "suggestions": [
         "GitHub"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2279,
         "end": 2285,
@@ -1772,6 +1898,7 @@
       "suggestions": [
         "start"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2381,
         "end": 2388,
@@ -1786,6 +1913,7 @@
       "suggestions": [
         "very"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2450,
         "end": 2459,
@@ -1800,6 +1928,7 @@
       "suggestions": [
         "™"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2487,
         "end": 2491,
@@ -1814,6 +1943,7 @@
       "suggestions": [
         "™"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2516,
         "end": 2520,
@@ -1828,6 +1958,7 @@
       "suggestions": [
         "™"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2544,
         "end": 2548,
@@ -1842,6 +1973,7 @@
       "suggestions": [
         "application"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2571,
         "end": 2574,
@@ -1856,6 +1988,7 @@
       "suggestions": [
         "application"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2586,
         "end": 2589,
@@ -1870,6 +2003,7 @@
       "suggestions": [
         "application"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2601,
         "end": 2604,
@@ -1884,6 +2018,7 @@
       "suggestions": [
         "application"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2617,
         "end": 2620,
@@ -1898,6 +2033,7 @@
       "suggestions": [
         "application"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2628,
         "end": 2631,
@@ -1912,6 +2048,7 @@
       "suggestions": [
         "application"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2642,
         "end": 2645,
@@ -1926,6 +2063,7 @@
       "suggestions": [
         "application"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 2735,
         "end": 2738,
@@ -1938,6 +2076,7 @@
       "source": "terminology",
       "message": "'basically' is forbidden.",
       "suggestions": [],
+      "suggestions_base_form": false,
       "span": {
         "start": 2772,
         "end": 2781,
@@ -1954,6 +2093,7 @@
       "suggestions": [
         "courriel"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 22,
         "end": 28,
@@ -1968,6 +2108,7 @@
       "suggestions": [
         "courriel"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 60,
         "end": 65,
@@ -1982,6 +2123,7 @@
       "suggestions": [
         "courriel"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 97,
         "end": 101,
@@ -1996,6 +2138,7 @@
       "suggestions": [
         "ordinateur"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 172,
         "end": 176,
@@ -2010,6 +2153,7 @@
       "suggestions": [
         "ordinateur"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 211,
         "end": 215,
@@ -2024,6 +2168,7 @@
       "suggestions": [
         "ordinateur"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 250,
         "end": 254,
@@ -2038,6 +2183,7 @@
       "suggestions": [
         "ce jour"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 320,
         "end": 331,
@@ -2052,6 +2198,7 @@
       "suggestions": [
         "ce jour"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 359,
         "end": 370,
@@ -2066,6 +2213,7 @@
       "suggestions": [
         "c'est-à-dire"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 442,
         "end": 449,
@@ -2080,6 +2228,7 @@
       "suggestions": [
         "par exemple"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 480,
         "end": 486,
@@ -2094,6 +2243,7 @@
       "suggestions": [
         "par exemple"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 519,
         "end": 525,
@@ -2108,6 +2258,7 @@
       "suggestions": [
         "fin de semaine"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 590,
         "end": 598,
@@ -2122,6 +2273,7 @@
       "suggestions": [
         "rendez-vous"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 677,
         "end": 688,
@@ -2136,6 +2288,7 @@
       "suggestions": [
         "connexion"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 794,
         "end": 799,
@@ -2150,6 +2303,7 @@
       "suggestions": [
         "connexion"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 827,
         "end": 832,
@@ -2164,6 +2318,7 @@
       "suggestions": [
         "connexion"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 852,
         "end": 857,
@@ -2178,6 +2333,7 @@
       "suggestions": [
         "connexion"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 885,
         "end": 890,
@@ -2192,6 +2348,7 @@
       "suggestions": [
         "connexion"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 917,
         "end": 926,
@@ -2206,6 +2363,7 @@
       "suggestions": [
         "actualiser"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 958,
         "end": 971,
@@ -2220,6 +2378,7 @@
       "suggestions": [
         "actualiser"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1001,
         "end": 1014,
@@ -2234,6 +2393,7 @@
       "suggestions": [
         "actualiser"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1044,
         "end": 1057,
@@ -2248,6 +2408,7 @@
       "suggestions": [
         "actualiser"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1087,
         "end": 1101,
@@ -2262,6 +2423,7 @@
       "suggestions": [
         "évènement"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1126,
         "end": 1135,
@@ -2276,6 +2438,7 @@
       "suggestions": [
         "évènement"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1157,
         "end": 1166,
@@ -2290,6 +2453,7 @@
       "suggestions": [
         "œuvre"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 1239,
         "end": 1245,
@@ -2306,6 +2470,7 @@
       "suggestions": [
         "correo electrónico"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 20,
         "end": 25,
@@ -2320,6 +2485,7 @@
       "suggestions": [
         "correo electrónico"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 52,
         "end": 60,
@@ -2334,6 +2500,7 @@
       "suggestions": [
         "correo electrónico"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 89,
         "end": 93,
@@ -2348,6 +2515,7 @@
       "suggestions": [
         "en línea"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 157,
         "end": 163,
@@ -2362,6 +2530,7 @@
       "suggestions": [
         "en línea"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 195,
         "end": 201,
@@ -2376,6 +2545,7 @@
       "suggestions": [
         "EE. UU."
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 229,
         "end": 235,
@@ -2390,6 +2560,7 @@
       "suggestions": [
         "EE. UU."
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 308,
         "end": 312,
@@ -2404,6 +2575,7 @@
       "suggestions": [
         "por ejemplo"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 348,
         "end": 354,
@@ -2418,6 +2590,7 @@
       "suggestions": [
         "por ejemplo"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 387,
         "end": 393,
@@ -2432,6 +2605,7 @@
       "suggestions": [
         "usted"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 456,
         "end": 459,
@@ -2446,6 +2620,7 @@
       "suggestions": [
         "inicio de sesión"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 519,
         "end": 524,
@@ -2460,6 +2635,7 @@
       "suggestions": [
         "inicio de sesión"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 527,
         "end": 532,
@@ -2474,6 +2650,7 @@
       "suggestions": [
         "inicio de sesión"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 537,
         "end": 542,
@@ -2488,6 +2665,7 @@
       "suggestions": [
         "contraseña"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 567,
         "end": 577,
@@ -2502,6 +2680,7 @@
       "suggestions": [
         "contraseña"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 608,
         "end": 618,
@@ -2516,6 +2695,7 @@
       "suggestions": [
         "contraseña"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 686,
         "end": 694,
@@ -2530,6 +2710,7 @@
       "suggestions": [
         "pulsar"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 719,
         "end": 729,
@@ -2544,6 +2725,7 @@
       "suggestions": [
         "pulsar"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 753,
         "end": 763,
@@ -2558,6 +2740,7 @@
       "suggestions": [
         "pulsar"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 787,
         "end": 797,
@@ -2572,6 +2755,7 @@
       "suggestions": [
         "pulsar"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 821,
         "end": 832,
@@ -2586,6 +2770,7 @@
       "suggestions": [
         "etcétera"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 901,
         "end": 905,
@@ -2602,6 +2787,7 @@
       "suggestions": [
         "posta elettronica"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 21,
         "end": 27,
@@ -2616,6 +2802,7 @@
       "suggestions": [
         "posta elettronica"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 56,
         "end": 61,
@@ -2630,6 +2817,7 @@
       "suggestions": [
         "posta elettronica"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 90,
         "end": 94,
@@ -2644,6 +2832,7 @@
       "suggestions": [
         "utente"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 160,
         "end": 164,
@@ -2658,6 +2847,7 @@
       "suggestions": [
         "utente"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 193,
         "end": 197,
@@ -2672,6 +2862,7 @@
       "suggestions": [
         "utente"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 228,
         "end": 232,
@@ -2686,6 +2877,7 @@
       "suggestions": [
         "eccetera"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 293,
         "end": 297,
@@ -2700,6 +2892,7 @@
       "suggestions": [
         "per esempio"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 365,
         "end": 370,
@@ -2714,6 +2907,7 @@
       "suggestions": [
         "qual è"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 437,
         "end": 443,
@@ -2728,6 +2922,7 @@
       "suggestions": [
         "po'"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 510,
         "end": 512,
@@ -2742,6 +2937,7 @@
       "suggestions": [
         "beh"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 564,
         "end": 567,
@@ -2756,6 +2952,7 @@
       "suggestions": [
         "beh"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 590,
         "end": 593,
@@ -2770,6 +2967,7 @@
       "suggestions": [
         "accedere"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 660,
         "end": 673,
@@ -2784,6 +2982,7 @@
       "suggestions": [
         "accesso"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 668,
         "end": 673,
@@ -2798,6 +2997,7 @@
       "suggestions": [
         "accedere"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 696,
         "end": 709,
@@ -2812,6 +3012,7 @@
       "suggestions": [
         "accesso"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 704,
         "end": 709,
@@ -2826,6 +3027,7 @@
       "suggestions": [
         "accedere"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 732,
         "end": 745,
@@ -2840,6 +3042,7 @@
       "suggestions": [
         "accesso"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 740,
         "end": 745,
@@ -2854,6 +3057,7 @@
       "suggestions": [
         "accesso"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 770,
         "end": 777,
@@ -2868,6 +3072,7 @@
       "suggestions": [
         "perché"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 843,
         "end": 849,
@@ -2882,6 +3087,7 @@
       "suggestions": [
         "perché"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 872,
         "end": 878,
@@ -2898,6 +3104,7 @@
       "suggestions": [
         "ログイン"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 35,
         "end": 40,
@@ -2912,6 +3119,7 @@
       "suggestions": [
         "GitHub"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 64,
         "end": 70,
@@ -2926,6 +3134,7 @@
       "suggestions": [
         "GitHub"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 114,
         "end": 119,
@@ -2942,6 +3151,7 @@
       "suggestions": [
         "登录"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 34,
         "end": 36,
@@ -2956,6 +3166,7 @@
       "suggestions": [
         "GitHub"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 56,
         "end": 62,
@@ -2972,6 +3183,7 @@
       "suggestions": [
         "Datei"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 24,
         "end": 28,
@@ -2986,6 +3198,7 @@
       "suggestions": [
         "Datei"
       ],
+      "suggestions_base_form": true,
       "span": {
         "start": 62,
         "end": 67,
@@ -3000,6 +3213,7 @@
       "suggestions": [
         "Mobiltelefon"
       ],
+      "suggestions_base_form": true,
       "span": {
         "start": 101,
         "end": 107,
@@ -3012,6 +3226,7 @@
       "source": "terminology",
       "message": "'Handyvertrag' contains 'Handy'. Use 'Mobiltelefon' instead.",
       "suggestions": [],
+      "suggestions_base_form": false,
       "span": {
         "start": 141,
         "end": 153,
@@ -3026,6 +3241,7 @@
       "suggestions": [
         "Mobiltelefon"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 186,
         "end": 191,
@@ -3040,6 +3256,7 @@
       "suggestions": [
         "Abkommen"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 192,
         "end": 199,
@@ -3054,6 +3271,7 @@
       "suggestions": [
         "Mobiltelefon"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 232,
         "end": 237,
@@ -3068,6 +3286,7 @@
       "suggestions": [
         "Abkommen"
       ],
+      "suggestions_base_form": true,
       "span": {
         "start": 280,
         "end": 288,
@@ -3082,6 +3301,7 @@
       "suggestions": [
         "Mobilgerät"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 322,
         "end": 335,
@@ -3096,6 +3316,7 @@
       "suggestions": [
         "Mobilgerät"
       ],
+      "suggestions_base_form": true,
       "span": {
         "start": 369,
         "end": 382,
@@ -3110,6 +3331,7 @@
       "suggestions": [
         "Mobilgerät"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 416,
         "end": 429,
@@ -3126,6 +3348,7 @@
       "suggestions": [
         "an archive"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 25,
         "end": 31,
@@ -3140,6 +3363,7 @@
       "suggestions": [
         "archives"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 67,
         "end": 72,
@@ -3154,6 +3378,7 @@
       "suggestions": [
         "archive"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 106,
         "end": 110,
@@ -3168,6 +3393,7 @@
       "suggestions": [
         "account"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 146,
         "end": 158,
@@ -3182,6 +3408,7 @@
       "suggestions": [
         "account"
       ],
+      "suggestions_base_form": true,
       "span": {
         "start": 195,
         "end": 208,
@@ -3196,6 +3423,7 @@
       "suggestions": [
         "account"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 245,
         "end": 257,
@@ -3210,6 +3438,7 @@
       "suggestions": [
         "sign in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 342,
         "end": 348,
@@ -3224,6 +3453,7 @@
       "suggestions": [
         "signed in"
       ],
+      "suggestions_base_form": false,
       "span": {
         "start": 382,
         "end": 391,
