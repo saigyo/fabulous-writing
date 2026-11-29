@@ -256,7 +256,21 @@ Delivery is the draft pull request #239, marked ready after the final review. Th
 
 ## Rulings during execution
 
-(none yet)
+- **Reviews.** Tasks 1, 2 and 4 each got a task review on sonnet. The task review of Task 3 was R1 on opus over the range of Tasks 1 to 3, as the Execution Plan says. Task 5, documentation and a measuring script, got no review of its own; the final review covered it explicitly.
+- **The controller fixed one finding of R1 itself** instead of resuming the implementer: three literal no-break spaces in `test_terminology_exact.py`, replaced by escapes, tests rerun.
+- **The architecture atlas** (`docs/architecture-atlas/atlas-data.js`) is outside "File Structure". R1 found two passages there that described the regex path; Task 5 updated them.
+- **An extra test in Task 1:** the run without models was added already there, on today's path; Reading 10 asks for it and Task 3 renamed it with the others.
+- **An extra test row in Task 3.** The mutation "matched text not normalised in the casing comparison" does not fail the golden cases the plan named, because a correctly cased term is always an accepted wording. The implementer added the row "Done. Sign / in again." (line break inside the term), which does fail.
+- **The regeneration test was verified on a temporary copy**, not by rewriting the committed file: it reproduces `findings-expected.json` byte for byte.
+- **The full measuring script was not run**, only its new table; the older tables take more than half an hour.
+- **After the final review:** Japanese and Chinese take the model name for the cache key from the analysis (`TextAnalysis.model_name`), not from the checker's own registry, and the term groups are computed once per check.
+
+## Reviews during execution
+
+- **R1** (opus, Tasks 1 to 3): no critical or important finding. The reviewer loaded the old checker next to the new one and compared them on 12,000 random domains: no difference for terms that begin and end with a word character, and the old hits always a subset of the new ones for the others. It confirmed the cache key against every way a term can change, that the western path needs no pipeline, and that the golden files are byte-identical. Two minor points, both done.
+- **Browser trial** on a scratch stack seeded with `seed.py`: the editor keeps the seeded text exactly, including tabs, no-break spaces and soft hyphens. Terminology findings in the panel: German 81, English 58, Japanese 3, as expected. One click replaces correctly across a line break, a tab and no-break spaces, the casing of ".Net", and "z.B.".
+- **Final review** (opus): no critical or important finding in the code; ready after documentation fixes. Six documentation points (a stale passage on the term check, build time and memory figures that the measurements had overtaken, in the architecture document and in spec sections 7 and 10) and five that could wait, among them the model name of the Japanese and Chinese cache key. One fix wave, confirmed by a scoped re-check: all ten fixed, nothing broken.
+- **Left open, for the owner:** the concurrency tests cannot prove that the cache lock is needed, because threads of one process do not race here and checks do not overlap today (#240); the memory figures are rough; the measuring script's older tables were not rerun.
 
 ## Measurements
 
