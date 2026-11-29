@@ -736,8 +736,10 @@ class TerminologyChecker:
         )
         status: list[_Pair]
         if language in CJK_LANGUAGES:
-            status = [(f, None) for f in self._check_cjk(analysis, entries)]
-            casing = self._casing_cjk(analysis, entries)
+            groups = _term_groups(entries)
+            matchers = self._cjk_matchers(analysis, groups)
+            status = [(f, None) for f in self._check_cjk(analysis, entries, groups, matchers)]
+            casing = self._casing_cjk(analysis, groups, matchers)
         else:
             status, casing = self._check_plain(text, language, entries)
         base_forms = self._check_base_forms(analysis, entries, sections)
@@ -846,12 +848,13 @@ class TerminologyChecker:
         return status, casing
 
     def _cjk_matchers(
-        self, analysis: TextAnalysis, pipeline: Any, groups: tuple[_Group, _Group, _Group]
-    ) -> TokenMatchers:
-        assert self.nlp is not None
-        language = analysis.language
+        self, analysis: TextAnalysis, groups: tuple[_Group, _Group, _Group]
+    ) -> TokenMatchers | None:
+        pipeline = analysis.pipeline()
+        if pipeline is None or not any(groups):
+            return None
         return MATCHERS.get(
-            _matcher_key(language, self.nlp.model_name(language.value) or "", groups),
+            _matcher_key(analysis.language, analysis.model_name() or "", groups),
             sum(map(len, groups)),
             lambda: TokenMatchers(
                 [
@@ -864,18 +867,21 @@ class TerminologyChecker:
             ),
         )
 
-    def _casing_cjk(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
+    def _casing_cjk(
+        self,
+        analysis: TextAnalysis,
+        groups: tuple[_Group, _Group, _Group],
+        matchers: TokenMatchers | None,
+    ) -> list[Finding]:
         # Only meaningful for Latin terms embedded in CJK text: pure CJK
         # strings have no case, so lowercasing never changes them.
-        groups = _term_groups(entries)
         if not groups[2]:
             return []
         text = analysis.text
-        pipeline = analysis.pipeline()
-        if pipeline is None:
+        if matchers is None:
             return self._casing_substring(text, groups[2])
         doc = analysis.tokens()
-        matches = self._cjk_matchers(analysis, pipeline, groups).matches(2, doc)
+        matches = matchers.matches(2, doc)
         spans = ((index, doc[start:end]) for index, start, end in matches)
         return _casing_findings(
             text,
@@ -901,17 +907,20 @@ class TerminologyChecker:
 
         return _casing_findings(text, matches())
 
-    def _check_cjk(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
-        pipeline = analysis.pipeline()
-        if pipeline is None:
+    def _check_cjk(
+        self,
+        analysis: TextAnalysis,
+        entries: list[_Entry],
+        groups: tuple[_Group, _Group, _Group],
+        matchers: TokenMatchers | None,
+    ) -> list[Finding]:
+        if analysis.pipeline() is None:
             # Documented fallback without a tokenizer: may over-match inside
             # longer words, but keeps terminology working.
             return self._check_substring(analysis.text, entries)
-        groups = _term_groups(entries)
-        if not (groups[0] or groups[1]):
+        if matchers is None or not (groups[0] or groups[1]):
             return []
         doc = analysis.tokens()
-        matchers = self._cjk_matchers(analysis, pipeline, groups)
         rank = {id(term): n for n, term in enumerate(t for e in entries for t in e.reported)}
         hits = sorted(
             (

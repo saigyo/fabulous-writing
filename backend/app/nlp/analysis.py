@@ -23,6 +23,9 @@ class TextAnalysis:
     def pipeline(self) -> Any | None:
         return self._nlp.get(self.language.value) if self._nlp else None
 
+    def model_name(self) -> str | None:
+        return self._nlp.model_name(self.language.value) if self._nlp else None
+
     def tokens(self) -> Any | None:
         if self._tokens is None:
             pipeline = self.pipeline()
