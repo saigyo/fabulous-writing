@@ -885,8 +885,10 @@ Matching:
   of word characters is one word, every other character is a word of its own, and each word
   keeps its character range. It needs neither tokenizer nor model, and a term that begins or
   ends with a symbol ("C++", "z.B.", ".NET") is found. Terms are split the same way. The words
-  go into a `Doc` with a vocabulary of its own (`LOWER` is `str.lower`; a vocabulary created
-  without it makes every word compare equal), built per check and dropped with the document.
+  go into a `Doc` with a vocabulary of its own (`LOWER` is `ignore_case`, which gives one spelling to every group of characters that
+  `re.IGNORECASE` treats as equal, so that nothing the regex path found is lost: a dotless i,
+  a long s, a final sigma; `str.lower` differs there, and a vocabulary created without a
+  rule makes every word compare equal; Japanese and Chinese keep `str.lower`), built per check and dropped with the document.
   The terms of a domain and language go into **three groups**, each with its own matcher: 0
   reported (forbidden, deprecated) and case-sensitive, compared by `ORTH`; 1 reported and not
   case-sensitive, compared by `LOWER`; 2 casing terms, compared by `LOWER`. Which terms take
@@ -984,9 +986,9 @@ builds a matcher for its one draft term and does not use the cache.
   about 80 ms), during which no other request is served. The old path
   held the loop for about 0.46 s on every check of such a domain. Moving the check off the
   loop is issue #240.
-- The regex path matched "istanbul" in "İstanbul" and "s" in "ſ" (long s); the phrase
-  matcher does not. The loss goes both ways: the term "İstanbul" no longer matches "istanbul"
-  either.
+- `ignore_case` reads the regex engine's own table of equal characters from two private
+  modules of Python (`_sre`, `re._casefix`). A test compares it with `re.IGNORECASE` for
+  every character, so a Python release that changes them fails the suite.
 
 **Golden data.** `backend/tests/data/terminology_t2_0/` holds a test termbase (88 concepts,
 seven languages) and 291 cases in nine documents. `test_terminology_golden.py` checks each

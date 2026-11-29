@@ -1,7 +1,10 @@
+import _sre
 import re
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Hashable, Sequence
+from functools import lru_cache
+from re._casefix import _EXTRA_CASES
 from typing import Any, NamedTuple, TypeVar
 
 T = TypeVar("T")
@@ -19,19 +22,38 @@ def plain_words(text: str) -> list[Word]:
     return [Word(match.group(), match.start(), match.end()) for match in _WORD.finditer(text)]
 
 
-def _vocab() -> Any:
+def ignore_case(text: str) -> str:
+    """One spelling per group of characters that `re.IGNORECASE` treats as equal.
+
+    `str.lower` is not that: the old per-term pattern found "sign in" in a text
+    with a dotless i, a sigma in its final form, and "s" for a long s.
+    """
+    return "".join(map(_same_case, text))
+
+
+@lru_cache(maxsize=4096)
+def _same_case(char: str) -> str:
+    lower = _sre.unicode_tolower(ord(char))
+    return chr(min((lower, *_EXTRA_CASES.get(lower, ()))))
+
+
+def _vocab(lower: Callable[[str], str]) -> Any:
     from spacy.attrs import LOWER
     from spacy.vocab import Vocab
 
-    return Vocab(lex_attr_getters={LOWER: str.lower})
+    return Vocab(lex_attr_getters={LOWER: lower})
 
 
 class TokenMatchers:
-    def __init__(self, groups: Sequence[tuple[str, Sequence[Sequence[str]]]]) -> None:
+    def __init__(
+        self,
+        groups: Sequence[tuple[str, Sequence[Sequence[str]]]],
+        lower: Callable[[str], str] = str.lower,
+    ) -> None:
         from spacy.matcher import PhraseMatcher
         from spacy.tokens import Doc
 
-        self._vocab = _vocab()
+        self._vocab = _vocab(lower)
         self._matchers = []
         for attr, terms in groups:
             matcher = PhraseMatcher(self._vocab, attr=attr)
@@ -58,7 +80,8 @@ class PlainMatchers:
             [
                 (attr, [[word.text for word in w] for w in group])
                 for (attr, _), group in zip(groups, words)
-            ]
+            ],
+            ignore_case,
         )
 
     def hits(self, text: str) -> list[list[tuple[int, int, int]]]:
@@ -67,17 +90,18 @@ class PlainMatchers:
         words = plain_words(text)
         if not words:
             return [[] for _ in self._gaps]
-        doc = Doc(_vocab(), words=[word.text for word in words])
+        doc = Doc(_vocab(ignore_case), words=[word.text for word in words])
+        spaced = [b.start != a.end for a, b in zip(words, words[1:])]
         result = []
         for group, gaps in enumerate(self._gaps):
             hits = []
             last_end: dict[int, int] = {}
             for term, start, end in self._tokens.matches(group, doc):
-                if gaps[term] != tuple(
-                    words[i + 1].start != words[i].end for i in range(start, end - 1)
-                ):
-                    continue
+                # The overlap test first: it is cheap, and a long term of one repeated
+                # word matches at every position.
                 if start < last_end.get(term, 0):
+                    continue
+                if gaps[term] != tuple(spaced[start : end - 1]):
                     continue
                 last_end[term] = end
                 hits.append((term, words[start].start, words[end - 1].end))
