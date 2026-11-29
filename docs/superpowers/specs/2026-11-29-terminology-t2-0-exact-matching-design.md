@@ -62,8 +62,12 @@ matcher and removes the regular-expression path. Three reasons:
 - The constraints of the T2 design, section 3, apply unchanged: one
   checker run per domain, additive changes to a finding only, a language
   without a model keeps working with exact matching.
-- The backend runs checks concurrently in a thread pool. Whatever is
-  cached is shared between requests.
+- A check runs on the server's event loop: `create_check`
+  (`backend/app/api/checks.py`) is an async handler that calls the rules
+  checker and the terminology checker directly. While they run, no other
+  request is served. This holds today and is not changed here; section
+  10 says what it means for this design. Whatever is cached is shared
+  between requests.
 - spaCy is already a dependency. No new dependency is added.
 
 ## 4. Approaches
@@ -249,9 +253,10 @@ between checks.
   for 10,000 two-word terms hold about 33 MB (measured in the plan
   review), and every edit of a large domain leaves its old entry behind
   until it is dropped.
-- **Concurrency.** An entry is used by several requests at once. Access
-  to the cache is guarded as in `TermFormsCache`. A matcher is not
-  changed after it is built.
+- **Concurrency.** Checks do not overlap today (section 3). The cache
+  is still guarded as `TermFormsCache` is, and a matcher is not changed
+  after it is built, so that moving the check off the event loop later
+  needs no change here.
 - **All seven languages** use the cache. For Japanese and Chinese this
   removes the tokenizing of every term on every check.
 
@@ -287,8 +292,8 @@ describes the format. In short:
 |---|---|
 | `termbase.json` | Two domains, 88 concepts in seven languages, in the form the concept API accepts |
 | `cases.json` | Nine documents. A case is one short text with the texts of the findings expected after this change, and of today's findings where they differ |
-| `findings-today.json` | The complete findings of today's checker for each document |
-| `findings-expected.json` | The complete findings expected after this change |
+| `findings-today.json` | The findings of today's checker for each document: severity, category, source, message, suggestions, the base-form flag and span |
+| `findings-expected.json` | The same for the findings expected after this change |
 | `seed.py` | Loads termbase and documents into a running server |
 
 Every case carries a mark, which is also shown in the document text in
@@ -332,6 +337,10 @@ The counts per mark and document are recorded in the pull request.
 
 - **Test data.** A test runs every document and every standalone text
   of `cases.json` against `findings-expected.json` and the stated hits.
+  The files cannot hold a finding's `rule_id`, which names the term and
+  differs in every database. The test therefore also checks on the raw
+  findings that each one names the term whose text it matched, and that
+  no finding carries advice.
   The documents that need a model are marked as the existing pipeline
   tests are.
 - **Baseline.** `backend/tests/test_terminology_baseline.py` passes
@@ -386,6 +395,12 @@ before, a finding that is new, or none.
   "a" / "file" the finding covers "file" only. Unchanged.
 - A typographic apostrophe is another character than the typewriter
   apostrophe: the term "don't" is not found in "don’t". Unchanged.
+- The first check of a domain state builds its matchers on the event
+  loop: about 0.3 s for 10,000 terms, during which no other request is
+  served. Today every check of such a domain holds the loop for about
+  that long (0.35 s for 10,000 terms, 35 ms for 1,000), so this is an
+  improvement, not a new cost. Moving the check off the event loop is
+  not part of this design.
 - A term that ends in a symbol has no boundary on that side: "C++" is
   also found in "C+++".
 - A suggestion that replaces a hit across a line break removes the line
