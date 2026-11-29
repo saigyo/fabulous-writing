@@ -42,7 +42,7 @@ backend/
 │   │   ├── terminology.py       # terminology checker (exact, base-form and compound passes, casing)
 │   │   ├── term_forms.py        # base forms of a term, the cache of them, part-of-speech tables
 │   │   ├── compounds.py         # the German compound rule
-│   │   ├── token_matching.py    # one PhraseMatcher walk over a document, shared by all token passes
+│   │   ├── token_matching.py    # word split, cached phrase matchers of the exact and casing passes, `phrase_matches`
 │   │   ├── term_check.py        # POST /api/terminology/term-check: advice for a draft term
 │   │   ├── replacement_forms.py # the generated replacement for an inflected hit; the span a finding grows to
 │   │   ├── replacement_en.py    # English: the form, the head of a phrase, the article
@@ -878,13 +878,32 @@ the selection and cached suggestion of its terminology findings, once.
 
 Matching:
 
-- **Status findings**: for Latin-script languages, word-boundary regexes per forbidden or
-  deprecated term (case-insensitive unless the term is case-sensitive). For ja/zh there are
-  no `\b` boundaries, so terms are matched with spaCy's `PhraseMatcher` over tokens
-  (`ORTH`/`LOWER` depending on case sensitivity), falling back to plain substring search
-  when no tokenizer is available.
-- **Casing findings**: for each case-sensitive enforced preferred or admitted term, an
-  occurrence in another casing (found by matching without regard to case, on the same three
+- **Status findings** use no regexes. Every language matches terms with spaCy's
+  `PhraseMatcher` over words (`token_matching.py`), falling back for ja/zh to plain substring
+  search when no tokenizer is available. For the western languages the **word split**
+  (`plain_words`, `\w+|[^\w\s]`) is one pass over the raw text: whitespace is skipped, a run
+  of word characters is one word, every other character is a word of its own, and each word
+  keeps its character range. It needs neither tokenizer nor model, and a term that begins or
+  ends with a symbol ("C++", "z.B.", ".NET") is found. Terms are split the same way. The words
+  go into a `Doc` with a vocabulary of its own (`LOWER` is `str.lower`; a vocabulary created
+  without it makes every word compare equal), built per check and dropped with the document.
+  The terms of a domain and language go into **three groups**, each with its own matcher: 0
+  reported (forbidden, deprecated) and case-sensitive, compared by `ORTH`; 1 reported and not
+  case-sensitive, compared by `LOWER`; 2 casing terms, compared by `LOWER`. Which terms take
+  part is decided by `_entry` as before. Two rules then drop hits (`PlainMatchers.hits`),
+  in this order: the **whitespace rule** (between two neighbouring words of a hit the text has
+  whitespace if and only if the term has whitespace there, so "in Betrieb" matches across a
+  double space or a line break and "z.B." does not match "z. B.") and the **same-term
+  overlap** (of two overlapping hits of the same term the one that starts first is kept).
+  Status findings of groups 0 and 1 are merged into the order "entry by entry, term by term,
+  then start", as before.
+  **Japanese and Chinese** use the same groups and matchers, with the token texts of
+  `make_doc(term.text)` as the term's words and `analysis.tokens()` as the haystack. Neither
+  the whitespace rule nor the same-term overlap applies to them, so they report overlapping
+  hits of the same term as before, and their findings are unchanged. Two findings of different
+  terms on the same span now come out in the order of the terms.
+- **Casing findings**: for each case-sensitive enforced preferred or admitted term (group 2),
+  an occurrence in another casing (found by matching without regard to case, on the same
   paths as status findings) is an error, except an initial capital at a conventional
   sentence start (text start, after `.!?…` + closing quotes, after a newline with optional
   markdown structure characters). The message is `Use 'T' instead of 'M'.` followed by the
@@ -923,6 +942,60 @@ findings through `drop_duplicates`, which drops a later domain's finding that ov
 earlier domain's finding, whatever their severities. A concept shared by two domains is
 therefore reported once. Since warnings exist, an error of a later domain can be hidden by an
 overlapping warning of an earlier one. This is left as it is and belongs to issue #211.
+
+**Whitespace in messages and comparisons.** A matched text of a western exact or casing
+finding can contain a line break or a no-break space where the term has a space. The span
+and the finding's `text` stay literal. Where the matched text is quoted in a message,
+compared with a term text in `_casing_ok` or looked up among the entry's accepted wordings,
+every run of whitespace counts as one space (`_one_space`), and a term text is stripped as
+well (whitespace at its start or end is ignored in matching, too). Base-form, compound,
+Japanese and Chinese findings are built as before.
+
+**Matcher cache** (`MATCHERS`, `MatcherCache` in `token_matching.py`). Preparing and
+registering 10,000 terms takes about 0.1 to 0.3 s, so the matchers are kept between checks.
+The key is `(language, source, texts)`: `source` is `"plain"` for the western languages and
+the tokenizer's model name for ja/zh, and `texts` is one tuple of term texts per group in
+registration order. The group is part of the key, because a case-sensitive term that changes
+from forbidden to preferred keeps its text and flag but moves to another group. The key is
+computed from the terms the checker has loaded anyway (about 1.5 ms for 10,000 terms), so a
+changed term gives another key and the store has no hook to invalidate anything; two domains
+with the same terms share an entry. The cache is bounded by the number of terms over all
+entries (50,000), not by the number of entries: the matchers for 10,000 two-word terms hold
+about 33 MB, and every edit of a large domain leaves its old entry behind. The least recently
+used entries are dropped first and the newest entry stays whatever its size. The cache is
+guarded by a lock, `PhraseMatcher.__call__` only reads the matcher, and each check builds its
+own vocabulary for the text, so two checks may share an entry. The term check (`_exact_hits`)
+builds a matcher for its one draft term and does not use the cache.
+
+**Known limits.**
+- The exact pass and the base-form pass see hyphenated words differently where the tokenizer
+  keeps such a word whole (always in German and Spanish, for some words in French and
+  Italian): "Mail" is found in "E-Mail", the inflected "Mails" in "E-Mails" is not. The same
+  holds across a line break: "user" / "account" is found in its exact form, the inflected
+  "user" / "accounts" is not. Issue #237.
+- The English article rule does not look across a line break: for "a" / "file" the finding
+  covers "file" only. A suggestion that replaces a hit across a line break removes the line
+  break.
+- A typographic apostrophe is another character than the typewriter apostrophe: "don't" is not
+  found in "don’t".
+- A term that ends in a symbol has no boundary on that side: "C++" is also found in "C+++".
+- The first check of a domain state builds its matchers on the server's event loop (about
+  0.1 s for 10,000 terms, measured), during which no other request is served. The old path
+  held the loop for about 0.46 s on every check of such a domain. Moving the check off the
+  loop is issue #240.
+- The regex path matched "istanbul" in "İstanbul" and "s" in "ſ" (long s); the phrase
+  matcher does not.
+
+**Golden data.** `backend/tests/data/terminology_t2_0/` holds a test termbase (88 concepts,
+seven languages) and 291 cases in nine documents. `test_terminology_golden.py` checks each
+document against `findings-expected.json` and the hits stated in `cases.json`, checks that
+every finding names the term whose text it matched, and runs the five documents that need no
+model in an app without models. The old pattern (`\b` + escaped term + `\b`) stays in the
+tests as a reference. The files are not edited by hand: after a decision that changes the
+expected findings, run from `backend/`
+`FW_UPDATE_TERMINOLOGY_GOLDEN=1 uv run pytest tests/test_terminology_golden.py::test_regenerate_expected`
+(its `README.md` has the format). Design:
+`docs/superpowers/specs/2026-11-29-terminology-t2-0-exact-matching-design.md`.
 
 ### Inflected forms and compounds
 
@@ -996,8 +1069,9 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
   several sequences of one term match is one hit; the sequence is chosen by preferring one
   that matches the head through the pipeline's base form, then the earlier sequence. A hit's
   text and offsets are those of the original tokens. `phrase_matches` (`token_matching.py`,
-  one `PhraseMatcher` pass) still serves the exact and casing passes for Japanese and
-  Chinese; it could not express a token with several base forms.
+  one `PhraseMatcher` pass, no cache) serves `_example_forms` in `term_forms.py` and the
+  Japanese and Chinese branch of the term check; the base-form pass cannot use it, because it
+  cannot express a token with several base forms.
 - The head of a hit is `span.root` for the western languages and the last token for
   Japanese. If the term has a part of speech other than `other`, the head must have an
   accepted tag (`POS_TAGS` in `term_forms.py`): noun and proper noun accept `NOUN` and
