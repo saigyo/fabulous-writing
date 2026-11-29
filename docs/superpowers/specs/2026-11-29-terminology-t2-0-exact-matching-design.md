@@ -400,7 +400,7 @@ before, a finding that is new, or none.
   served. Today every check of such a domain holds the loop for about
   that long (0.35 s for 10,000 terms, 35 ms for 1,000), so this is an
   improvement, not a new cost. Moving the check off the event loop is
-  not part of this design.
+  not part of this design; it is issue #240.
 - A term that ends in a symbol has no boundary on that side: "C++" is
   also found in "C+++".
 - A suggestion that replaces a hit across a line break removes the line
