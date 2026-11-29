@@ -5726,3 +5726,112 @@ Five tasks by one agent each, two on the top tier (English and Japanese
 replacements). One review after Task 3 and one of the whole branch, each
 with a fix round and a re-check. Rulings, measurements and review results
 are in the plan.
+
+## 2026-11-29 — Terminology T2.0: exact and casing matching on phrase matchers (PR #239)
+Commits: `228ab70`…`19bf5a2`
+
+Issue #230. Backend only; no change to the API, the database or the
+frontend.
+
+**What was built**
+
+- **Exact and casing matching for the western languages** no longer scans
+  the text once per term with a regular expression. The text is split
+  into words once (`\w+|[^\w\s]`, the same word class as the old boundary
+  test), and spaCy phrase matchers find all terms in one pass
+  (`app/checkers/token_matching.py`).
+- **Multi-word terms match across any whitespace**: line break, tab,
+  double space, no-break space. A term must have whitespace where the
+  text has it and none where the text has none ("E-Mail" is not found in
+  "E - Mail"). Messages and casing comparisons show such a hit with
+  single spaces; the span stays the literal text.
+- **A cache of matchers**, keyed by language, source and the terms
+  themselves, bounded by the total number of terms (50,000), not by
+  entries. Japanese and Chinese use the same cache with the tokens of
+  their pipelines.
+- **Golden test data** in `backend/tests/data/terminology_t2_0/`: a
+  termbase of 88 concepts, 291 cases in six languages, the findings of
+  the old path and the expected ones, and `seed.py`, which loads all of it
+  into a scratch server. Each case carries a mark: same finding, new
+  finding, or finding gone.
+
+**Decisions**
+
+- **The phrase matcher for all languages**, as the issue asked, and not
+  a matcher of our own. The first proposal, a trie in the project, was
+  turned down by the owner: one way of term matching, not one more.
+- **A plain word split, not the tokenizer's tokens**, for the western
+  languages. The tokenizer keeps "E-Mail-Adresse" and "e.g." whole and
+  differs per language, so terms inside them were lost. The split needs
+  no pipeline and leaves room for protected spaces in terms later.
+- **Case is ignored exactly as the regular expression did**
+  (`ignore_case`, built on the regex engine's own tables), so that "ı",
+  "ſ", "ς" and "K" (Kelvin sign) still match. Japanese and Chinese keep
+  `str.lower`.
+- **The spec fixed its own test data.** Termbase and cases were written
+  with the spec and recorded against the old path before any code
+  changed, so neither the plan nor the implementer chose what counts as
+  right.
+
+**What the reviews found**
+
+- Check of the design against a prototype: the cache key needed the term
+  group; Japanese and Chinese must be exempt from the rule for
+  overlapping hits of one term; terms with leading or trailing whitespace.
+- Plan review, two rounds: a cache of 64 entries could have held about
+  2 GB, hence the bound by terms; the order of the whitespace rule and
+  the overlap rule was not stated; a test that could not fail.
+- Copilot on the draft: the golden projection could not tell findings of
+  different rules apart; the spec claimed that checks run in a thread
+  pool, while they run on the server's event loop (#240).
+- Final review: stale passages and numbers in the documentation; an
+  assertion on the pipeline where the analysis already carried the model
+  name.
+- Copilot on the implementation, both valid: `str.lower` lost hits the
+  regular expression had found; the whitespace pattern was built for
+  every candidate of a repeated word.
+
+**Verification**
+
+Backend 2519 passed on SQLite and 3128 on Postgres; suite runtime
+unchanged (29 s and 39 s locally). The new path against the old pattern
+on 16,183 pairs of term and text from the golden data: no difference
+outside the intended changes. Browser trial on a scratch stack by the
+assistant and afterwards by the owner. Measured, one check of a text
+against a domain:
+
+| Terms | Before | After, first check | After, following |
+|---|---|---|---|
+| 1,000 | 46 ms | 12 ms | 5 ms |
+| 10,000 | 460 ms | 125 ms | 51 ms |
+
+Of the 51 ms about 45 are the read of the terms from the store. Memory:
+22 to 33 MB per 10,000 cached terms.
+
+**Known limits**
+
+An inflected form inside a hyphenated word, and of a multi-word term
+across a line break, is still not found (#237). The cache lock has no
+test that could prove it, since checks run on the event loop (#240). A
+term of thousands of identical words costs quadratic time inside the
+phrase matcher.
+
+**Found in the owner's trial, all older than this branch (#241)**
+
+A forbidden "&" is reported inside the preferred "AT&T"; terms are found
+inside URLs; "und" replaces "&" without spaces ("MüllerundSöhne");
+"STRASSE" in a line of capitals is reported against "Straße". #241 is to
+be done before T2.1.
+
+**CI**
+
+A time bound of 1.5 s in a new test failed on the runner three times in
+a row after having passed once. It was replaced by a count of
+comparisons, which also guards the order of the two rules. An older time
+bound in `test_check_api.py` failed once in the same runs (#242).
+
+**Execution**
+
+Five tasks by one agent each, one review after Task 3 and one of the
+whole branch, each with a fix round and a re-check. Rulings, measurements
+and review results are in the plan.
