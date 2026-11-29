@@ -11,7 +11,9 @@ without the rules checker, with a cold and a warm term-forms cache and with a
 cold word cache of dictionary stems. Prints the median in milliseconds. A second table
 measures what generating replacement forms adds to an English check (200 inflected
 hits, each with its own replacement) with cold and warm form caches, and the import
-time of LemmInflect on the first use. It uses a temporary database and
+time of LemmInflect on the first use. A third table, "exact terms", times the terminology
+checker alone with 100, 1,000 and 10,000 forbidden two-word terms without switches, and the
+store read (`list_sections`) on its own. It uses a temporary database and
 touches neither backend/data/fabulous.db nor backend/config.yaml.
 """
 
@@ -249,6 +251,34 @@ def measure_generation(
     return results
 
 
+EXACT_COUNTS = (100, 1000, 10000)
+
+
+def measure_exact_terms(store: TerminologyStore, nlp: NlpRegistry, runs: int) -> list[tuple]:
+    """Forbidden two-word terms without switches: the whole check and the store read alone."""
+    checker = TerminologyChecker(store, nlp=nlp)
+    rows = []
+    for language in (Language.DE, Language.EN):
+        text = build_text(language)
+        nlp.analyze("warm up", language.value)
+        for count in EXACT_COUNTS:
+            texts = [TEXT_TERMS[language][0]] + [
+                f"Begriff{i} Wort{i}" for i in range(count - 1)
+            ]
+            domain_id = fill_store(store, language, texts, False)
+
+            def check(language=language, text=text, domain_id=domain_id) -> None:
+                analysis = TextAnalysis(nlp, text, language)
+                checker.check(text, language, domain_id, owner_id=1, analysis=analysis)
+
+            def read(language=language, domain_id=domain_id) -> None:
+                store.list_sections(domain_id, owner_id=1, language=language)
+
+            check()
+            rows.append((language.value, count, median_ms(check, runs), median_ms(read, runs)))
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=20)
@@ -302,6 +332,9 @@ def main() -> None:
                     rows.append((language.value, count, "on" if inflections else "off", source,
                                  "yes" if with_rules else "no", cold, warm, cold_words, findings))
         generation = measure_generation(store, nlp, dictionaries_dir, args.runs)
+        exact_rows = measure_exact_terms(
+            TerminologyStore(SqliteDatabase(Path(tmp) / "exact.db")), nlp, args.runs
+        )
 
     print(f"text {TEXT_CHARS} chars, median of {args.runs} runs, milliseconds")
     print("cold: term forms cleared; words cold: dictionary stems cleared, term forms warm")
@@ -326,6 +359,12 @@ def main() -> None:
     print(f"{'added per check':<16}{generation['with cold'] - generation['without cold']:>10.1f}"
           f"{generation['with warm'] - generation['without warm']:>10.1f}")
     print(f"first use of LemmInflect (import and data load): {first_use_ms:.0f} ms")
+
+    print()
+    print(f"exact terms: forbidden, no switches, text {TEXT_CHARS} chars, median of {args.runs} runs, ms")
+    print(f"{'lang':<5}{'terms':>7}{'check ms':>10}{'store read ms':>15}")
+    for language, count, check_ms, read_ms in exact_rows:
+        print(f"{language:<5}{count:>7}{check_ms:>10.1f}{read_ms:>15.1f}")
 
 
 if __name__ == "__main__":

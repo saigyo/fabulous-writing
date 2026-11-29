@@ -1,0 +1,94 @@
+import re
+
+import pytest
+
+from tests.terminology_golden import (
+    MODEL_FREE,
+    check,
+    compose,
+    documents,
+    golden_client,
+    hits_per_case,
+    project,
+    recorded,
+    term_texts,
+)
+
+KEYS = [document["key"] for document in documents()]
+EXACT_DOMAIN = ("de", "en", "fr", "es", "it", "ja", "zh")
+STANDALONE_KEYS = [d["key"] for d in documents() if d["standalone"]]
+BY_KEY = {document["key"]: document for document in documents()}
+
+
+def _today(case: dict) -> list[str]:
+    return case.get("finds_today", case["finds"])
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text.strip()).casefold()
+
+
+def test_data_is_consistent() -> None:
+    docs = documents()
+    assert len(docs) == 9
+    assert sum(len(d["cases"]) for d in docs) == 291
+    assert sum(len(d["standalone"]) for d in docs) == 20
+    for document in docs:
+        for case in document["cases"]:
+            if case["finds"] != _today(case) or "differs" in case:
+                expected = "+"
+            else:
+                expected = "=" if case["finds"] else "-"
+            assert case["mark"] == expected, case["id"]
+    today, expected = recorded("findings-today"), recorded("findings-expected")
+    for document in docs:
+        text, ranges = compose(document)
+        key = document["key"]
+        for findings in (today[key], expected[key]):
+            for finding in findings:
+                span = finding["span"]
+                assert text[span["start"] : span["end"]] == span["text"], (key, span)
+        for case, (start, end) in zip(document["cases"], ranges):
+            if case["mark"] != "=":
+                continue
+
+            def inside(findings: list[dict]) -> list[dict]:
+                return [
+                    f for f in findings if start <= f["span"]["start"] and f["span"]["end"] <= end
+                ]
+
+            assert inside(today[key]) == inside(expected[key]), case["id"]
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_document_today(key: str, tmp_path, nlp_registry) -> None:
+    document = BY_KEY[key]
+    client, ids = golden_client(tmp_path, nlp_registry)
+    text, ranges = compose(document)
+    findings = check(client, ids, document, text)
+    assert project(findings) == recorded("findings-today")[key]
+    assert hits_per_case(findings, ranges) == [_today(case) for case in document["cases"]]
+    assert all(f["advice"] == [] for f in findings)
+    if key in EXACT_DOMAIN:
+        texts = term_texts(client, ids)
+        for finding in findings:
+            assert finding["suggestions_base_form"] is False
+            assert _norm(finding["span"]["text"]) == _norm(texts[finding["rule_id"]]), finding
+
+
+@pytest.mark.parametrize("key", STANDALONE_KEYS)
+def test_standalone_today(key: str, tmp_path, nlp_registry) -> None:
+    document = BY_KEY[key]
+    client, ids = golden_client(tmp_path, nlp_registry)
+    for entry in document["standalone"]:
+        found = [f["span"]["text"] for f in check(client, ids, document, entry["text"])]
+        assert found == entry.get("finds_today", entry["finds"]), entry["note"]
+
+
+@pytest.mark.parametrize("key", MODEL_FREE)
+def test_document_today_without_models(key: str, tmp_path) -> None:
+    document = BY_KEY[key]
+    client, ids = golden_client(tmp_path, None)
+    text, ranges = compose(document)
+    findings = check(client, ids, document, text)
+    assert hits_per_case(findings, ranges) == [_today(case) for case in document["cases"]]
