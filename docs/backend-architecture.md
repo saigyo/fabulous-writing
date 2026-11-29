@@ -1124,12 +1124,13 @@ spelling dictionary supports (`via_dictionary`: the tag of such a head is a read
 distrusts), and entries without replacements are as before.
 
 **Declining.** Every generator returns nothing when it is not sure; the replacement then stays
-the base form. A call into the library that raises counts as no form and never fails a check.
+the base form. A call into the library that raises counts as no form and never fails a check; the first
+failure is logged once as a warning and the library is not imported again in that process.
 
 **Part of speech.** The replacement's stored part of speech is used. A replacement without one
 (or `other`) takes that of the hit's head (`part_of_speech_of`), because both name the same
-concept. A noun phrase can thereby be inflected as a verb ("word classed" for a hit "words
-classed", if "part of speech" has none stored); storing the part of speech prevents it. A
+concept. A noun phrase can thereby be inflected as a verb ("word classed" for the preferred
+term "word class" and a hit "sorted", if "word class" has none stored); storing the part of speech prevents it. A
 stored part of speech that does not fit the head's tag (`accepts_pos`) declines.
 
 **English** (`replacement_en.py`, `english_forms.py`).
@@ -1138,8 +1139,8 @@ stored part of speech that does not fit the head's tag (`accepts_pos`) declines.
   or proper noun, the four verb tags for a verb, the two comparative tags for an adjective. An
   adverb or `other` declines.
 - A replacement with a character that is neither a letter nor an apostrophe in any token
-  ("C++", "sign-in") declines. A one-token replacement is its own head; otherwise the head is
-  the root of the replacement analysed on its own (the lone analysis of `TERM_FORMS`), which
+  ("C++", "sign-in") declines. A one-token replacement is its own head and its lone tag is not tested; otherwise the head
+  is the root of the replacement analysed on its own (the lone analysis of `TERM_FORMS`), which
   must be a noun, proper noun, verb or adjective. Only the head is inflected; the other tokens
   and the spacing stay ("virtual machines", "signed in").
 - The form is `english_forms.inflect(head.lower(), tag)`. The head keeps its own spelling:
@@ -1167,7 +1168,8 @@ suggestion starts with the right one, in the casing of the one replaced, then th
 written ("a file" becomes "an archive"). "an" is needed before a, e, i, o, u except for the
 prefixes in `_VOWEL_SOUNDING_EXCEPTIONS` ("unit", "use", "one", "eu" and others), and before a
 silent h ("hour", "honest", "heir"). A suggestion whose first word is all capitals keeps the
-article. The message keeps quoting the hit without the article. A term without the switch is
+article, and so does one that does not start with a letter ("8-bit picture") or whose first
+word is a single letter or a letter and a hyphen ("X-ray", "e-mail"); the span does not grow. The message keeps quoting the hit without the article. A term without the switch is
 untouched.
 
 **Japanese** (`replacement_ja.py`). The table of endings in the module is the project's own.
@@ -1286,8 +1288,12 @@ hint when an example is entered. Without a
 pipeline both the part of speech and the base form of an exact hit are empty.
 
 **The `replacement` field.** English: `replacement_en.can_generate`. The lone analysis must
-exist, every token must be a plain word (no "C++" or "sign-in"), and the part of speech (stored,
-else that of the lone head) must be noun, proper noun, verb or adjective. Japanese:
+exist, every token must be a plain word (no "C++" or "sign-in"), and for more than one token the
+lone head must be a noun, proper noun, verb or adjective (a single word is often mis-tagged on
+its own and is not tested, as in the generator). A stored part of speech must be noun, proper
+noun, verb or adjective; without one, a single word is `generated`. When the part of speech is
+an adjective (stored, or the lone reading), the library must give a comparative, because
+unknown adjectives are never guessed. Japanese:
 `replacement_ja.can_generate`. The term ends in a noun (a noun needs no form), or in a token of a
 class in the table whose generated form survives the generator's own round trip: the term's
 連用形 followed by ます for a verb or ない for an adjective is tokenized, and the token that ends
