@@ -88,7 +88,7 @@ Follow-ups, each a sub-issue of #150 with its own spec, plan and PR:
 | #227 | Japanese compounds: terms inside a compound the tokenizer keeps as one token |
 | #228 | Japanese spelling variants: one term covers all spellings of a word |
 | #229 | LLM-based replacements for German, French, Spanish and Italian: check of the result against the termbase, agreement of surrounding words |
-| #230 | Exact and casing matching for the western languages on token matching, replacing the per-term scan |
+| #230 | Delivered: exact and casing matching for the western languages on cached phrase matchers over a plain word split, replacing the per-term regex scan; Japanese and Chinese on the same cached matchers. A check of 10,000 terms went from about 460 ms to about 50 ms. Known limits and the follow-ups #237 and #240 are in the backend architecture |
 | #237 | Inflected forms inside hyphenated words ("Mails" in "E-Mails", "Verträge" in "Handy-Verträge") and of multi-word terms across line breaks |
 
 ### T3 — Term extraction

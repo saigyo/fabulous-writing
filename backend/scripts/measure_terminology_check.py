@@ -12,8 +12,9 @@ cold word cache of dictionary stems. Prints the median in milliseconds. A second
 measures what generating replacement forms adds to an English check (200 inflected
 hits, each with its own replacement) with cold and warm form caches, and the import
 time of LemmInflect on the first use. A third table, "exact terms", times the terminology
-checker alone with 100, 1,000 and 10,000 forbidden two-word terms without switches, and the
-store read (`list_sections`) on its own. It uses a temporary database and
+checker alone with 100, 1,000 and 10,000 forbidden two-word terms without switches: the first
+check (matcher cache cleared before each sample), a following check, the store read
+(`list_sections`) and the matcher key on their own, and the memory the cached entry adds. It uses a temporary database and
 touches neither backend/data/fabulous.db nor backend/config.yaml.
 """
 
@@ -28,7 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.checkers.rules.engine import RuleEngine  # noqa: E402
 from app.checkers.term_forms import TERM_FORMS  # noqa: E402
-from app.checkers.terminology import TerminologyChecker  # noqa: E402
+from app.checkers.terminology import (  # noqa: E402
+    TerminologyChecker,
+    _entry,
+    _matcher_key,
+    _term_groups,
+)
+from app.checkers.token_matching import MATCHERS  # noqa: E402
 from app.core.config import NlpSettings, Settings  # noqa: E402
 from app.core.models import Language  # noqa: E402
 from app.nlp import english_forms  # noqa: E402
@@ -159,6 +166,14 @@ def median_ms(step, runs: int, before=None) -> float:
 GENERATED_HITS = 200
 
 
+def resident_mb() -> float:
+    import os
+    import subprocess
+
+    out = subprocess.run(["ps", "-o", "rss=", "-p", str(os.getpid())], capture_output=True, text=True)
+    return int(out.stdout) / 1024
+
+
 def import_time_ms() -> float:
     """The first call into the library, which imports it and loads its data."""
     started = time.perf_counter()
@@ -255,7 +270,7 @@ EXACT_COUNTS = (100, 1000, 10000)
 
 
 def measure_exact_terms(store: TerminologyStore, nlp: NlpRegistry, runs: int) -> list[tuple]:
-    """Forbidden two-word terms without switches: the whole check and the store read alone."""
+    """Forbidden two-word terms without switches: first and following check, store read, key."""
     checker = TerminologyChecker(store, nlp=nlp)
     rows = []
     for language in (Language.DE, Language.EN):
@@ -274,8 +289,27 @@ def measure_exact_terms(store: TerminologyStore, nlp: NlpRegistry, runs: int) ->
             def read(language=language, domain_id=domain_id) -> None:
                 store.list_sections(domain_id, owner_id=1, language=language)
 
+            sections = store.list_sections(domain_id, owner_id=1, language=language)
+            entries = [e for e in map(_entry, sections) if e is not None]
+
+            def key(entries=entries, language=language) -> None:
+                _matcher_key(language, "plain", _term_groups(entries))
+
+            MATCHERS.clear()
+            before = resident_mb()
             check()
-            rows.append((language.value, count, median_ms(check, runs), median_ms(read, runs)))
+            memory = resident_mb() - before
+            rows.append(
+                (
+                    language.value,
+                    count,
+                    median_ms(check, runs, before=MATCHERS.clear),
+                    median_ms(check, runs),
+                    median_ms(read, runs),
+                    median_ms(key, runs),
+                    memory,
+                )
+            )
     return rows
 
 
@@ -362,9 +396,15 @@ def main() -> None:
 
     print()
     print(f"exact terms: forbidden, no switches, text {TEXT_CHARS} chars, median of {args.runs} runs, ms")
-    print(f"{'lang':<5}{'terms':>7}{'check ms':>10}{'store read ms':>15}")
-    for language, count, check_ms, read_ms in exact_rows:
-        print(f"{language:<5}{count:>7}{check_ms:>10.1f}{read_ms:>15.1f}")
+    print(
+        f"{'lang':<5}{'terms':>7}{'first ms':>10}{'following ms':>14}"
+        f"{'store read ms':>15}{'key ms':>8}{'added MB':>10}"
+    )
+    for language, count, first_ms, following_ms, read_ms, key_ms, memory in exact_rows:
+        print(
+            f"{language:<5}{count:>7}{first_ms:>10.1f}{following_ms:>14.1f}"
+            f"{read_ms:>15.1f}{key_ms:>8.1f}{memory:>10.1f}"
+        )
 
 
 if __name__ == "__main__":

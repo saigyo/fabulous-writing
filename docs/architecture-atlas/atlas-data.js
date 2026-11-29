@@ -720,7 +720,7 @@ window.ATLAS = (function () {
       id: "b-term", zone: "backend", x: BX[0], y: 770, kind: "Checker", title: "Terminology checker",
       summary: "Flags forbidden and deprecated wordings and wrong casing of preferred and admitted wordings, per selected domain.",
       body: [
-        "Latin-script languages use word-boundary regexes; Japanese and Chinese use spaCy's PhraseMatcher (substring search without a tokenizer).",
+        "All languages use spaCy's PhraseMatcher over words, with the matchers cached per set of terms. Latin-script text is split into words without a tokenizer, so terms such as \"C++\" or \"z.B.\" are found; Japanese and Chinese use their tokenizer (substring search without a model).",
         "Only active wordings count; candidates are ignored. Case-sensitive wordings also flag wrong casing, except a capital at a sentence start.",
         "A forbidden wording is an error, a deprecated one a warning; the preferred wording (else the admitted ones) is the one-click suggestion. Duplicates across domains are removed (first domain wins).",
       ],
@@ -1490,7 +1490,7 @@ window.ATLAS = (function () {
         { n: "b-termapi", from: "w-termview", t: "Terminology API", d: "Creating may require the `custom_domains` feature. Built-in domains can only be changed by admins." },
         { n: "d-terms", from: "b-termapi", t: "Stored", d: "Domains are global or private; a concept is owned like its domains and can be in several of them." },
         { n: "w-header", t: "Select domains", d: "The domain picker (or the profile) decides which domains a check uses; the selection is saved with the document." },
-        { n: "b-term", from: "b-checksapi", t: "Check", d: "Forbidden and deprecated wordings are matched on word boundaries (or tokens in Japanese and Chinese); wrong casing of case-sensitive wordings is flagged too." },
+        { n: "b-term", from: "b-checksapi", t: "Check", d: "Forbidden and deprecated wordings are matched as word sequences (tokens in Japanese and Chinese); wrong casing of case-sensitive wordings is flagged too." },
         { n: "w-sidebar", from: "b-term", t: "Findings with fixes", d: "Terminology findings are errors (forbidden) or warnings (deprecated), or casing errors, with the preferred wording as the suggestion." },
       ],
     },

@@ -260,7 +260,32 @@ Delivery is the draft pull request #239, marked ready after the final review. Th
 
 ## Measurements
 
-(filled in Task 1 and Task 5)
+Terminology checker alone, German and English, text of 5,000 characters, forbidden two-word terms without switches, median of 20 runs, milliseconds, SQLite on the development machine. The helper `fill_store` adds one preferred term per 20 forbidden ones, so each row holds about 5 % more terms than its label.
+
+"Old" is the regex path before the branch (Task 1). On the new path, "first" clears the matcher cache before every sample, "following" is a check with a warm cache, "key" is `_term_groups` and `_matcher_key` alone, and "store read" is `list_sections` alone.
+
+| lang | terms | old check | first | following | store read | key | memory added |
+|---|---|---|---|---|---|---|---|
+| de | 100 | 3.6 | 1.6 | 0.9 | 0.5 | 0.0 | not measurable |
+| de | 1,000 | 45.8 | 11.7 | 5.1 | 4.4 | 0.1 | about 3 MB |
+| de | 10,000 | 465.5 | 131.1 | 51.1 | 45.0 | 1.4 | about 29 MB |
+| en | 100 | 3.5 | 1.6 | 1.0 | 0.5 | 0.0 | not measurable |
+| en | 1,000 | 45.2 | 11.6 | 5.2 | 4.4 | 0.1 | not measurable |
+| en | 10,000 | 459.4 | 121.7 | 51.8 | 45.9 | 1.5 | about 22 MB |
+
+- A following check costs the store read plus about 1 ms at 100 terms and about 6 ms at 10,000 (building the entries, the key, splitting and matching). The matching no longer grows with the number of terms; what remains grows with the store read. A check of 10,000 terms went from 460 ms to 51 ms.
+- The first check of 10,000 terms costs about 80 ms more than a following one, once per domain state (the spec expected about 0.3 s). It runs on the server's event loop (spec section 3), so this is also how long other requests wait. The old path held the loop for about 460 ms on every check of such a domain. Moving the check off the loop is issue #240.
+- Memory is the growth of the resident set size (`ps`) around the first check of a cleared cache, so it includes anything else the check allocates and is rough: the plan review measured about 33 MB for the matchers of 10,000 two-word terms.
+- The old column comes from the report of Task 1; the new columns were measured on the finished branch with `measure_exact_terms`, not with the full script, which takes over half an hour.
+
+Local suite times, backend gate, zero warnings:
+
+| | start of branch | after Task 4 | Task 5 |
+|---|---|---|---|
+| SQLite | 29.8 s (2,426 passed) | 26.3 s (2,508 passed) | 29.5 s (2,508 passed) |
+| Postgres | 44.2 s (3,012 passed) | 36.1 s (3,116 passed) | 39.0 s (3,116 passed) |
+
+The CI test job time is added by the controller. No run is more than 10 % above the start of the branch.
 
 ## Self-review
 
