@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from app.checkers.replacement_en import generate_english, with_article
+from app.checkers.replacement_ja import generate_japanese
 from app.checkers.term_forms import TERM_FORMS, accepts_pos, head, part_of_speech_of
 from app.core.models import Language
 from app.services.terminology import ConceptTerm, PartOfSpeech
@@ -49,13 +50,19 @@ def generate(
     nlp: "NlpRegistry",
     dictionary: Any | None,
 ) -> Generated | None:
-    if language != Language.EN:
+    if language not in (Language.EN, Language.JA):
         return None
     span = hit.span
     head_token = head(span, language)
     part = _part_of_speech(replacement, head_token, language)
     if part is None:
         return None
+    if language == Language.JA:
+        japanese = generate_japanese(hit, replacement, text=text, nlp=nlp)
+        if japanese is None:
+            return None
+        suggestion, end = japanese
+        return Generated(_with_capital_of(span.text, suggestion), span.start_char, end)
     lone = TERM_FORMS.get(nlp, language, replacement, dictionary).lone
     if lone is None:
         return None
