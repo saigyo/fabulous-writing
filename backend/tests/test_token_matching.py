@@ -315,12 +315,20 @@ def test_ignore_case_agrees_with_the_regex_engine_for_every_character() -> None:
                 assert ignore_case(other) == key, hex(code)
 
 
-def test_a_long_term_of_one_repeated_word_stays_linear() -> None:
-    term = " ".join(["a"] * 8000)
-    text = " ".join(["a"] * 16000)
+class _Counted(tuple):  # type: ignore[type-arg]
+    compared = 0
+
+    def __ne__(self, other: object) -> bool:
+        type(self).compared += 1
+        return tuple(self) != other
+
+
+def test_a_repeated_word_compares_whitespace_only_for_the_hits_it_keeps() -> None:
+    # A term of one repeated word matches at every position. Comparing the whitespace
+    # of every such candidate is quadratic; a time bound for it failed on a loaded runner.
+    term = " ".join(["a"] * 2000)
     matchers = PlainMatchers([("LOWER", [term])])
-    started = time.perf_counter()
-    hits = matchers.hits(text)[0]
-    assert [(s, e) for _, s, e in hits] == [(0, 15999), (16000, 31999)]
-    # Building the whitespace pattern of every candidate word by word took about 3 s here.
-    assert time.perf_counter() - started < 1.5
+    matchers._gaps[0][0] = _Counted(matchers._gaps[0][0])
+    hits = matchers.hits(" ".join(["a"] * 4000))[0]
+    assert [(s, e) for _, s, e in hits] == [(0, 3999), (4000, 7999)]
+    assert _Counted.compared == 2
