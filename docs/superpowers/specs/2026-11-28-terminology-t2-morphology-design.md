@@ -394,42 +394,86 @@ suggestions are base forms that do not fit the sentence as they stand
 
 ### 7.1 Common rules
 
+- **Which hits get a generated form.** Only an inflected hit of the
+  base-form pass, in English or Japanese, whose head did not match
+  through the spelling dictionary alone, and only if the entry has
+  replacements. A hit that only the dictionary supports gets no
+  generated form: the tag of its head is a reading the checker does not
+  trust, so the suggestion stays the base form.
 - **Part of speech of the replacement.** It is the replacement term's
   stored part of speech. If none is stored, the replacement is taken to
   have the part of speech of the hit, since both name the same concept.
-  If the stored value differs from the part of speech of the hit, the
+  A noun phrase can thereby be inflected as a verb ("word classed" for a
+  hit "words classed"); storing the part of speech prevents it. If the
+  stored value differs from the part of speech of the hit, the
   generator declines.
-- **A span that grows** (7.2, 7.3) does so only if the added word is not
-  part of another finding of the same domain; otherwise the generator
-  declines. The message keeps quoting the hit without the added word.
+- **A span that grows** (7.2, 7.3) belongs to the finding as a whole:
+  the finding has one span for all its suggestions. It grows only when
+  every replacement was generated and all of them need the same grown
+  span; otherwise it does not grow, and each replacement that would
+  have needed the growth is the base form. A grown span is taken back,
+  with base-form suggestions for those replacements, when the added word
+  overlaps another finding of the same request, in any domain and in any
+  order of the domains. The message keeps quoting the hit without the
+  added word.
 - **Round trip.** The generated form is analysed again and must give back
   the replacement's base form. If it does not, the generator declines.
 - When a generator declines, the suggestion is the base form and
-  `suggestions_base_form` is true.
+  `suggestions_base_form` is true. It is true exactly when at least one
+  replacement of the finding was declined.
 - A hit that already is the base form gets the base form, unmarked, as
   today.
 - A capital first letter of the hit is carried over to the suggestion.
 - With several replacements (T1: the admitted terms when no preferred
-  term is active) each is generated on its own; the flag is true if any
-  of them is a base form.
+  term is active) each is generated on its own, in the order of the
+  replacements.
 
 ### 7.2 English
 
-- The form of the hit is read from its tag: plural, past tense, past
-  participle, present participle, third person singular, comparative,
-  superlative.
+- The form of the hit is read from the tag of its head: plural noun
+  (also plural proper noun), past tense, past participle, present
+  participle, third person singular, comparative, superlative. The tag
+  must belong to the part of speech of the replacement (plural for a
+  noun or proper noun, the four verb tags for a verb, comparative and
+  superlative for an adjective); an adverb or any other tag declines.
 - **Multi-word replacement:** only the head is inflected ("parts of
   speech", "virtual machines", "logged in"). The head is taken from the
   analysis of the term on its own. If that analysis does not yield a
-  noun, verb or adjective as head, the generator declines.
-- **Article.** If "a" or "an" stands directly before the hit and the
-  replacement needs the other one, the finding's span and its suggestion
-  both include the article ("a file" becomes "an archive").
-- **Source of the forms.** Candidate: the library LemmInflect (MIT, last
-  release October 2022, depends only on numpy). The first step of the
-  second pull request checks that it installs and works with the pinned
-  spaCy and numpy versions. If it does not, regular rules with exception
-  lists are written in the project.
+  noun, verb or adjective as head, the generator declines. A replacement
+  with a character that is neither a letter nor an apostrophe ("C++",
+  "sign-in") declines.
+- **The head keeps its spelling** ("VM" gives "VMs"); a head with a
+  capital after its first letter that the form does not keep declines.
+- **Nouns that do not take a plural.** When the library lists the noun
+  itself among its plurals, the English spelling dictionary decides
+  between the plural and the noun itself ("parts", but "information"
+  stays "information"). Without the dictionary the generator declines.
+- **Comparatives.** For comparatives and superlatives the library's
+  guessing for unknown words is off, so an adjective that takes "more"
+  and "most" declines instead of becoming "significanter".
+- **Exceptions.** A list in the project corrects single forms the
+  library gets wrong ("grok", "sync", "metadata").
+- **Article.** If "a" or "an" stands directly before the hit, across
+  spaces or tabs only, and the replacement needs the other one, the
+  finding's span and its suggestion both include the article ("a file"
+  becomes "an archive"). The rule applies to inflected hits, and to
+  hits in the base form of an English term with the switch for
+  inflected forms on; for the latter the suggestions stay the base
+  forms and `suggestions_base_form` stays false, and only the span and
+  the article change. A term without the switch is untouched. An
+  abbreviation (a first word in capitals) leaves the article as it is.
+- **Source of the forms.** The library LemmInflect 0.2.3 (MIT, last
+  release October 2022, depends only on numpy), pinned exactly, is
+  imported in one module only and on first use, because importing it
+  registers two extensions on spaCy tokens and it loads its model for
+  unknown words from pickle files inside the package. Issue #235
+  records the option to fork or replace it. Its word data is derived
+  from the NIH SPECIALIST Lexicon, whose terms and conditions require
+  that the list of conditions and an attribution travel with every
+  distribution. They are met by a curated entry in
+  `THIRD-PARTY-NOTICES.md` next to the library's licence. The package
+  does not record the lexicon release it was built from; its build
+  notes say the release current in 2019, and the entry says so.
 
 ### 7.3 Japanese
 
@@ -437,15 +481,32 @@ suggestions are base forms that do not fit the sentence as they stand
   is the replacement as stored, unmarked.
 - For a verb or an い adjective, the tokenizer reports class and form of
   the hit (for example "五段-マ行;連用形-撥音便"). The same form is
-  generated for the last token of the replacement, from a table that
-  covers the 五段 rows, 上一段 and 下一段, する, 来る and い adjectives.
+  generated for the last token of the replacement, from a table in the
+  project that covers the 五段 rows (カ, ガ, サ, タ, ナ, バ, マ, ラ, ワア),
+  上一段 and 下一段, する, 来る and い adjectives. The replacement must
+  end in a token of the same kind in its dictionary form; a noun
+  followed by する counts as a verb.
+- **Forms.** 連用形, 終止形, 連体形, 命令形, 意志推量形; the 未然形 only
+  before ない or ず (for する only before ない); the 仮定形 only before ば,
+  because the tokenizer also reads a sentence-final 死ね as a 仮定形.
+  Before て and た the replacement takes its own stem (書い, 読ん, 待っ).
+  For い adjectives: く, かっ, い, い, けれ.
 - **Following particle.** When the form of the hit and of the replacement
   differ in voicing, the token after the hit changes as well (て and で,
   た and だ, たり and だり, たら and だら). The finding's span and its
   suggestion then include that token ("読み込んで" becomes "書いて").
+  If the token after the hit is anything else (ちゃう, とく, じゃっ), the
+  generator declines.
+- **Round trip.** The suggestion is analysed together with the text that
+  follows it, up to the end of the next token, so that 書け in 書けば is
+  read as a form of 書く and not of 書ける.
 - The generator declines when the class of the replacement is not in the
-  table, or when the replacement does not end in a token that inflects in
-  the way the hit does.
+  table, when the replacement does not end in a token that inflects in
+  the way the hit does, and for these words and forms: honorific verbs
+  (くださる, なさる, いらっしゃる, おっしゃる, ござる) in their irregular
+  forms, ウ音便 verbs before て (問う), the 未然形 of ある, the 命令形 of
+  くれる, single-token する verbs such as 愛する, the adjective いい, and a
+  連用形 before a contraction of て.
 
 ### 7.4 German, French, Spanish, Italian
 
@@ -491,7 +552,7 @@ usage status and the two switches. The response holds:
 | `needs_example` | True when the part of speech cannot be determined reliably and no example sentence settles it |
 | `inflections` | `supported`, `no_model` (the pipeline is not installed) or `unsupported` (language) |
 | `compounds` | `supported`, `no_dictionary` or `unsupported` |
-| `replacement` | For a preferred or admitted term in English or Japanese: whether inflected forms of it can be generated (second pull request) |
+| `replacement` | Only for a preferred or admitted term in English or Japanese: `generated` when inflected forms of it can be generated, `base_form` when they cannot (second pull request); otherwise absent. For Japanese the answer uses the generator's own round trip on the term's 連用形 |
 
 Term text and example sentence are limited in length; the limits are left
 to the builder.
@@ -568,6 +629,7 @@ Example         [We filed the report on Monday.]
 | Example given, term found | "Found in your example as a verb (base form 'file')." |
 | Example given, term not found | "Not found in your example sentence." |
 | `inflections` is `no_model` | "Inflected forms cannot be matched: the language model is not installed." |
+| `replacement` is `base_form` | "Replacements with this term are offered in the base form." (last note) |
 | `compounds` is `no_dictionary` | "Compounds cannot be matched: the German dictionary is not installed." |
 | Switch on, usage status preferred or admitted | "This only has an effect on forbidden and deprecated terms." |
 | `replacement` says no forms can be generated (English, Japanese) | "Replacements with this term are offered in the base form." |
@@ -638,7 +700,7 @@ the rest.
 5. **A replacement without a stored part of speech takes that of the
    hit** (7.1).
 6. **LemmInflect is a candidate, not a decision** (7.2). It was not
-   installed for this design.
+   installed for this design. Decided in the second pull request (17).
 7. **A finding's span grows by one neighbouring word** when the article
    (English) or the following particle (Japanese) has to change with the
    replacement. The alternative is to decline in these cases.
@@ -657,6 +719,35 @@ the rest.
     only.
 16. **The live test of the existing LLM prompt is a step of the first
     pull request** (7.5), not part of this design.
+
+Added with the second pull request:
+
+17. **LemmInflect is the decision** (7.2), pinned to 0.2.3 and imported in
+    one module on first use. Its notices are met by a curated entry in
+    the notices file; issue #235 keeps the option to replace it.
+18. **A hit that only the spelling dictionary supports gets no generated
+    form** (7.1).
+19. **One span per finding** (7.1). The original text let a replacement
+    decline when its added word overlapped a finding of the same domain.
+    A finding has one span for all its suggestions, so it grows only when
+    all replacements need the same growth, and the overlap is checked
+    against every domain of the request.
+20. **The article rule also covers base-form hits** of English terms with
+    the switch on (7.2), because the example "a file" becomes "an
+    archive" is a hit in the base form.
+21. **English forms keep the spelling of the head and use the spelling
+    dictionary to decide between a plural and the noun itself** (7.2),
+    with a small exception list. Comparatives of adjectives that take
+    "more" decline.
+22. **Japanese forms are limited** (7.3): the 未然形 only before ない or ず,
+    the 仮定形 only before ば, and the declines listed there. The
+    review tried 95 Japanese sentences of its own; all were correct or
+    declined safely once the conditional was limited to ば.
+23. **A replacement without a stored part of speech can be inflected as
+    a verb when it is a noun phrase** (7.1). Storing the part of speech
+    prevents it; the term check does not warn about it.
+24. **The `replacement` field is `generated` or `base_form`** (8.1), and
+    the editor shows one note for `base_form` (8.4).
 
 ## 12. Delivery
 

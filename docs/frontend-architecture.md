@@ -882,6 +882,7 @@ The notes are:
 | "X" is not known as a verb. Inflected forms of that kind may be missed. Add an example sentence to test it | a part of speech other than `other` is selected and none of the recognised ones matches it (noun and proper noun count as equal) |
 | "X" is not in the dictionary | `known` is `false` (English and Japanese only) |
 | Add an example sentence so that the part of speech can be determined | `needs_example` and no example sentence was sent (`example` is `null`). An example matched only through the spelling dictionary gives no part of speech, so `needs_example` can stay true; the note would then ask for what the writer has already entered |
+| Replacements with this term are offered in the base form | `replacement` is `base_form`: the term is preferred or admitted, in English or Japanese, and forms of it cannot be generated (an English term with a character that is not a letter or apostrophe such as "C++" or "sign-in", or one whose head is not a noun, verb or adjective; a Japanese term of a class outside the generator's table). Always the last note of the left column; `generated` and `null` add nothing |
 
 **The list's language** is state of `TerminologyView` (`listLanguage`, initially the UI
 locale), not of `ConceptList`, so the list keeps it after an entry was open. A new

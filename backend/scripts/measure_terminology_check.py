@@ -8,7 +8,10 @@ of 5,000 characters, with 0, 10 and 1,000 forbidden terms, with
 `match_inflections` off and on (the exact-match pass runs for both), with the
 spelling dictionary as a second source of base forms and without it, with and
 without the rules checker, with a cold and a warm term-forms cache and with a
-cold word cache of dictionary stems. Prints the median in milliseconds. It uses a temporary database and
+cold word cache of dictionary stems. Prints the median in milliseconds. A second table
+measures what generating replacement forms adds to an English check (200 inflected
+hits, each with its own replacement) with cold and warm form caches, and the import
+time of LemmInflect on the first use. It uses a temporary database and
 touches neither backend/data/fabulous.db nor backend/config.yaml.
 """
 
@@ -26,6 +29,7 @@ from app.checkers.term_forms import TERM_FORMS  # noqa: E402
 from app.checkers.terminology import TerminologyChecker  # noqa: E402
 from app.core.config import NlpSettings, Settings  # noqa: E402
 from app.core.models import Language  # noqa: E402
+from app.nlp import english_forms  # noqa: E402
 from app.nlp.analysis import TextAnalysis  # noqa: E402
 from app.nlp.dictionaries import STEMS  # noqa: E402
 from app.nlp.registry import NlpRegistry  # noqa: E402
@@ -150,12 +154,108 @@ def median_ms(step, runs: int, before=None) -> float:
     return statistics.median(samples)
 
 
+GENERATED_HITS = 200
+
+
+def import_time_ms() -> float:
+    """The first call into the library, which imports it and loads its data."""
+    started = time.perf_counter()
+    english_forms.inflect("file", "NNS")
+    return (time.perf_counter() - started) * 1000
+
+
+def noun_candidates(dictionaries_dir: Path, count: int) -> list[tuple[str, str]]:
+    """Pairs (noun, its regular plural) from the spelling dictionary, spread over the list."""
+    words = [
+        word
+        for word in dictionary_words(dictionaries_dir, Language.EN, count * 6)
+        if word.islower() and not word.endswith(("s", "y", "ch", "sh", "x", "z", "o", "f"))
+    ]
+    return [(word, word + "s") for word in words[:count]]
+
+
+def fill_generated(
+    store: TerminologyStore, pairs: list[tuple[str, str]], with_replacements: bool
+) -> int:
+    domain = store.create_domain(f"Generated {len(pairs)} {with_replacements}", owner_id=None)
+    for forbidden, replacement in pairs:
+        terms = [
+            TermInput(
+                text=forbidden,
+                usage_status=UsageStatus.FORBIDDEN,
+                process_status=ProcessStatus.ACTIVE,
+                match_inflections=True,
+            )
+        ]
+        if with_replacements:
+            terms.append(
+                TermInput(
+                    text=replacement,
+                    usage_status=UsageStatus.PREFERRED,
+                    process_status=ProcessStatus.ACTIVE,
+                )
+            )
+        concept = store.create_concept(
+            domain.id, [SectionInput(language=Language.EN, terms=terms)], actor=OWNER
+        )
+        assert concept is not None
+    return domain.id
+
+
+def measure_generation(
+    store: TerminologyStore, nlp: NlpRegistry, dictionaries_dir: Path, runs: int
+) -> dict[str, float | int]:
+    """Each of 200 sentences holds one inflected hit that gets a generated form."""
+    candidates = noun_candidates(dictionaries_dir, GENERATED_HITS * 2)
+    # The replacement of a pair is the noun of another pair, so no two terms are alike.
+    pairs = [
+        (candidates[i][0], candidates[(i + len(candidates) // 2) % len(candidates)][0])
+        for i in range(len(candidates))
+    ]
+    checker = TerminologyChecker(store, nlp=nlp, dictionaries_dir=dictionaries_dir)
+
+    def run(domain_id: int, text: str) -> list:
+        analysis = TextAnalysis(nlp, text, Language.EN)
+        return checker.check(text, Language.EN, domain_id, owner_id=1, analysis=analysis)
+
+    def sentence(index: int) -> str:
+        return f"They sold {candidates[index][1]} yesterday."
+
+    probe = fill_generated(store, pairs, True)
+    probe_text = " ".join(sentence(i) for i in range(len(pairs)))
+    findings = run(probe, probe_text)
+    generated_words = {
+        f.span.text for f in findings if f.suggestions and not f.suggestions_base_form
+    }
+    kept = [i for i in range(len(pairs)) if candidates[i][1] in generated_words][:GENERATED_HITS]
+    chosen = [pairs[i] for i in kept]
+    text = " ".join(sentence(i) for i in kept)
+    with_forms = fill_generated(store, chosen, True)
+    without = fill_generated(store, chosen, False)
+
+    def clear_forms() -> None:
+        TERM_FORMS._entries.clear()
+        english_forms._inflect_cached.cache_clear()
+
+    results: dict[str, float | int] = {"chars": len(text), "hits": len(kept)}
+    result = run(with_forms, text)
+    results["generated"] = sum(1 for f in result if not f.suggestions_base_form)
+    run(without, text)
+    for name, domain_id in (("with", with_forms), ("without", without)):
+        results[f"{name} warm"] = median_ms(lambda d=domain_id: run(d, text), runs)
+        results[f"{name} cold"] = median_ms(
+            lambda d=domain_id: run(d, text), runs, before=clear_forms
+        )
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=20)
     parser.add_argument("--cold-runs-large", type=int, default=20)
     args = parser.parse_args()
 
+    first_use_ms = import_time_ms()
     settings = Settings()
     nlp = NlpRegistry(NlpSettings().models)
     engine = RuleEngine(settings.rules_dir)
@@ -201,6 +301,7 @@ def main() -> None:
                     cold_words = median_ms(check, args.runs, before=STEMS.clear)
                     rows.append((language.value, count, "on" if inflections else "off", source,
                                  "yes" if with_rules else "no", cold, warm, cold_words, findings))
+        generation = measure_generation(store, nlp, dictionaries_dir, args.runs)
 
     print(f"text {TEXT_CHARS} chars, median of {args.runs} runs, milliseconds")
     print("cold: term forms cleared; words cold: dictionary stems cleared, term forms warm")
@@ -214,6 +315,19 @@ def main() -> None:
             f"{cold:>10.1f}{warm:>10.1f}{cold_words:>15.1f}{findings:>10}"
         )
 
+    print()
+    print(f"generated forms: {generation['hits']} sentences, {generation['chars']} chars, "
+          f"{generation['generated']} findings with a generated form, median of {args.runs} runs, ms")
+    print("cold: term forms and the library's form cache cleared before every run")
+    print(f"{'':<16}{'cold ms':>10}{'warm ms':>10}")
+    for name in ("without", "with"):
+        print(f"{name + ' forms':<16}{generation[name + ' cold']:>10.1f}"
+              f"{generation[name + ' warm']:>10.1f}")
+    print(f"{'added per check':<16}{generation['with cold'] - generation['without cold']:>10.1f}"
+          f"{generation['with warm'] - generation['without warm']:>10.1f}")
+    print(f"first use of LemmInflect (import and data load): {first_use_ms:.0f} ms")
+
 
 if __name__ == "__main__":
     main()
+

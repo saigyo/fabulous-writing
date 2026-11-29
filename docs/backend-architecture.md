@@ -44,6 +44,9 @@ backend/
 │   │   ├── compounds.py         # the German compound rule
 │   │   ├── token_matching.py    # one PhraseMatcher walk over a document, shared by all token passes
 │   │   ├── term_check.py        # POST /api/terminology/term-check: advice for a draft term
+│   │   ├── replacement_forms.py # the generated replacement for an inflected hit; the span a finding grows to
+│   │   ├── replacement_en.py    # English: the form, the head of a phrase, the article
+│   │   ├── replacement_ja.py    # Japanese: the table of endings, the following particle
 │   │   ├── rules/               # deterministic YAML rule engine
 │   │   │   ├── engine.py        # RuleEngine + RuleConfig (profile filtering)
 │   │   │   ├── loader.py        # YAML loading & validation, rule identity
@@ -64,6 +67,7 @@ backend/
 │   ├── nlp/registry.py          # lazy per-language spaCy pipelines
 │   ├── nlp/analysis.py          # TextAnalysis: tokens and full analysis of one text, built once per request
 │   ├── nlp/dictionaries.py      # Hunspell dictionaries, loaded once (vetting, compound pass), and the cache of word stems
+│   ├── nlp/english_forms.py     # English word forms and lemmas from LemmInflect, the only module that imports it
 │   └── services/
 │       ├── db/
 │       │   ├── __init__.py      # seam contract: Database/Row protocols, UniqueViolationError, migrate_columns()
@@ -1024,11 +1028,12 @@ extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
   with `case_sensitive`). "Datum" forbidden with the switch on must not flag "Daten" when
   "Daten" is preferred in another concept.
 - The finding is a status finding as above, with `M` the text of the hit as it stands.
-  `Finding.suggestions_base_form` is true exactly when the finding comes from this pass, has
-  a suggestion, and the hit is an inflected form: its text differs from the term's, compared
+  `Finding.suggestions_base_form` is true when the finding comes from this pass, has a
+  suggestion, and the hit is an inflected form: its text differs from the term's, compared
   case-folded, and at least one of its tokens, case-folded, differs from the element of the
-  term's sequence it matched. It is false for exact, casing and compound findings. Older
-  clients ignore the field.
+  term's sequence it matched. For English and Japanese it is true only when at least one
+  replacement could not be generated in the form of the hit (see "Generated replacements").
+  It is false for exact, casing and compound findings. Older clients ignore the field.
 
 **The term-forms cache** (`TermFormsCache`, the module's `TERM_FORMS`). Building the
 sequences of a term costs about 0.8 ms (measured below), so they are kept in memory per
@@ -1107,6 +1112,120 @@ in the plural ("Handyverträgen" for "Vertrag") is missed. No list of prefixes i
 it would remove "Aufgabe" and also "Unterordner" for "Ordner". The switch is per term, and
 the writer sees every hit.
 
+### Generated replacements
+
+For an inflected hit of the base-form pass in English or Japanese, each replacement of the
+entry is generated in the form of the hit ("files" gives "documents"; in Japanese 読み込んで
+gives 書いて). `_base_form_finding` in `terminology.py` calls `generate`
+(`replacement_forms.py`) once per replacement, in the order of the replacements, and puts the
+generated form or else the base form into `suggestions`. `suggestions_base_form` is true
+exactly when at least one replacement stayed a base form. Other languages, hits that only the
+spelling dictionary supports (`via_dictionary`: the tag of such a head is a reading the guard
+distrusts), and entries without replacements are as before.
+
+**Declining.** Every generator returns nothing when it is not sure; the replacement then stays
+the base form. A call into the library that raises counts as no form and never fails a check.
+
+**Part of speech.** The replacement's stored part of speech is used. A replacement without one
+(or `other`) takes that of the hit's head (`part_of_speech_of`), because both name the same
+concept. A noun phrase can thereby be inflected as a verb ("word classed" for a hit "words
+classed", if "part of speech" has none stored); storing the part of speech prevents it. A
+stored part of speech that does not fit the head's tag (`accepts_pos`) declines.
+
+**English** (`replacement_en.py`, `english_forms.py`).
+- The tag of the head token must be `NNS` (`NNPS` is treated as `NNS`), `VBD`, `VBN`, `VBG`,
+  `VBZ`, `JJR` or `JJS`, and must belong to the replacement's part of speech: plural for a noun
+  or proper noun, the four verb tags for a verb, the two comparative tags for an adjective. An
+  adverb or `other` declines.
+- A replacement with a character that is neither a letter nor an apostrophe in any token
+  ("C++", "sign-in") declines. A one-token replacement is its own head; otherwise the head is
+  the root of the replacement analysed on its own (the lone analysis of `TERM_FORMS`), which
+  must be a noun, proper noun, verb or adjective. Only the head is inflected; the other tokens
+  and the spacing stay ("virtual machines", "signed in").
+- The form is `english_forms.inflect(head.lower(), tag)`. The head keeps its own spelling:
+  when the form starts with the lower-cased head, the suggestion is the head as written plus the
+  rest ("VM" gives "VMs"). Otherwise the form takes the head's first-letter case, and a head
+  with a capital after its first letter declines.
+- The library lists the noun itself among its plurals for uncountable nouns ("information")
+  and for nouns used both ways ("part") and cannot tell them apart. When it does, the spelling
+  dictionary decides: a plural it knows is used ("parts"), one it does not know gives way to the
+  noun ("information"). Without a dictionary the generator declines.
+- For `JJR` and `JJS` the library's guessing for unknown words is off, so an adjective that
+  takes "more" and "most" declines instead of becoming "significanter".
+- `OVERRIDES` in `english_forms.py` corrects single forms: "grok" (`grokking`, `grokked`),
+  "sync" (`syncing`) and "metadata" (plural `metadata`).
+- **Round trip.** The generated head must reduce back to the head: the head is among the
+  library's lemmas of the form, or among the dictionary stems of it.
+- A capital first letter of the hit is carried over to the suggestion.
+
+**The article** (`with_article`). It applies to inflected hits, and to hits in the base form of
+an English term with `match_inflections` on (exact findings of such a term, and base-form hits
+that are not inflected; their suggestions stay the base forms and the flag stays false). "a" or
+"an" directly before the hit, separated from it by spaces or tabs only (not a line break), is
+replaced when the suggestion needs the other one. The span then starts at the article and the
+suggestion starts with the right one, in the casing of the one replaced, then the whitespace as
+written ("a file" becomes "an archive"). "an" is needed before a, e, i, o, u except for the
+prefixes in `_VOWEL_SOUNDING_EXCEPTIONS` ("unit", "use", "one", "eu" and others), and before a
+silent h ("hour", "honest", "heir"). A suggestion whose first word is all capitals keeps the
+article. The message keeps quoting the hit without the article. A term without the switch is
+untouched.
+
+**Japanese** (`replacement_ja.py`). The table of endings in the module is the project's own.
+- It applies when the hit's last token is a verb or an い adjective with an `Inflection` value
+  `class;form`, and the replacement, tokenized on its own, ends in a token of the same kind in
+  its dictionary form (a noun followed by する counts as a verb). A noun never inflects, so
+  nothing is generated for it.
+- Classes: 五段 with the rows カ, ガ, サ, タ, ナ, バ, マ, ラ and ワア; 上一段 and 下一段; する;
+  来る (also written くる); 形容詞. Verb forms: 連用形, 終止形, 連体形, 命令形, 意志推量形, 仮定形
+  only when the next token is ば, 未然形 only when the next token is ない or ず (for する only
+  before ない), and the stem before て and た. An い adjective uses 連用形 (く), 連用形-促音便
+  (かっ), 終止形, 連体形 and 仮定形 (けれ).
+- **The stem before て and た.** The hit is in that position when its form is one of the three
+  音便 forms, or its 連用形 is followed by て, で, た, だ, たり, だり, たら or だら. The replacement
+  takes its own stem there (書い, 泳い, 話し, 待っ, 死ん, 遊ん, 読ん, 取っ, 食べ, し, 来), and 行く
+  takes 行っ. The particle is voiced after the rows ガ, ナ, バ and マ. When hit and replacement
+  differ in voicing, the particle changes too and the span grows to include it ("読み込んで"
+  gives "書いて"); if the next token is anything else (ちゃう, とく, じゃっ) the generator
+  declines.
+- It declines for: honorific verbs in the forms they make irregularly (くださる, なさる,
+  いらっしゃる, おっしゃる, ござる), ウ音便 verbs before て (問う, 乞う), the 未然形 of ある, the
+  命令形 of くれる, a class outside the table, single-token サ変 verbs such as 愛する (the
+  tokenizer does not read them as する), the adjective いい, a ラ行 イ音便 hit, and a 連用形 before
+  a contraction of て (てる, ちゃう, とく and others).
+- **Round trip.** The suggestion is tokenized together with what follows it in the text, up to
+  the end of the next token, so that 書け in 書けば is read as a form of 書く and not of 書ける.
+  The token that ends where the replacement's own part ends must have the replacement's last
+  token as its base form.
+
+**One span per finding** (`_one_span`). A finding has one span for all its suggestions. It
+grows (for the article or for a Japanese particle) only when every replacement was generated
+and all of them need the same grown span. Otherwise no span grows, each replacement that would
+have needed the growth stays a base form, and the flag is true.
+
+**A grown span is taken back** when the word added to it overlaps another finding. Within one
+`check`, `_taken_back` runs after all passes and before `_resolve_overlaps`, against the exact,
+base-form, compound and casing findings; a finding of a term without the switch never
+disappears because another one grew. Across the domains of one request, `create_check`
+(`app/api/checks.py`) passes a `fallbacks` map to every `check` call, in which `check` records
+the original finding of each grown one, and calls `taken_back_across` after all domains were
+checked and before duplicates are dropped, whatever the order of the domains. Taking back
+restores the original span, base-form suggestions for the replacements that needed the growth,
+and the flag.
+
+**Where the forms come from.** English forms and lemmas come from LemmInflect 0.2.3, pinned
+exactly. `english_forms.py` is the only module that imports it, and it does so lazily on first
+use, for two reasons: the import registers two extensions on spaCy tokens (global state), and
+the library loads its model for unknown words from pickle files inside the package. The first
+use also takes about 0.3 s (see the measurements). Issue #235 records the option to fork or
+replace the library. Its word data is derived from the NIH SPECIALIST Lexicon; its terms and
+conditions are in `THIRD-PARTY-NOTICES.md` as a curated entry next to the library's MIT
+licence. The package does not record the lexicon release it was built from; its build notes say
+the release current in 2019.
+
+**The cache.** Generated English forms are cached per process in `english_forms`
+(`lru_cache`, 10,000 entries keyed on lemma and tag). The lone analysis of a replacement comes
+from `TERM_FORMS`, the term-forms cache above. The Japanese table needs no cache.
+
 ### The term check
 
 `POST /api/terminology/term-check` (`app/checkers/term_check.py`, route in
@@ -1124,6 +1243,7 @@ least one visible), `part_of_speech`, `context` (up to 1,000 characters), `usage
 | `needs_example` | True unless `recognised` holds an entry from `dictionary` or `example` |
 | `inflections` | `supported`, `no_model` (the pipeline is not installed) or `unsupported` (Chinese) |
 | `compounds` | `supported`, `no_dictionary` or `unsupported` (every language but German) |
+| `replacement` | Only for a draft that is preferred or admitted, in English or Japanese: `generated` when forms of this term can be generated, `base_form` when they cannot; otherwise `null` |
 
 **Sources per language.**
 
@@ -1163,9 +1283,16 @@ speech (`None`) in every language, because the tag of such a head is the reading
 distrusts ("Supprime" is tagged `NOUN`): no `example` entry is then added to `recognised`,
 so `needs_example` can stay true while an example was found, and the editor leaves out its
 hint when an example is entered. Without a
-pipeline both the part of speech and the base form of an exact hit are empty. The field
-`replacement` of the design (whether inflected forms of a preferred term can be generated)
-is not built.
+pipeline both the part of speech and the base form of an exact hit are empty.
+
+**The `replacement` field.** English: `replacement_en.can_generate`. The lone analysis must
+exist, every token must be a plain word (no "C++" or "sign-in"), and the part of speech (stored,
+else that of the lone head) must be noun, proper noun, verb or adjective. Japanese:
+`replacement_ja.can_generate`. The term ends in a noun (a noun needs no form), or in a token of a
+class in the table whose generated form survives the generator's own round trip: the term's
+連用形 followed by ます for a verb or ない for an adjective is tokenized, and the token that ends
+where the term's part ends must have the term's last token as its base form. Without this check
+かっこいい would be promised forms that the checker declines.
 
 ### Measured cost
 
@@ -1210,6 +1337,22 @@ median of 20 runs, in milliseconds, on an Apple-silicon laptop with a load avera
   In the measured German text the dictionary adds 11 hits ("Module" for "Modul"). After the
   matching moved to a trie, the same run gave 4.1 ms in German and 5.7 ms in English at a
   load average of 14, with the same findings.
+- **Generated replacement forms** (2026-11-29; the script now also times an English text of
+  6,215 characters with 200 sentences, each holding one inflected hit whose replacement is
+  generated; 200 findings carried a generated form). Median of 10 runs, with the rules checker
+  off, the spelling dictionary on, and "cold" meaning that the term-forms cache and the form
+  cache of `english_forms` were cleared before every run. The same 200 terms without
+  replacements are the baseline.
+
+  | Run | Load average (start, end) | Added, cold | Added, warm | First use of LemmInflect |
+  |---|---|---|---|---|
+  | 1 | 3.5, 3.3 | 152.0 ms (213.6 to 365.7) | 7.2 ms (69.1 to 76.2) | 332 ms |
+  | 2 | 3.2, 11.4 | 160.5 ms (224.6 to 385.1) | 9.5 ms (69.4 to 78.9) | 294 ms |
+
+  So generating 200 forms adds about 7 to 10 ms to a check once the caches are warm and about
+  0.8 ms per form on the first check of a process (this includes analysing each replacement
+  alone). The library is imported and its data loaded on the first generated form, which costs
+  about 0.3 s once per process. Run 2 met rising load from other processes at its end.
 - **A check without switched-on terms costs what it cost before.** That rests on the tests
   above (no analysis is requested, no pass runs), not on a run on `main`, where the script
   does not exist.
