@@ -88,8 +88,9 @@ On 2026-11-29, on the branch of the design:
   standalone text the hits stated for today.
 - A prototype of sections 5.1 to 5.5 of the design, put in place of
   `_check_regex` and `_casing_regex`, gave `findings-expected.json` and
-  the hits stated in `finds`. The prototype is not part of the
-  repository.
+  the hits stated in `finds`. The prototype, kept in a comment on
+  #230, no longer runs: it patches the two functions the
+  implementation removed.
 - For every case marked `=`, the findings of both runs were equal in
   every field.
 
@@ -98,6 +99,20 @@ Spanish, Italian and Chinese 3.8.0; `ja_ginza` 5.2.0 with
 `sudachidict-core` 20260428; spylls 0.1.7 with the dictionaries in
 `backend/dictionaries/`. The five documents that need nothing do not
 depend on these versions.
+
+## Regenerating the expected findings
+
+The checker itself now produces `findings-expected.json`. After a
+decision that changes expected findings, run from `backend/`:
+
+```sh
+FW_UPDATE_TERMINOLOGY_GOLDEN=1 uv run pytest tests/test_terminology_golden.py::test_regenerate_expected
+```
+
+The test checks all nine documents and rewrites the file, with the
+escapes listed under Files; without the variable it is skipped. Update
+`finds` of the affected cases to match, then review the diff of both
+files.
 
 ## Seeding a server
 

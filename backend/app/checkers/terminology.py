@@ -19,7 +19,7 @@ from app.checkers.term_forms import (
     part_of_speech_of,
     stem_dictionary,
 )
-from app.checkers.token_matching import phrase_matches
+from app.checkers.token_matching import MATCHERS, PlainMatchers, phrase_matches
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
 from app.nlp.dictionaries import MAX_LOOKUP_WORD, hunspell
@@ -35,7 +35,8 @@ from app.services.terminology import (
 if TYPE_CHECKING:
     from app.nlp.registry import NlpRegistry
 
-# No word boundaries in CJK scripts: match tokens (or substrings) instead of \b regexes.
+# Matched on the tokens of the language's tokenizer (or substrings without a
+# model); the other languages are matched on the plain word split.
 CJK_LANGUAGES = {Language.JA, Language.ZH}
 
 # Positions where an initial capital is conventional: text start, after
@@ -163,6 +164,17 @@ def _by_text(terms: list[ConceptTerm]) -> list[ConceptTerm]:
     return sorted(terms, key=lambda t: (t.text.casefold(), t.text))
 
 
+_WHITESPACE = re.compile(r"\s+")
+
+
+def _one_space(text: str) -> str:
+    return _WHITESPACE.sub(" ", text)
+
+
+def _plain_term(text: str) -> str:
+    return _one_space(text.strip())
+
+
 def _is_single_word(text: str) -> bool:
     return not any(char.isspace() for char in text) and "-" not in text
 
@@ -227,13 +239,20 @@ def _message(*parts: str) -> str:
 
 
 def _status_finding(
-    entry: _Entry, term: ConceptTerm, matched: str, start: int, end: int
+    entry: _Entry,
+    term: ConceptTerm,
+    matched: str,
+    start: int,
+    end: int,
+    *,
+    quoted: str | None = None,
 ) -> Finding:
+    shown = matched if quoted is None else quoted
     if entry.replacements:
-        quoted = " or ".join(f"'{text}'" for text in entry.replacements)
-        lead = f"Use {quoted} instead of '{matched}'."
+        replacements = " or ".join(f"'{text}'" for text in entry.replacements)
+        lead = f"Use {replacements} instead of '{shown}'."
     else:
-        lead = f"'{matched}' is {term.usage_status.value}."
+        lead = f"'{shown}' is {term.usage_status.value}."
     message = _message(lead, term.status_reason, entry.definition)
     return _finding(
         term, _SEVERITY[term.usage_status], message, list(entry.replacements), matched, start, end
@@ -522,17 +541,16 @@ def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
     text, language = analysis.text, analysis.language
     if language not in CJK_LANGUAGES:
         doc = analysis.analysed()
+        (hits,) = PlainMatchers([("LOWER", [term.text])]).hits(text)
         return [
             _span_hit(
-                match.group(),
-                match.start(),
-                match.end(),
-                doc.char_span(match.start(), match.end(), alignment_mode="expand")
-                if doc is not None
-                else None,
+                text[start:end],
+                start,
+                end,
+                doc.char_span(start, end, alignment_mode="expand") if doc is not None else None,
                 language,
             )
-            for match in re.finditer(rf"\b{re.escape(term.text)}\b", text, re.IGNORECASE)
+            for _, start, end in hits
         ]
     pipeline = analysis.pipeline()
     if pipeline is None:
@@ -615,27 +633,72 @@ def _case_ok(term: ConceptTerm, text: str, span: Any) -> bool:
 
 
 def _casing_finding(
-    entry: _Entry, term: ConceptTerm, matched: str, start: int, end: int
+    entry: _Entry, term: ConceptTerm, matched: str, start: int, end: int, quoted: str
 ) -> Finding:
-    message = _message(f"Use '{term.text}' instead of '{matched}'.", entry.definition)
+    message = _message(f"Use '{term.text}' instead of '{quoted}'.", entry.definition)
     return _finding(term, Severity.ERROR, message, [term.text], matched, start, end)
 
 
+def _unchanged(text: str) -> str:
+    return text
+
+
 def _casing_findings(
-    text: str, matches: Iterable[tuple[_Entry, ConceptTerm, str, int, int]]
+    text: str,
+    matches: Iterable[tuple[_Entry, ConceptTerm, str, int, int]],
+    *,
+    plain: bool = False,
 ) -> list[Finding]:
+    matched_form, term_form = (_one_space, _plain_term) if plain else (_unchanged, _unchanged)
+    accepted: dict[int, frozenset[str]] = {}
     groups: dict[tuple[int, int, int], list[tuple[_Entry, ConceptTerm, str, int, int]]] = {}
     for match in matches:
         entry, _, matched, start, end = match
-        if matched not in entry.accepted:
+        if id(entry) not in accepted:
+            accepted[id(entry)] = frozenset(map(term_form, entry.accepted))
+        if matched_form(matched) not in accepted[id(entry)]:
             groups.setdefault((id(entry), start, end), []).append(match)
     findings: list[Finding] = []
     for group in groups.values():
         entry, term, matched, start, end = group[0]
-        if any(_casing_ok(text, start, matched, other.text) for _, other, _, _, _ in group):
+        quoted = matched_form(matched)
+        if any(
+            _casing_ok(text, start, quoted, term_form(other.text)) for _, other, _, _, _ in group
+        ):
             continue
-        findings.append(_casing_finding(entry, term, matched, start, end))
+        findings.append(_casing_finding(entry, term, matched, start, end, quoted))
     return findings
+
+
+_Group = list[tuple[_Entry, ConceptTerm]]
+_ATTRS = ("ORTH", "LOWER", "LOWER")
+
+
+def _term_groups(entries: list[_Entry]) -> tuple[_Group, _Group, _Group]:
+    reported = [(entry, term) for entry in entries for term in entry.reported]
+    return (
+        [(entry, term) for entry, term in reported if term.case_sensitive],
+        [(entry, term) for entry, term in reported if not term.case_sensitive],
+        [(entry, term) for entry in entries for term in entry.cased],
+    )
+
+
+def _matcher_key(language: Language, source: str, groups: Sequence[_Group]) -> tuple:
+    return (
+        language.value,
+        source,
+        tuple(tuple(term.text for _, term in group) for group in groups),
+    )
+
+
+def _plain_matchers(language: Language, groups: tuple[_Group, _Group, _Group]) -> PlainMatchers:
+    return MATCHERS.get(
+        _matcher_key(language, "plain", groups),
+        sum(map(len, groups)),
+        lambda: PlainMatchers(
+            [(attr, [term.text for _, term in group]) for attr, group in zip(_ATTRS, groups)]
+        ),
+    )
 
 
 class TerminologyChecker:
@@ -676,8 +739,7 @@ class TerminologyChecker:
             status = [(f, None) for f in self._check_cjk(analysis, entries)]
             casing = self._casing_cjk(analysis, entries)
         else:
-            status = self._check_regex(text, language, entries)
-            casing = self._casing_regex(text, entries)
+            status, casing = self._check_plain(text, language, entries)
         base_forms = self._check_base_forms(analysis, entries, sections)
         compounds = self._check_compounds(analysis, entries, sections)
         kept = _taken_back(status + base_forms, [*compounds, *casing])
@@ -754,32 +816,34 @@ class TerminologyChecker:
             if not _is_accepted(analysis.text[start:end], accepted)
         ]
 
-    def _check_regex(self, text: str, language: Language, entries: list[_Entry]) -> list[_Pair]:
-        pairs: list[_Pair] = []
-        for entry in entries:
-            for term in entry.reported:
-                flags = 0 if term.case_sensitive else re.IGNORECASE
-                pattern = rf"\b{re.escape(term.text)}\b"
-                with_article = language == Language.EN and term.match_inflections
-                for match in re.finditer(pattern, text, flags):
-                    finding = _status_finding(
-                        entry, term, match.group(), match.start(), match.end()
-                    )
-                    pairs.append(
-                        _article_finding(finding, text) if with_article else (finding, None)
-                    )
-        return pairs
-
-    def _casing_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:
-        return _casing_findings(
-            text,
+    def _check_plain(
+        self, text: str, language: Language, entries: list[_Entry]
+    ) -> tuple[list[_Pair], list[Finding]]:
+        groups = _term_groups(entries)
+        if not any(groups):
+            return [], []
+        hits = _plain_matchers(language, groups).hits(text)
+        rank = {id(term): n for n, term in enumerate(t for e in entries for t in e.reported)}
+        reported = sorted(
             (
-                (entry, term, match.group(), match.start(), match.end())
-                for entry in entries
-                for term in entry.cased
-                for match in re.finditer(rf"\b{re.escape(term.text)}\b", text, re.IGNORECASE)
+                (*groups[group][index], start, end)
+                for group in (0, 1)
+                for index, start, end in hits[group]
             ),
+            key=lambda hit: (rank[id(hit[1])], hit[2]),
         )
+        status: list[_Pair] = []
+        for entry, term, start, end in reported:
+            matched = text[start:end]
+            finding = _status_finding(entry, term, matched, start, end, quoted=_one_space(matched))
+            with_article = language == Language.EN and term.match_inflections
+            status.append(_article_finding(finding, text) if with_article else (finding, None))
+        casing = _casing_findings(
+            text,
+            ((*groups[2][index], text[start:end], start, end) for index, start, end in hits[2]),
+            plain=True,
+        )
+        return status, casing
 
     def _casing_cjk(self, analysis: TextAnalysis, entries: list[_Entry]) -> list[Finding]:
         # Only meaningful for Latin terms embedded in CJK text: pure CJK

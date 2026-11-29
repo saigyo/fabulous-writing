@@ -1,8 +1,11 @@
+import json
+import os
 import re
 
 import pytest
 
 from tests.terminology_golden import (
+    DATA,
     MODEL_FREE,
     check,
     compose,
@@ -18,6 +21,7 @@ KEYS = [document["key"] for document in documents()]
 EXACT_DOMAIN = ("de", "en", "fr", "es", "it", "ja", "zh")
 STANDALONE_KEYS = [d["key"] for d in documents() if d["standalone"]]
 BY_KEY = {document["key"]: document for document in documents()}
+ESCAPED = "\u00a0\u202f\u00ad\u200b\u0308"
 
 
 def _today(case: dict) -> list[str]:
@@ -61,13 +65,13 @@ def test_data_is_consistent() -> None:
 
 
 @pytest.mark.parametrize("key", KEYS)
-def test_document_today(key: str, tmp_path, nlp_registry) -> None:
+def test_document(key: str, tmp_path, nlp_registry) -> None:
     document = BY_KEY[key]
     client, ids = golden_client(tmp_path, nlp_registry)
     text, ranges = compose(document)
     findings = check(client, ids, document, text)
-    assert project(findings) == recorded("findings-today")[key]
-    assert hits_per_case(findings, ranges) == [_today(case) for case in document["cases"]]
+    assert project(findings) == recorded("findings-expected")[key]
+    assert hits_per_case(findings, ranges) == [case["finds"] for case in document["cases"]]
     assert all(f["advice"] == [] for f in findings)
     if key in EXACT_DOMAIN:
         texts = term_texts(client, ids)
@@ -77,18 +81,35 @@ def test_document_today(key: str, tmp_path, nlp_registry) -> None:
 
 
 @pytest.mark.parametrize("key", STANDALONE_KEYS)
-def test_standalone_today(key: str, tmp_path, nlp_registry) -> None:
+def test_standalone(key: str, tmp_path, nlp_registry) -> None:
     document = BY_KEY[key]
     client, ids = golden_client(tmp_path, nlp_registry)
     for entry in document["standalone"]:
         found = [f["span"]["text"] for f in check(client, ids, document, entry["text"])]
-        assert found == entry.get("finds_today", entry["finds"]), entry["note"]
+        assert found == entry["finds"], entry["note"]
 
 
 @pytest.mark.parametrize("key", MODEL_FREE)
-def test_document_today_without_models(key: str, tmp_path) -> None:
+def test_document_without_models(key: str, tmp_path) -> None:
     document = BY_KEY[key]
     client, ids = golden_client(tmp_path, None)
     text, ranges = compose(document)
     findings = check(client, ids, document, text)
-    assert hits_per_case(findings, ranges) == [_today(case) for case in document["cases"]]
+    assert project(findings) == recorded("findings-expected")[key]
+    assert hits_per_case(findings, ranges) == [case["finds"] for case in document["cases"]]
+
+
+@pytest.mark.skipif(
+    not os.environ.get("FW_UPDATE_TERMINOLOGY_GOLDEN"),
+    reason="rewrites findings-expected.json only when FW_UPDATE_TERMINOLOGY_GOLDEN is set",
+)
+def test_regenerate_expected(tmp_path, nlp_registry) -> None:
+    client, ids = golden_client(tmp_path, nlp_registry)
+    findings = {
+        document["key"]: project(check(client, ids, document, compose(document)[0]))
+        for document in documents()
+    }
+    text = json.dumps(findings, ensure_ascii=False, indent=2)
+    for char in ESCAPED:
+        text = text.replace(char, f"\\u{ord(char):04x}")
+    (DATA / "findings-expected.json").write_text(text + "\n", encoding="utf-8")
