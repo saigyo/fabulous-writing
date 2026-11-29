@@ -7,6 +7,7 @@ from app.checkers import token_matching
 from app.checkers.terminology import TerminologyChecker, find_term
 from app.checkers.token_matching import MATCHERS, PlainMatchers
 from app.core.models import Language, Severity
+from app.nlp.analysis import TextAnalysis
 from app.services.terminology import (
     Actor,
     Concept,
@@ -250,6 +251,19 @@ def test_japanese_without_a_model_uses_the_substring_fallback(store) -> None:
     add_term(store, d, language=Language.JA, preferred="ログイン", forbidden_variants=["サインイン"])
     text = "サインインは使わないでください。"
     assert _cjk_found(store, text, Language.JA, d, None) == ["サインイン"]
+
+
+def test_japanese_takes_its_pipeline_from_the_analysis_not_the_checker(
+    store, nlp_registry
+) -> None:
+    d = _domain(store)
+    add_term(store, d, language=Language.JA, preferred="ログイン", forbidden_variants=["サインイン"])
+    text = "サインインは使わないでください。"
+    analysis = TextAnalysis(nlp_registry, text, Language.JA)
+    findings = TerminologyChecker(store, nlp=None).check(
+        text, Language.JA, d, owner_id=1, analysis=analysis
+    )
+    assert [f.span.text for f in findings] == ["サインイン"]
 
 
 class _Renamed:
