@@ -252,7 +252,9 @@ between checks.
   A limit on the number of entries alone is not enough: the matchers
   for 10,000 two-word terms hold about 33 MB (measured in the plan
   review), and every edit of a large domain leaves its old entry behind
-  until it is dropped.
+  until it is dropped. Measured on the finished code: about 80 ms to
+  build and 22 to 29 MB for 10,000 terms (the 33 MB above and the 325 ms
+  of the spike come from the plan review and the spike).
 - **Concurrency.** Checks do not overlap today (section 3). The cache
   is still guarded as `TermFormsCache` is, and a matcher is not changed
   after it is built, so that moving the check off the event loop later
@@ -396,9 +398,10 @@ before, a finding that is new, or none.
 - A typographic apostrophe is another character than the typewriter
   apostrophe: the term "don't" is not found in "don’t". Unchanged.
 - The first check of a domain state builds its matchers on the event
-  loop: about 0.3 s for 10,000 terms, during which no other request is
-  served. Today every check of such a domain holds the loop for about
-  that long (0.35 s for 10,000 terms, 35 ms for 1,000), so this is an
+  loop: with 10,000 terms it adds about
+  80 ms (about 125 ms in total), during which no other request is
+  served. The old path took about 460 ms for 10,000 terms and 46 ms for
+  1,000 on every check of such a domain, so this is an
   improvement, not a new cost. Moving the check off the event loop is
   not part of this design; it is issue #240.
 - A term that ends in a symbol has no boundary on that side: "C++" is

@@ -878,7 +878,7 @@ the selection and cached suggestion of its terminology findings, once.
 
 Matching:
 
-- **Status findings** use no regexes. Every language matches terms with spaCy's
+- **Status findings** no longer use a regular expression per term. Every language matches terms with spaCy's
   `PhraseMatcher` over words (`token_matching.py`), falling back for ja/zh to plain substring
   search when no tokenizer is available. For the western languages the **word split**
   (`plain_words`, `\w+|[^\w\s]`) is one pass over the raw text: whitespace is skipped, a run
@@ -952,7 +952,7 @@ well (whitespace at its start or end is ignored in matching, too). Base-form, co
 Japanese and Chinese findings are built as before.
 
 **Matcher cache** (`MATCHERS`, `MatcherCache` in `token_matching.py`). Preparing and
-registering 10,000 terms takes about 0.1 to 0.3 s, so the matchers are kept between checks.
+registering 10,000 terms takes about 70 to 80 ms, so the matchers are kept between checks.
 The key is `(language, source, texts)`: `source` is `"plain"` for the western languages and
 the tokenizer's model name for ja/zh, and `texts` is one tuple of term texts per group in
 registration order. The group is part of the key, because a case-sensitive term that changes
@@ -961,7 +961,7 @@ computed from the terms the checker has loaded anyway (about 1.5 ms for 10,000 t
 changed term gives another key and the store has no hook to invalidate anything; two domains
 with the same terms share an entry. The cache is bounded by the number of terms over all
 entries (50,000), not by the number of entries: the matchers for 10,000 two-word terms hold
-about 33 MB, and every edit of a large domain leaves its old entry behind. The least recently
+about 22 to 33 MB (22 to 29 MB measured as growth of resident memory on the finished code, 33 MB in the plan review), and every edit of a large domain leaves its old entry behind. The least recently
 used entries are dropped first and the newest entry stays whatever its size. The cache is
 guarded by a lock, `PhraseMatcher.__call__` only reads the matcher, and each check builds its
 own vocabulary for the text, so two checks may share an entry. The term check (`_exact_hits`)
@@ -979,17 +979,19 @@ builds a matcher for its one draft term and does not use the cache.
 - A typographic apostrophe is another character than the typewriter apostrophe: "don't" is not
   found in "don’t".
 - A term that ends in a symbol has no boundary on that side: "C++" is also found in "C+++".
-- The first check of a domain state builds its matchers on the server's event loop (about
-  0.1 s for 10,000 terms, measured), during which no other request is served. The old path
+- The first check of a domain state builds its matchers on the server's event loop (the first
+  check of 10,000 terms takes about 125 ms against about 50 ms for a following one, so it adds
+  about 80 ms), during which no other request is served. The old path
   held the loop for about 0.46 s on every check of such a domain. Moving the check off the
   loop is issue #240.
 - The regex path matched "istanbul" in "İstanbul" and "s" in "ſ" (long s); the phrase
-  matcher does not.
+  matcher does not. The loss goes both ways: the term "İstanbul" no longer matches "istanbul"
+  either.
 
 **Golden data.** `backend/tests/data/terminology_t2_0/` holds a test termbase (88 concepts,
 seven languages) and 291 cases in nine documents. `test_terminology_golden.py` checks each
-document against `findings-expected.json` and the hits stated in `cases.json`, checks that
-every finding names the term whose text it matched, and runs the five documents that need no
+document against `findings-expected.json` and the hits stated in `cases.json`, checks, for the seven documents on the exact domain,
+that every finding names the term whose text it matched, and runs the five documents that need no
 model in an app without models. The old pattern (`\b` + escaped term + `\b`) stays in the
 tests as a reference. The files are not edited by hand: after a decision that changes the
 expected findings, run from `backend/`
@@ -1342,8 +1344,8 @@ sentence.
 **The example sentence** is matched with `find_term`, which returns raw hits and builds no
 finding. It treats both switches as on and applies neither the part-of-speech limit, the
 case rule nor accepted wordings, whatever the draft's usage and process status. The hits come
-from the same generators the checker uses: the exact hits (the term's text between word
-boundaries, ignoring case; for Japanese and Chinese its tokens), the base-form hits
+from the same generators the checker uses: the exact hits (the term's words on the plain word split, ignoring case, under
+the whitespace rule; for Japanese and Chinese its tokens), the base-form hits
 (computed without the term-forms cache, with the dictionary as a second source) and, for
 German with the dictionary, the compound hits (part of speech noun, the candidate as base
 form). A compound hit is reported only when there is no
