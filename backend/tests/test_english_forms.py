@@ -67,7 +67,7 @@ def test_tag_outside_form_tags_gives_none():
     assert inflect("document", "NN") is None
 
 
-def test_missing_library_gives_none(monkeypatch):
+def _without_the_library(monkeypatch):
     real_import = builtins.__import__
 
     def fake_import(name, *args, **kwargs):
@@ -76,12 +76,41 @@ def test_missing_library_gives_none(monkeypatch):
         return real_import(name, *args, **kwargs)
 
     english_forms._inflect_cached.cache_clear()
+    monkeypatch.setattr(english_forms, "_library_failed", False)
     monkeypatch.setattr(builtins, "__import__", fake_import)
+
+
+def test_missing_library_gives_none(monkeypatch):
+    _without_the_library(monkeypatch)
     try:
         assert inflect("document", "NNS") is None
         assert lemmas("documents", PartOfSpeech.NOUN) == frozenset()
     finally:
         english_forms._inflect_cached.cache_clear()
+
+
+def test_a_failing_library_is_logged_once_and_not_imported_again(monkeypatch, caplog):
+    _without_the_library(monkeypatch)
+    imports = []
+    inner = builtins.__import__
+
+    def counting(name, *args, **kwargs):
+        if name.split(".")[0] == "lemminflect":
+            imports.append(name)
+        return inner(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", counting)
+    try:
+        with caplog.at_level("WARNING", logger=english_forms.__name__):
+            for word in ("document", "file", "folder"):
+                assert inflect(word, "NNS") is None
+            assert lemmas("documents", PartOfSpeech.NOUN) == frozenset()
+            assert lemmas("files", PartOfSpeech.NOUN) == frozenset()
+    finally:
+        english_forms._inflect_cached.cache_clear()
+    warnings = [r for r in caplog.records if r.name == english_forms.__name__]
+    assert len(warnings) == 1
+    assert len(imports) == 1
 
 
 def test_lemmas_of_common_forms():

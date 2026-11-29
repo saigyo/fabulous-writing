@@ -256,3 +256,24 @@ def test_words_outside_the_table(nlp_registry):
 )
 def test_can_generate(nlp_registry, term, expected):
     assert can_generate(nlp_registry, term) is expected
+
+
+def test_can_generate_needs_the_token_to_end_where_the_own_form_ends(nlp_registry):
+    from types import SimpleNamespace
+
+    real = nlp_registry.get("ja")
+
+    def token(idx, text, lemma):
+        return SimpleNamespace(idx=idx, text=text, lemma_=lemma)
+
+    def nlp_reading(tokens):
+        def make_doc(text):
+            return real.make_doc(text) if text == "書く" else tokens
+
+        pipeline = SimpleNamespace(make_doc=make_doc)
+        return SimpleNamespace(get=lambda _language: pipeline)
+
+    # 書く has its own form 書き, ending at 2, and the lemma of the term is 書く.
+    assert can_generate(nlp_reading([token(0, "書き", "書く"), token(2, "ます", "ます")]), "書く")
+    elsewhere = [token(0, "あ", "あ"), token(1, "書き", "書く"), token(3, "ます", "ます")]
+    assert can_generate(nlp_reading(elsewhere), "書く") is False

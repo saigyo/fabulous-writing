@@ -403,9 +403,12 @@ def test_endpoint_answers_and_leaves_the_store_alone(client):
         (EN, "document", UsageStatus.PREFERRED, "generated"),
         (EN, "word class", UsageStatus.PREFERRED, "generated"),
         (EN, "C++", UsageStatus.PREFERRED, "base_form"),
-        (EN, "quickly", UsageStatus.ADMITTED, "base_form"),
+        (EN, "quickly", UsageStatus.ADMITTED, "generated"),
         (EN, "document", UsageStatus.FORBIDDEN, None),
         (EN, "sign-in", UsageStatus.PREFERRED, "base_form"),
+        (EN, "reboot", UsageStatus.PREFERRED, "generated"),
+        (EN, "close", UsageStatus.PREFERRED, "generated"),
+        (EN, "repo", UsageStatus.PREFERRED, "generated"),
         (JA, "書く", UsageStatus.PREFERRED, "generated"),
         (JA, "ロードする", UsageStatus.PREFERRED, "generated"),
         (JA, "サーバー", UsageStatus.PREFERRED, "generated"),
@@ -421,10 +424,12 @@ def test_replacement_status(nlp_registry, language, text, usage, expected):
 @pytest.mark.parametrize(
     ("text", "part", "expected"),
     [
-        ("quickly", PartOfSpeech.NOUN, "base_form"),
+        ("quickly", PartOfSpeech.ADVERB, "base_form"),
         ("document", PartOfSpeech.ADVERB, "base_form"),
         ("document", PartOfSpeech.VERB, "generated"),
         ("document", PartOfSpeech.OTHER, "generated"),
+        ("significant", PartOfSpeech.ADJECTIVE, "base_form"),
+        ("easy", PartOfSpeech.ADJECTIVE, "generated"),
     ],
 )
 def test_replacement_status_needs_head_and_stored_part_to_take_forms(
