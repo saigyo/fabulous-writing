@@ -127,7 +127,7 @@ def _replacement(pipeline: Any, text: str) -> _Replacement | None:
         return None
     last = doc[-1]
     word = _word(last)
-    if word is None or last.text != last.lemma_ or last.text.endswith("いい"):
+    if word is None or last.text != last.lemma_ or last.text == "いい":
         return None
     entry = _ENDINGS.get(_table_key(word.klass, last.text))
     if entry is None or not last.text.endswith(entry[0]):
@@ -154,12 +154,12 @@ def inflect(nlp: "NlpRegistry", word: str, position: str) -> str | None:
 
 
 def _position(hit: _Word, after: Any | None) -> str | None:
-    if not _known_class(hit.klass):
+    after_text = after.text if after is not None else ""
+    after_lemma = after.lemma_ if after is not None else ""
+    if not _known_class(hit.klass) or (hit.form == "仮定形-一般" and after_text != "ば"):
         return None
     if hit.kind == "形容詞":
         return hit.form
-    after_text = after.text if after is not None else ""
-    after_lemma = after.lemma_ if after is not None else ""
     if hit.klass == "五段-ラ行" and hit.form == "連用形-イ音便":
         return None
     if hit.form in _ONBIN or (hit.form == "連用形-一般" and after_text in _PLAIN_PARTICLE):

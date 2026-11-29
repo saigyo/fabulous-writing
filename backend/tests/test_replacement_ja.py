@@ -6,7 +6,7 @@ import pytest
 from app.checkers.replacement_ja import STEM, can_generate, inflect
 from app.checkers.terminology import TerminologyChecker
 from app.core.models import Finding, Language
-from app.services.terminology import TermInput, TerminologyStore, UsageStatus
+from app.services.terminology import PartOfSpeech, TermInput, TerminologyStore, UsageStatus
 from tests.terminology_helpers import add_concept
 
 P, F = UsageStatus.PREFERRED, UsageStatus.FORBIDDEN
@@ -35,10 +35,12 @@ def summary(finding: Finding) -> tuple[str, list[str], bool]:
     return finding.span.text, finding.suggestions, finding.suggestions_base_form
 
 
-def replaced(store, nlp, forbidden: str, preferred: str, text: str) -> tuple[str, list[str], bool]:
+def replaced(
+    store, nlp, forbidden: str, preferred: str, text: str, **preferred_fields
+) -> tuple[str, list[str], bool]:
     d = domain(store)
     add_concept(store, d, language=JA, terms=[
-        TermInput(text=preferred, usage_status=P),
+        TermInput(text=preferred, usage_status=P, **preferred_fields),
         TermInput(text=forbidden, usage_status=F, match_inflections=True),
     ])
     (finding,) = check(store, d, text, nlp)
@@ -94,6 +96,16 @@ FURTHER = [
     ("書く", "読む", "名前を書いとく。", ("書い", ["読む"], True)),
     # 連用形-一般 before a contraction of て would need the stem.
     ("話す", "書く", "秘密を話しちゃう。", ("話し", ["書く"], True)),
+    # 仮定形 only before ば: a sentence-final 死ね is reported as 仮定形.
+    ("死ぬ", "消える", "早く死ね。", ("死ね", ["消える"], True)),
+    ("早い", "遅い", "早ければ良い。", ("早けれ", ["遅けれ"], False)),
+    # Only いい itself declines by rule; かっこいく fails the round trip.
+    ("美しい", "かわいい", "画面は美しかった。", ("美しかっ", ["かわいかっ"], False)),
+    ("美しい", "いい", "画面が美しくなかった。", ("美しく", ["いい"], True)),
+    ("美しい", "かっこいい", "画面が美しくなかった。", ("美しく", ["かっこいい"], True)),
+    # Kana and kanji pass through the shared capital rule unchanged.
+    ("のむ", "食べる", "水をのんでいます。", ("のんで", ["食べて"], False)),
+    ("飲む", "たべる", "水を飲んでいます。", ("飲んで", ["たべて"], False)),
     # An adjective keeps its own form before て.
     ("美しい", "素晴らしい", "画面が美しくて良い。", ("美しく", ["素晴らしく"], False)),
     # The replacement does not end in a verb in its dictionary form.
@@ -137,6 +149,16 @@ def test_further_cases(store, nlp_registry, forbidden, preferred, text, expected
 def test_stem_before_te(store, nlp_registry, preferred, span, suggestion):
     text = "名前を書いています。"
     assert replaced(store, nlp_registry, "書く", preferred, text) == (span, [suggestion], False)
+
+
+def test_stored_part_of_speech_must_fit_the_hit(store, nlp_registry):
+    text = "設定を読み込んでいます。"
+    assert replaced(
+        store, nlp_registry, "読み込む", "書く", text, part_of_speech=PartOfSpeech.NOUN
+    ) == ("読み込ん", ["書く"], True)
+    assert replaced(
+        store, nlp_registry, "読み込む", "書く", text, part_of_speech=PartOfSpeech.VERB
+    ) == ("読み込んで", ["書いて"], False)
 
 
 def test_wu_onbin_verb_declines_the_stem(store, nlp_registry):
@@ -213,8 +235,8 @@ def test_adjective_table(nlp_registry):
     assert [inflect(nlp_registry, "美しい", form) for form in forms] == [
         "美しく", "美しかっ", "美しい", "美しい", "美しけれ", None,
     ]
-    assert [inflect(nlp_registry, word, "連用形-一般") for word in ("良い", "いい", "かっこいい")] == [
-        "良く", None, None,
+    assert [inflect(nlp_registry, word, "連用形-一般") for word in ("良い", "いい", "かわいい")] == [
+        "良く", None, "かわいく",
     ]
 
 
