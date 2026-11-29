@@ -1,9 +1,13 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from app.checkers.term_forms import LoneAnalysis, part_of_speech_of
+from app.checkers.term_forms import TERM_FORMS, LoneAnalysis, part_of_speech_of
+from app.core.models import Language
 from app.nlp import english_forms
 from app.nlp.dictionaries import STEMS
-from app.services.terminology import PartOfSpeech
+from app.services.terminology import ConceptTerm, PartOfSpeech
+
+if TYPE_CHECKING:
+    from app.nlp.registry import NlpRegistry
 
 _FORM_TAGS: dict[PartOfSpeech, frozenset[str]] = {
     PartOfSpeech.NOUN: frozenset({"NNS"}),
@@ -28,13 +32,26 @@ def _reduces_to(
     )
 
 
+def _plain(lone: LoneAnalysis) -> bool:
+    return all(map(english_forms.plain_word, lone.tokens))
+
+
+def can_generate(nlp: "NlpRegistry", term: ConceptTerm) -> bool:
+    lone = TERM_FORMS.get(nlp, Language.EN, term).lone
+    if lone is None or not _plain(lone):
+        return False
+    if part_of_speech_of(lone.head_tag) not in _FORM_TAGS:
+        return False
+    stored = term.part_of_speech
+    part = part_of_speech_of(lone.head_tag) if stored in (None, PartOfSpeech.OTHER) else stored
+    return part in _FORM_TAGS
+
+
 def generate_english(
     head_token: Any, part: PartOfSpeech, lone: LoneAnalysis, dictionary: Any | None
 ) -> str | None:
     tag = "NNS" if head_token.tag_ == "NNPS" else head_token.tag_
-    if tag not in _FORM_TAGS.get(part, ()) or not all(
-        map(english_forms.plain_word, lone.tokens)
-    ):
+    if tag not in _FORM_TAGS.get(part, ()) or not _plain(lone):
         return None
     if len(lone.tokens) > 1 and part_of_speech_of(lone.head_tag) not in _FORM_TAGS:
         return None

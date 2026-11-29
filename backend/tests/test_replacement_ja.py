@@ -251,7 +251,7 @@ def test_words_outside_the_table(nlp_registry):
     ("term", "expected"),
     [
         ("書く", True), ("ロードする", True), ("美しい", True), ("来る", True), ("サーバー", True),
-        ("ロード", True), ("きれい", False), ("いい", False), ("愛する", False), ("書いた", False),
+        ("ロード", True), ("かっこいい", False), ("かわいい", True), ("きれい", False), ("いい", False), ("愛する", False), ("書いた", False),
     ],
 )
 def test_can_generate(nlp_registry, term, expected):

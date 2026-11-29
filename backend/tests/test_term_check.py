@@ -392,5 +392,43 @@ def test_endpoint_answers_and_leaves_the_store_alone(client):
         "needs_example": False,
         "inflections": "supported",
         "compounds": "unsupported",
+        "replacement": None,
     }
     assert _counts(client) == before
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "usage", "expected"),
+    [
+        (EN, "document", UsageStatus.PREFERRED, "generated"),
+        (EN, "word class", UsageStatus.PREFERRED, "generated"),
+        (EN, "C++", UsageStatus.PREFERRED, "base_form"),
+        (EN, "quickly", UsageStatus.ADMITTED, "base_form"),
+        (EN, "document", UsageStatus.FORBIDDEN, None),
+        (EN, "sign-in", UsageStatus.PREFERRED, "base_form"),
+        (JA, "書く", UsageStatus.PREFERRED, "generated"),
+        (JA, "ロードする", UsageStatus.PREFERRED, "generated"),
+        (JA, "サーバー", UsageStatus.PREFERRED, "generated"),
+        (JA, "きれい", UsageStatus.PREFERRED, "base_form"),
+        (JA, "かっこいい", UsageStatus.PREFERRED, "base_form"),
+        (DE, "Dokument", UsageStatus.PREFERRED, None),
+    ],
+)
+def test_replacement_status(nlp_registry, language, text, usage, expected):
+    assert check(nlp_registry, language, text, usage=usage).replacement == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "part", "expected"),
+    [
+        ("quickly", PartOfSpeech.NOUN, "base_form"),
+        ("document", PartOfSpeech.ADVERB, "base_form"),
+        ("document", PartOfSpeech.VERB, "generated"),
+        ("document", PartOfSpeech.OTHER, "generated"),
+    ],
+)
+def test_replacement_status_needs_head_and_stored_part_to_take_forms(
+    nlp_registry, text, part, expected
+):
+    result = check(nlp_registry, EN, text, usage=UsageStatus.PREFERRED, part_of_speech=part)
+    assert result.replacement == expected

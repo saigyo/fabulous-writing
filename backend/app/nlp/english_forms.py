@@ -16,6 +16,7 @@ OVERRIDES: dict[tuple[str, str], str] = {
     ("grok", "VBD"): "grokked",
     ("grok", "VBN"): "grokked",
     ("sync", "VBG"): "syncing",
+    ("metadata", "NNS"): "metadata",
 }
 
 _MAX_LEMMA_LENGTH = 64

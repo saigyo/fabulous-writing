@@ -255,6 +255,7 @@ export const de: Messages = {
   termCheckNoModel: 'Gebeugte Formen können nicht gefunden werden: Das Sprachmodell ist nicht installiert.',
   termCheckNoDictionary: 'Komposita können nicht gefunden werden: Das deutsche Wörterbuch ist nicht installiert.',
   termCheckNoEffect: 'Das wirkt sich nur bei verbotenen und veralteten Begriffen aus.',
+  termCheckReplacementBaseForm: 'Ersetzungen mit diesem Begriff werden in der Grundform vorgeschlagen.',
   addTerm: '+ Begriff',
   removeTerm: 'Begriff entfernen',
   removeTermNamed: (text) => `Begriff ${text} entfernen`,

@@ -219,6 +219,7 @@ export interface Messages {
   termCheckNoModel: string
   termCheckNoDictionary: string
   termCheckNoEffect: string
+  termCheckReplacementBaseForm: string
   addTerm: string
   removeTerm: string
   removeTermNamed: (text: string) => string

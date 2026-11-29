@@ -50,6 +50,8 @@ export function TermCheckNotes({
         return messages.termCheckNoDictionary
       case 'noEffect':
         return messages.termCheckNoEffect
+      case 'replacementBaseForm':
+        return messages.termCheckReplacementBaseForm
     }
   }
 

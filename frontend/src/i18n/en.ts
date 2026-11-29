@@ -244,6 +244,7 @@ export const en: Messages = {
   termCheckNoModel: 'Inflected forms cannot be matched: the language model is not installed.',
   termCheckNoDictionary: 'Compounds cannot be matched: the German dictionary is not installed.',
   termCheckNoEffect: 'This only has an effect on forbidden and deprecated terms.',
+  termCheckReplacementBaseForm: 'Replacements with this term are offered in the base form.',
   addTerm: '+ Term',
   removeTerm: 'Remove term',
   removeTermNamed: (text) => `Remove term ${text}`,
