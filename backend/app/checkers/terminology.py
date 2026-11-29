@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from app.checkers.compounds import is_compound_of, is_word
+from app.checkers.replacement_forms import Generated, article_adjusted, generate
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
     TERM_FORMS,
@@ -91,20 +92,25 @@ def _casing_ok(text: str, start: int, matched: str, term_text: str) -> bool:
     return matched == capitalized and _sentence_start(text, start)
 
 
-def _overlap_test(findings: list[Finding]) -> Callable[[Finding], bool]:
+def _range_test(ranges: Iterable[tuple[int, int]]) -> Callable[[int, int], bool]:
     merged: list[list[int]] = []
-    for start, end in sorted((f.span.start, f.span.end) for f in findings):
+    for start, end in sorted(ranges):
         if merged and start < merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], end)
         else:
             merged.append([start, end])
     starts = [start for start, _ in merged]
 
-    def overlaps(finding: Finding) -> bool:
-        index = bisect_right(starts, finding.span.end - 1) - 1
-        return index >= 0 and merged[index][1] > finding.span.start
+    def overlaps(start: int, end: int) -> bool:
+        index = bisect_right(starts, end - 1) - 1
+        return index >= 0 and merged[index][1] > start
 
     return overlaps
+
+
+def _overlap_test(findings: list[Finding]) -> Callable[[Finding], bool]:
+    overlaps = _range_test((f.span.start, f.span.end) for f in findings)
+    return lambda finding: overlaps(finding.span.start, finding.span.end)
 
 
 def _lower_rank_test(
@@ -148,16 +154,13 @@ class _Entry:
     cased: list[ConceptTerm]
     accepted: frozenset[str]
     replacements: list[str]
+    replacement_terms: list[ConceptTerm]
     definition: str
     order: tuple[bool, str]
 
 
 def _by_text(terms: list[ConceptTerm]) -> list[ConceptTerm]:
     return sorted(terms, key=lambda t: (t.text.casefold(), t.text))
-
-
-def _texts(terms: list[ConceptTerm]) -> list[str]:
-    return [t.text for t in _by_text(terms)]
 
 
 def _is_single_word(text: str) -> bool:
@@ -183,10 +186,19 @@ def _entry(section: LanguageSection) -> _Entry | None:
     if not reported and not cased:
         return None
     accepted = frozenset(t.text for t in preferred + admitted)
-    replacements = _texts(preferred) or _texts(admitted)
+    replacement_terms = _by_text(preferred) or _by_text(admitted)
+    replacements = [t.text for t in replacement_terms]
     order = (not preferred, replacements[0] if preferred else "")
     return _Entry(
-        reported, inflected, compounded, cased, accepted, replacements, section.definition, order
+        reported,
+        inflected,
+        compounded,
+        cased,
+        accepted,
+        replacements,
+        replacement_terms,
+        section.definition,
+        order,
     )
 
 
@@ -242,11 +254,79 @@ def _is_inflected(hit: _BaseFormHit) -> bool:
     )
 
 
-def _base_form_finding(entry: _Entry, hit: _BaseFormHit) -> Finding:
+# A finding, and the finding with its original span if the span grew.
+_Pair = tuple[Finding, Finding | None]
+
+
+def _one_span(finding: Finding, forms: list[Generated | None], text: str) -> _Pair:
+    own = (finding.span.start, finding.span.end)
+    spans = {(form.start, form.end) for form in forms if form is not None}
+    if all(form is not None for form in forms) and len(spans) == 1 and own not in spans:
+        ((start, end),) = spans
+        grown = finding.model_copy(
+            update={
+                "span": Span(start=start, end=end, text=text[start:end]),
+                "suggestions": [form.text for form in forms if form is not None],
+                "suggestions_base_form": False,
+            }
+        )
+        return grown, finding
+    finding.suggestions = [
+        form.text if form is not None and (form.start, form.end) == own else base
+        for form, base in zip(forms, finding.suggestions)
+    ]
+    return finding, None
+
+
+def _article_finding(finding: Finding, text: str) -> _Pair:
+    start, end = finding.span.start, finding.span.end
+    forms: list[Generated | None] = [
+        article_adjusted(text, start, end, base) for base in finding.suggestions
+    ]
+    return _one_span(finding, forms, text)
+
+
+def _base_form_finding(
+    entry: _Entry,
+    hit: _BaseFormHit,
+    *,
+    text: str,
+    language: Language,
+    nlp: "NlpRegistry",
+    dictionary: Any | None,
+) -> _Pair:
     span = hit.span
     finding = _status_finding(entry, hit.term, span.text, span.start_char, span.end_char)
-    finding.suggestions_base_form = bool(finding.suggestions) and _is_inflected(hit)
-    return finding
+    if not finding.suggestions:
+        return finding, None
+    if not _is_inflected(hit):
+        return _article_finding(finding, text) if language == Language.EN else (finding, None)
+    finding.suggestions_base_form = True
+    if hit.via_dictionary:
+        return finding, None
+    forms = [
+        generate(hit, replacement, text=text, language=language, nlp=nlp, dictionary=dictionary)
+        for replacement in entry.replacement_terms
+    ]
+    own = (span.start_char, span.end_char)
+    finding.suggestions_base_form = any(
+        form is None or (form.start, form.end) != own for form in forms
+    )
+    return _one_span(finding, forms, text)
+
+
+def _taken_back(pairs: list[_Pair], others: Sequence[Finding]) -> list[Finding]:
+    originals = [fallback or finding for finding, fallback in pairs]
+    overlaps = _range_test((f.span.start, f.span.end) for f in [*originals, *others])
+
+    def added_overlaps(grown: Finding, original: Finding) -> bool:
+        added = ((grown.span.start, original.span.start), (original.span.end, grown.span.end))
+        return any(start < end and overlaps(start, end) for start, end in added)
+
+    return [
+        fallback if fallback is not None and added_overlaps(finding, fallback) else finding
+        for finding, fallback in pairs
+    ]
 
 
 def _head_via_dictionary(span: Any, sequence: tuple[str, ...], language: Language) -> bool:
@@ -561,6 +641,7 @@ class TerminologyChecker:
         *,
         owner_id: int,
         analysis: TextAnalysis | None = None,
+        earlier: Sequence[Finding] = (),
     ) -> list[Finding]:
         if analysis is None:
             analysis = TextAnalysis(self.nlp, text, language)
@@ -574,16 +655,20 @@ class TerminologyChecker:
             (entry for entry in map(_entry, sections) if entry is not None),
             key=lambda entry: entry.order,
         )
+        status: list[_Pair]
         if language in CJK_LANGUAGES:
-            status = self._check_cjk(analysis, entries)
+            status = [(f, None) for f in self._check_cjk(analysis, entries)]
             casing = self._casing_cjk(analysis, entries)
         else:
-            status = self._check_regex(text, entries)
+            status = self._check_regex(text, language, entries)
             casing = self._casing_regex(text, entries)
         base_forms = self._check_base_forms(analysis, entries, sections)
         compounds = self._check_compounds(analysis, entries, sections)
+        kept = _taken_back(status + base_forms, [*compounds, *casing, *earlier])
         findings = _resolve_overlaps(
-            [(f, 0) for f in status] + [(f, 1) for f in base_forms] + [(f, 2) for f in compounds],
+            [(f, 0) for f in kept[: len(status)]]
+            + [(f, 1) for f in kept[len(status) :]]
+            + [(f, 2) for f in compounds],
             casing,
         )
         findings.sort(key=lambda f: (f.span.start, f.span.end))
@@ -594,7 +679,7 @@ class TerminologyChecker:
         analysis: TextAnalysis,
         entries: list[_Entry],
         sections: list[LanguageSection],
-    ) -> list[Finding]:
+    ) -> list[_Pair]:
         owners = [(entry, term) for entry in entries for term in entry.inflected]
         if not owners or self.nlp is None:
             return []
@@ -607,7 +692,14 @@ class TerminologyChecker:
         dictionary = stem_dictionary(language, self.dictionaries_dir)
         hits = _base_form_hits(doc, language, [term for _, term in owners], self.nlp, dictionary)
         return [
-            _base_form_finding(entry_of[hit.term.uid], hit)
+            _base_form_finding(
+                entry_of[hit.term.uid],
+                hit,
+                text=analysis.text,
+                language=language,
+                nlp=self.nlp,
+                dictionary=dictionary,
+            )
             for hit in hits
             if _case_ok(hit.term, analysis.text, hit.span)
             and (
@@ -644,17 +736,21 @@ class TerminologyChecker:
             if not _is_accepted(analysis.text[start:end], accepted)
         ]
 
-    def _check_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:
-        findings: list[Finding] = []
+    def _check_regex(self, text: str, language: Language, entries: list[_Entry]) -> list[_Pair]:
+        pairs: list[_Pair] = []
         for entry in entries:
             for term in entry.reported:
                 flags = 0 if term.case_sensitive else re.IGNORECASE
                 pattern = rf"\b{re.escape(term.text)}\b"
+                with_article = language == Language.EN and term.match_inflections
                 for match in re.finditer(pattern, text, flags):
-                    findings.append(
-                        _status_finding(entry, term, match.group(), match.start(), match.end())
+                    finding = _status_finding(
+                        entry, term, match.group(), match.start(), match.end()
                     )
-        return findings
+                    pairs.append(
+                        _article_finding(finding, text) if with_article else (finding, None)
+                    )
+        return pairs
 
     def _casing_regex(self, text: str, entries: list[_Entry]) -> list[Finding]:
         return _casing_findings(

@@ -89,13 +89,23 @@ def _analyse(nlp: "NlpRegistry", language: Language, text: str) -> Any | None:
 class LoneAnalysis:
     base_forms: tuple[str, ...]
     head_tag: str
+    tokens: tuple[str, ...]
+    spaces: tuple[str, ...]
+    head_index: int
 
 
 def analyse_lone(nlp: "NlpRegistry", language: Language, text: str) -> LoneAnalysis | None:
     doc = _analyse(nlp, language, text)
     if doc is None:
         return None
-    return LoneAnalysis(tuple(map(base_form, doc)), head(doc[:], language).pos_)
+    root = head(doc[:], language)
+    return LoneAnalysis(
+        tuple(map(base_form, doc)),
+        root.pos_,
+        tuple(token.text for token in doc),
+        tuple(token.whitespace_ for token in doc),
+        root.i,
+    )
 
 
 @dataclass(frozen=True)
@@ -103,6 +113,7 @@ class TermForms:
     sequences: tuple[tuple[str, ...], ...]
     written: tuple[str, ...]
     lone_part: PartOfSpeech | None
+    lone: LoneAnalysis | None = None
 
 
 _NO_FORMS = TermForms((), (), None)
@@ -168,6 +179,7 @@ def compute_term_forms(
         tuple(dict.fromkeys(candidates)),
         tuple(token.text for token in written),
         part_of_speech_of(lone.head_tag) if lone is not None else None,
+        lone,
     )
 
 
