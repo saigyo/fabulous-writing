@@ -9,6 +9,7 @@ from app.checkers.term_forms import LoneAnalysis
 from app.checkers.terminology import TerminologyChecker
 from app.core.models import Finding, Language
 from app.nlp import english_forms
+from app.nlp.dictionaries import hunspell
 from app.services.terminology import (
     ConceptTerm,
     PartOfSpeech,
@@ -84,6 +85,14 @@ ROWS = [
      ["document"], True),
     ("file", {}, "C++", {}, "We opened two files.", "files", ["C++"], True),
     ("file", {}, "sign-in", {}, "We opened two files.", "files", ["sign-in"], True),
+    ("big", {}, "significant", {}, "This one is bigger.", "bigger", ["significant"], True),
+    ("big", {}, "important", {}, "It is the biggest.", "biggest", ["important"], True),
+    ("machine", {}, "VM", {}, "We started two machines.", "machines", ["VMs"], False),
+    ("repository", {}, "GitHub", {}, "We checked the repositories.", "repositories",
+     ["GitHubs"], False),
+    ("file", {}, "iPhone", {}, "We opened two files.", "files", ["iPhones"], False),
+    ("file", {}, "Superman", {}, "We opened two files.", "files", ["Supermen"], False),
+    ("file", {}, "SuperMan", {}, "We opened two files.", "files", ["SuperMan"], True),
 ]
 
 
@@ -161,11 +170,12 @@ def test_tag_must_belong_to_the_part_of_speech():
 
 def test_head_of_several_tokens_must_have_a_form():
     plural = SimpleNamespace(tag_="NNS")
+    english = hunspell("en", DICTIONARIES)
     assert generate_english(
-        plural, PartOfSpeech.NOUN, _lone("word", "class", head_tag="NOUN", head_index=1), None
+        plural, PartOfSpeech.NOUN, _lone("word", "class", head_tag="NOUN", head_index=1), english
     ) == "word classes"
     assert generate_english(
-        plural, PartOfSpeech.NOUN, _lone("word", "class", head_tag="ADP", head_index=1), None
+        plural, PartOfSpeech.NOUN, _lone("word", "class", head_tag="ADP", head_index=1), english
     ) is None
 
 
@@ -185,6 +195,35 @@ def test_stored_part_of_speech_must_fit_the_head_of_the_hit(nlp_registry):
     options = {"text": "files", "language": EN, "nlp": nlp_registry, "dictionary": None}
     assert generate(hit("NOUN"), noun, **options) == Generated("documents", 0, 5)
     assert generate(hit("VERB"), noun, **options) is None
+
+
+@pytest.mark.parametrize(
+    ("preferred", "expected"),
+    [
+        ("information", ["information"]),
+        ("software", ["software"]),
+        ("feedback", ["feedback"]),
+        ("sheep", ["sheep"]),
+        ("document", ["documents"]),
+        ("part", ["parts"]),
+    ],
+)
+def test_a_noun_without_a_plural_keeps_its_form(store, nlp_registry, preferred, expected):
+    d = domain(store)
+    add_concept(store, d, language=EN, terms=[term(preferred, P), inflected("note")])
+    text = "We read the notes."
+    assert summary(one(check(store, d, text, nlp_registry), text)) == ("notes", expected, False)
+
+
+def test_without_a_dictionary_a_noun_that_may_be_its_own_plural_declines(
+    store, nlp_registry, tmp_path
+):
+    d = domain(store)
+    add_concept(store, d, language=EN, terms=[term("part", P), inflected("note")])
+    text = "We read the notes."
+    assert summary(one(check(store, d, text, nlp_registry, dictionaries_dir=tmp_path), text)) == (
+        "notes", ["part"], True
+    )
 
 
 def test_library_failure_keeps_the_base_form(store, nlp_registry, monkeypatch):
@@ -258,6 +297,31 @@ def test_article_for_a_base_form_hit(store, nlp_registry):
     text = "Open a file now."
     findings = check(store, switched_on, text, nlp_registry)
     assert [summary(f) for f in findings] == [("a", [], False), ("file", ["archive"], False)]
+
+
+def test_article_for_a_base_form_hit_when_one_replacement_keeps_it(store, nlp_registry):
+    d = domain(store)
+    add_concept(store, d, language=EN, terms=[
+        term("document", A), term("archive", A), inflected("file"),
+    ])
+    text = "Open a file."
+    assert summary(one(check(store, d, text, nlp_registry), text)) == (
+        "file", ["archive", "document"], False
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("It is a\nfaster way.", ("faster", ["easier"], False)),
+        ("It is a  faster way.", ("a  faster", ["an  easier"], False)),
+        ("It is a\tfaster way.", ("a\tfaster", ["an\teasier"], False)),
+    ],
+)
+def test_article_is_separated_by_spaces_or_tabs(store, nlp_registry, text, expected):
+    d = domain(store)
+    add_concept(store, d, language=EN, terms=[term("easy", P), inflected("fast")])
+    assert summary(one(check(store, d, text, nlp_registry), text)) == expected
 
 
 def test_article_for_a_base_form_hit_the_exact_pass_misses(store, nlp_registry):

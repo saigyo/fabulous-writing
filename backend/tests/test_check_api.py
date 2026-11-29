@@ -227,7 +227,10 @@ def test_check_overlapping_domains_deduped(tmp_path: Path) -> None:
     assert len(findings) == 1
 
 
-def test_grown_span_is_taken_back_across_domains(tmp_path: Path) -> None:
+@pytest.mark.parametrize("article_domain_first", [True, False])
+def test_grown_span_is_taken_back_across_domains(
+    tmp_path: Path, article_domain_first: bool
+) -> None:
     settings = Settings(db_path=tmp_path / "t.db", rules_dir=RULES_DIR, seed_terminology=False)
     client = TestClient(create_app(settings))
     client.headers.update(auth_headers(client))
@@ -245,14 +248,16 @@ def test_grown_span_is_taken_back_across_domains(tmp_path: Path) -> None:
     assert client.post(
         f"/api/domains/{second}/concepts", json={"sections": [section]}
     ).status_code == 201
+    domain_ids = [first, second] if article_domain_first else [second, first]
     body = {"text": "It is a faster way.", "language": "en",
-            "domain_ids": [first, second], "checkers": ["terminology"]}
+            "domain_ids": domain_ids, "checkers": ["terminology"]}
     findings = client.post("/api/checks", json=body).json()["findings"]
-    assert [
-        (f["span"], f["suggestions"], f["suggestions_base_form"]) for f in findings
-    ] == [
-        ({"start": 6, "end": 7, "text": "a"}, [], False),
-        ({"start": 8, "end": 14, "text": "faster"}, ["easy"], True),
+    assert sorted(
+        (f["span"]["start"], f["span"], f["suggestions"], f["suggestions_base_form"])
+        for f in findings
+    ) == [
+        (6, {"start": 6, "end": 7, "text": "a"}, [], False),
+        (8, {"start": 8, "end": 14, "text": "faster"}, ["easy"], True),
     ]
 
 

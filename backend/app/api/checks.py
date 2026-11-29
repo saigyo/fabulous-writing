@@ -19,7 +19,7 @@ from app.checkers.llm.checker import LLMChecker
 from app.checkers.llm.provider import LLMProvider, TokenUsage
 from app.checkers.pipeline import drop_duplicates
 from app.checkers.rules.engine import RuleConfig
-from app.checkers.terminology import TerminologyChecker
+from app.checkers.terminology import TerminologyChecker, taken_back_across
 from app.core.models import EffectiveLlmReport, Finding, Language, QualityTier, Scorecard
 from app.core.permissions import RequestedLLM
 from app.nlp.analysis import TextAnalysis
@@ -111,19 +111,23 @@ async def create_check(
                 nlp=app.state.nlp,
                 dictionaries_dir=app.state.settings.dictionaries_dir,
             )
-            findings: list[Finding] = []
-            for domain_id in body.domain_ids:
-                # A foreign or deleted domain id yields no findings: the
-                # checker's store read is owner-scoped (spec §5.2), so there is
-                # no id vetting to do here and no existence leak to cause.
-                more = checker.check(
+            # A foreign or deleted domain id yields no findings: the checker's
+            # store read is owner-scoped (spec §5.2), so there is no id vetting
+            # to do here and no existence leak to cause.
+            fallbacks: dict[str, Finding] = {}
+            per_domain = [
+                checker.check(
                     body.text,
                     body.language,
                     domain_id,
                     owner_id=user.id,
                     analysis=analysis,
-                    earlier=findings,
+                    fallbacks=fallbacks,
                 )
+                for domain_id in body.domain_ids
+            ]
+            findings: list[Finding] = []
+            for more in taken_back_across(per_domain, fallbacks):
                 findings.extend(drop_duplicates(more, findings))
             job.add_findings("terminology", findings)
 

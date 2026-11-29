@@ -19,10 +19,6 @@ _VOWEL_SOUNDING_EXCEPTIONS = (
 _SILENT_H = ("hour", "honest", "honor", "honour", "heir")
 
 
-def _plain(token: str) -> bool:
-    return all(char.isalpha() or char == "'" for char in token)
-
-
 def _reduces_to(
     form: str, head_text: str, part: PartOfSpeech, dictionary: Any | None
 ) -> bool:
@@ -36,19 +32,40 @@ def generate_english(
     head_token: Any, part: PartOfSpeech, lone: LoneAnalysis, dictionary: Any | None
 ) -> str | None:
     tag = "NNS" if head_token.tag_ == "NNPS" else head_token.tag_
-    if tag not in _FORM_TAGS.get(part, ()) or not all(map(_plain, lone.tokens)):
+    if tag not in _FORM_TAGS.get(part, ()) or not all(
+        map(english_forms.plain_word, lone.tokens)
+    ):
         return None
     if len(lone.tokens) > 1 and part_of_speech_of(lone.head_tag) not in _FORM_TAGS:
         return None
     head_text = lone.tokens[lone.head_index]
     form = english_forms.inflect(head_text.lower(), tag)
+    if form is not None and tag == "NNS" and english_forms.plural_may_be_the_lemma(head_text):
+        form = _counted_or_not(head_text.lower(), form, dictionary)
     if form is None or not _reduces_to(form, head_text, part, dictionary):
         return None
-    if head_text[0].isupper():
-        form = form[0].upper() + form[1:]
+    written = _in_the_spelling_of(head_text, form)
+    if written is None:
+        return None
     tokens = list(lone.tokens)
-    tokens[lone.head_index] = form
+    tokens[lone.head_index] = written
     return "".join(token + space for token, space in zip(tokens, lone.spaces))
+
+
+def _counted_or_not(lemma: str, plural: str, dictionary: Any | None) -> str | None:
+    # The library lists "information" and "part" alike as their own plurals;
+    # the spelling dictionary knows "parts" but not "informations".
+    if dictionary is None:
+        return None
+    return plural if dictionary.lookup(plural) else lemma
+
+
+def _in_the_spelling_of(head_text: str, form: str) -> str | None:
+    if form.startswith(head_text.lower()):
+        return head_text + form[len(head_text) :]
+    if any(char.isupper() for char in head_text[1:]):
+        return None
+    return form[0].upper() + form[1:] if head_text[0].isupper() else form
 
 
 def needed_article(word: str) -> str | None:
@@ -60,9 +77,9 @@ def needed_article(word: str) -> str | None:
     return "an" if folded.startswith(_SILENT_H) else "a"
 
 
-def _article_before(text: str, start: int) -> tuple[int, str] | None:
+def _article_before(text: str, start: int) -> tuple[int, str, str] | None:
     index = start
-    while index > 0 and text[index - 1].isspace():
+    while index > 0 and text[index - 1] in " \t":
         index -= 1
     if index == start:
         return None
@@ -73,7 +90,7 @@ def _article_before(text: str, start: int) -> tuple[int, str] | None:
             and text[begin:index].lower() == article
             and (begin == 0 or not (text[begin - 1].isalnum() or text[begin - 1] == "_"))
         ):
-            return begin, text[begin:index]
+            return begin, text[begin:index], text[index:start]
     return None
 
 
@@ -81,10 +98,10 @@ def with_article(text: str, start: int, suggestion: str) -> tuple[int, str] | No
     found = _article_before(text, start)
     if found is None:
         return None
-    begin, written = found
+    begin, written, gap = found
     needed = needed_article(suggestion.split(maxsplit=1)[0])
     if needed is None or needed == written.lower():
         return None
     if written[0].isupper():
         needed = needed.capitalize()
-    return begin, f"{needed} {suggestion}"
+    return begin, f"{needed}{gap}{suggestion}"

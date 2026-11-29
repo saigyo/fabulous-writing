@@ -315,7 +315,7 @@ def _base_form_finding(
     return _one_span(finding, forms, text)
 
 
-def _taken_back(pairs: list[_Pair], others: Sequence[Finding]) -> list[Finding]:
+def _taken_back(pairs: list[_Pair], others: Sequence[Finding]) -> list[_Pair]:
     originals = [fallback or finding for finding, fallback in pairs]
     overlaps = _range_test((f.span.start, f.span.end) for f in [*originals, *others])
 
@@ -323,10 +323,26 @@ def _taken_back(pairs: list[_Pair], others: Sequence[Finding]) -> list[Finding]:
         added = ((grown.span.start, original.span.start), (original.span.end, grown.span.end))
         return any(start < end and overlaps(start, end) for start, end in added)
 
-    return [
-        fallback if fallback is not None and added_overlaps(finding, fallback) else finding
-        for finding, fallback in pairs
-    ]
+    kept: list[_Pair] = []
+    for finding, fallback in pairs:
+        if fallback is not None and added_overlaps(finding, fallback):
+            kept.append((fallback, None))
+        else:
+            kept.append((finding, fallback))
+    return kept
+
+
+def taken_back_across(
+    per_domain: list[list[Finding]], fallbacks: dict[str, Finding]
+) -> list[list[Finding]]:
+    """Reading 45 across the domains of one request, whatever their order.
+
+    `fallbacks` maps the id of a finding whose span grew to the finding with
+    its original span, as `TerminologyChecker.check` fills it.
+    """
+    pairs = [[(f, fallbacks.get(f.id)) for f in findings] for findings in per_domain]
+    kept = iter(_taken_back([pair for group in pairs for pair in group], []))
+    return [[next(kept)[0] for _ in group] for group in pairs]
 
 
 def _head_via_dictionary(span: Any, sequence: tuple[str, ...], language: Language) -> bool:
@@ -641,7 +657,7 @@ class TerminologyChecker:
         *,
         owner_id: int,
         analysis: TextAnalysis | None = None,
-        earlier: Sequence[Finding] = (),
+        fallbacks: dict[str, Finding] | None = None,
     ) -> list[Finding]:
         if analysis is None:
             analysis = TextAnalysis(self.nlp, text, language)
@@ -664,13 +680,15 @@ class TerminologyChecker:
             casing = self._casing_regex(text, entries)
         base_forms = self._check_base_forms(analysis, entries, sections)
         compounds = self._check_compounds(analysis, entries, sections)
-        kept = _taken_back(status + base_forms, [*compounds, *casing, *earlier])
+        kept = _taken_back(status + base_forms, [*compounds, *casing])
         findings = _resolve_overlaps(
-            [(f, 0) for f in kept[: len(status)]]
-            + [(f, 1) for f in kept[len(status) :]]
+            [(f, 0) for f, _ in kept[: len(status)]]
+            + [(f, 1) for f, _ in kept[len(status) :]]
             + [(f, 2) for f in compounds],
             casing,
         )
+        if fallbacks is not None:
+            fallbacks.update((f.id, fallback) for f, fallback in kept if fallback is not None)
         findings.sort(key=lambda f: (f.span.start, f.span.end))
         return findings
 
