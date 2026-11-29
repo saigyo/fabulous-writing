@@ -11,6 +11,7 @@ from app.checkers.term_forms import (
     LoneAnalysis,
     analyse_lone,
     part_of_speech_of,
+    stem_dictionary,
 )
 from app.checkers.terminology import find_term
 from app.core.models import Language
@@ -152,14 +153,14 @@ def _draft(request: TermCheckRequest) -> ConceptTerm:
 
 
 def _replacement(
-    request: TermCheckRequest, nlp: "NlpRegistry"
+    request: TermCheckRequest, nlp: "NlpRegistry", dictionaries_dir: Path | None
 ) -> Literal["generated", "base_form"] | None:
     if request.usage_status not in (UsageStatus.PREFERRED, UsageStatus.ADMITTED):
         return None
     if request.language == Language.EN:
-        can = replacement_en.can_generate(nlp, _draft(request))
+        can = replacement_en.can_generate(nlp, _draft(request), stem_dictionary(Language.EN, dictionaries_dir))
     elif request.language == Language.JA:
-        can = replacement_ja.can_generate(nlp, request.text)
+        can = replacement_ja.can_generate(nlp, request.text, request.part_of_speech)
     else:
         return None
     return "generated" if can else "base_form"
@@ -223,5 +224,5 @@ def check_term(
         needs_example=not any(entry.source in ("dictionary", "example") for entry in recognised),
         inflections=inflections,
         compounds=compounds,
-        replacement=_replacement(request, nlp),
+        replacement=_replacement(request, nlp, dictionaries_dir),
     )
