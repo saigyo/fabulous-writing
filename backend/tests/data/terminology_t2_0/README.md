@@ -18,8 +18,8 @@ with the design and are changed only together with a decision on it.
 | `seed.py` | Loads termbase and documents into a running server |
 
 In the JSON files the invisible characters are written as escapes:
-` ` no-break space, ` ` narrow no-break space, `­` soft
-hyphen, `​` zero-width space, `̈` combining diaeresis. Keep
+`\u00a0` no-break space, `\u202f` narrow no-break space, `\u00ad` soft
+hyphen, `\u200b` zero-width space, `\u0308` combining diaeresis. Keep
 them that way when editing.
 
 ## Termbase

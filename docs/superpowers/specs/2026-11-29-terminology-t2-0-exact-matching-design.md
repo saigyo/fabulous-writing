@@ -167,8 +167,9 @@ this design does not change what is stored.
 
 ### 5.4 Hits
 
-The matchers run once over the word document. A hit is kept when both
-rules hold:
+The matchers run once over the word document. Two rules decide which
+hits are kept. They are applied in this order; the other order loses a
+hit (the term "a-a" in "a -a-a"):
 
 - **Whitespace rule.** Between two neighbouring words of the hit, the
   text has whitespace if and only if the term has whitespace there. How
@@ -242,8 +243,12 @@ between checks.
   is computed from the terms the checker has loaded anyway. A changed
   term gives another key, so the store needs no hook to invalidate
   anything, and two domains with the same terms share an entry.
-- **Bound.** The number of entries is limited and the least recently
-  used entry is dropped.
+- **Bound.** The cache is limited by the number of terms it holds over
+  all entries, and the least recently used entries are dropped first.
+  A limit on the number of entries alone is not enough: the matchers
+  for 10,000 two-word terms hold about 33 MB (measured in the plan
+  review), and every edit of a large domain leaves its old entry behind
+  until it is dropped.
 - **Concurrency.** An entry is used by several requests at once. Access
   to the cache is guarded as in `TermFormsCache`. A matcher is not
   changed after it is built.
