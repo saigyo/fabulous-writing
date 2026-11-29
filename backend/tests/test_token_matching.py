@@ -168,8 +168,6 @@ def _texts_by_language(terms: dict[str, set[str]]) -> dict[str, list[str]]:
 def test_plain_matchers_agree_with_the_old_pattern() -> None:
     terms = _terms_by_language()
     texts = _texts_by_language(terms)
-    for text in (t for group in texts.values() for t in group):
-        assert not set(text) & {"\u0130", "\u017f", "\u212a"}
     pairs = 0
     for code in WESTERN:
         for term in sorted(terms[code]):
@@ -275,3 +273,53 @@ def test_matcher_cache_serves_concurrent_requests_for_a_new_key() -> None:
         results = list(pool.map(lambda _: ask(), range(8)))
     assert all(result is results[0] for result in results)
     assert len(cache) == 1
+
+
+DOTLESS_I, DOTTED_I, LONG_S, FINAL_SIGMA, KELVIN = map(chr, (0x131, 0x130, 0x17F, 0x3C2, 0x212A))
+
+
+@pytest.mark.parametrize(
+    ("term", "text"),
+    [
+        ("sign in", f"s{DOTLESS_I}gn in"),
+        ("istanbul", f"{DOTTED_I}stanbul"),
+        (f"{DOTTED_I}stanbul", "istanbul"),
+        ("seit", f"{LONG_S}eit"),
+        (chr(0x39F) + chr(0x3A3), chr(0x3BF) + FINAL_SIGMA),
+        ("kelvin", f"{KELVIN}elvin"),
+        ("STRASSE", "strasse"),
+    ],
+)
+def test_ignoring_case_finds_what_the_old_pattern_found(term: str, text: str) -> None:
+    assert re.fullmatch(rf"\b{re.escape(term)}\b", text, re.IGNORECASE)
+    assert PlainMatchers([("LOWER", [term])]).hits(text)[0] == [(0, 0, len(text))]
+
+
+def test_ignoring_case_adds_no_equivalence() -> None:
+    assert PlainMatchers([("LOWER", ["Strasse"])]).hits("Stra" + chr(0xDF) + "e")[0] == []
+
+
+def test_ignore_case_agrees_with_the_regex_engine_for_every_character() -> None:
+    from app.checkers.token_matching import ignore_case
+
+    for code in range(0x20, 0x30000):
+        char = chr(code)
+        if 0xD800 <= code <= 0xDFFF:
+            continue
+        key = ignore_case(char)
+        assert len(key) == 1 and ignore_case(key) == key, hex(code)
+        if key != char:
+            assert re.fullmatch(re.escape(key), char, re.IGNORECASE), hex(code)
+        for other in {char.lower(), char.upper(), char.swapcase()}:
+            if len(other) == 1 and re.fullmatch(re.escape(other), char, re.IGNORECASE):
+                assert ignore_case(other) == key, hex(code)
+
+
+def test_a_long_term_of_one_repeated_word_stays_linear() -> None:
+    term = " ".join(["a"] * 2000)
+    text = " ".join(["a"] * 4000)
+    matchers = PlainMatchers([("LOWER", [term])])
+    started = time.perf_counter()
+    hits = matchers.hits(text)[0]
+    assert [(s, e) for _, s, e in hits] == [(0, 3999), (4000, 7999)]
+    assert time.perf_counter() - started < 2

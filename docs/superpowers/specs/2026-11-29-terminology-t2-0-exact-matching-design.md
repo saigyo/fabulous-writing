@@ -145,6 +145,9 @@ spaCy builds a document from the word list. Two facts from the spike:
 - A vocabulary created without arguments does not compute the lowercase
   form of a word; every word then compares equal. The vocabulary must be
   created with a lowercase rule, or taken from a language object.
+  For the western languages the rule must give the same result for all
+  characters that the regex path treats as equal when it ignores case
+  (section 8, last row); `str.lower` does not.
 - The phrase matcher compares hash values, and these are the same in
   every vocabulary. The text's document can therefore use a vocabulary
   of its own that is discarded after the check, so that no long-lived
@@ -273,7 +276,7 @@ between checks.
 | "can not" and "cannot" | | Unchanged: no hit. The false hit that the issue describes does not occur. |
 | Term text with whitespace at its start or end | "Passwort " | Found like "Passwort". Today it is found only when a word follows, with the space inside the span. |
 | Message for a hit with other whitespace than the term | term and text both written with no-break spaces | Same hit; the message now quotes the text with normal spaces (5.5). |
-| Letters whose lowercase form the two paths compute differently | The regex finds "istanbul" in "İstanbul" and "s" in "ſ" (long s); the phrase matcher does not | Not decided here. The verification run (9.1) shows whether a real term is affected; if so it is brought to the author of the issue before the old path is removed. |
+| Letters whose lowercase form differs from what the regex treats as equal | "istanbul" in "İstanbul", "s" in "ſ" (long s), a dotless i, a final sigma | Unchanged: found as before. The matcher compares by the regex engine's own groups of equal characters, not by `str.lower` (decided after the Copilot review of the implementation; first left open here). |
 
 The issue's scope items 2 and 3 are met by 4.2: hyphen parts are matched
 by construction, and no tokenizer is needed. Its open point about terms
@@ -353,8 +356,9 @@ The counts per mark and document are recorded in the pull request.
   every term that contains no whitespace and begins and ends with a word
   character, and at least the reference's hits for every other term,
   except a term stored with whitespace at its start or end. The corpus
-  is the texts of `cases.json`; it contains none of the letters of the
-  last row of section 8.
+  is the texts of `cases.json`. The letters of the last row of section
+  8 have tests of their own, and one test compares the matcher's rule
+  with the regex engine for every character.
 - **No model:** the five documents that need no model give their
   expected findings with a registry that has no models.
 - **Cache:** a second check of the same domain state builds no matcher;
