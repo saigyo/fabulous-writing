@@ -344,12 +344,12 @@ def test_message_quotes_the_hit(store, nlp_registry):
 @pytest.mark.parametrize(
     ("word", "expected"),
     [
-        *[(word, "an") for word in ("easier", "hour", "honest", "uninstalled", "unindexed", "unidentified")],
+        *[(word, "an") for word in ("easier", "hour", "honest", "uninstalled", "unindexed", "unidentified", "onerous", "oneiric")],
         *[
             (word, "a")
             for word in (
                 "user", "unit", "unique", "utilized", "usable", "one-off", "European",
-                "document", "unary", "unanimous", "unidirectional", "unilateral", "Unix",
+                "document", "unary", "unanimous", "unidirectional", "unilateral", "Unix", "one", "once", "oneness", "ones",
             )
         ],
         ("SQL", None),

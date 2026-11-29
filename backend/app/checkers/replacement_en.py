@@ -15,6 +15,8 @@ _VOWEL_SOUNDING_EXCEPTIONS = (
     "unary", "unanim", "uniax", "unidirect", "unidimension", "unilat", "unilingual", "unimodal",
     "unipolar", "unix",
 )
+# "onerous", "oneiric": not the number.
+_ONE_AS_A_VOWEL = ("oner", "onei")
 _SILENT_H = ("hour", "honest", "honor", "honour", "heir")
 
 
@@ -106,7 +108,8 @@ def needed_article(word: str) -> str | None:
         return None
     folded = word.lower()
     if folded.startswith(tuple("aeiou")):
-        return "a" if folded.startswith(_VOWEL_SOUNDING_EXCEPTIONS) else "an"
+        consonant = folded.startswith(_VOWEL_SOUNDING_EXCEPTIONS) and not folded.startswith(_ONE_AS_A_VOWEL)
+        return "a" if consonant else "an"
     return "an" if folded.startswith(_SILENT_H) else "a"
 
 

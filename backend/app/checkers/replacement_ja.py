@@ -214,12 +214,14 @@ def can_generate(
     doc = pipeline.make_doc(term_text)
     if len(doc) and doc[-1].tag_.startswith("名詞"):
         return True
-    # A stored part of speech that does not inflect accepts no inflected hit.
-    if stored not in (None, PartOfSpeech.OTHER, PartOfSpeech.VERB, PartOfSpeech.ADJECTIVE):
-        return False
     target = _replacement(pipeline, term_text)
     own = _apply(target, "連用形-一般") if target is not None else None
     if target is None or own is None:
+        return False
+    # The stored part of speech accepts only hits of its kind, and the
+    # generator only hits of the term's own kind.
+    own_part = PartOfSpeech.VERB if target.word.kind == "動詞" else PartOfSpeech.ADJECTIVE
+    if stored not in (None, PartOfSpeech.OTHER, own_part):
         return False
     follower = "ます" if target.word.kind == "動詞" else "ない"
     return any(

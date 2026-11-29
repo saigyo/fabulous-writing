@@ -460,14 +460,19 @@ def test_replacement_status_without_the_library_is_base_form(nlp_registry, monke
 
 
 @pytest.mark.parametrize(
-    ("part", "expected"),
+    ("text", "part", "expected"),
     [
-        (PartOfSpeech.VERB, "generated"),
-        (None, "generated"),
-        (PartOfSpeech.NOUN, "base_form"),
-        (PartOfSpeech.ADVERB, "base_form"),
+        ("書く", PartOfSpeech.VERB, "generated"),
+        ("書く", None, "generated"),
+        ("書く", PartOfSpeech.OTHER, "generated"),
+        ("書く", PartOfSpeech.NOUN, "base_form"),
+        ("書く", PartOfSpeech.ADVERB, "base_form"),
+        ("書く", PartOfSpeech.ADJECTIVE, "base_form"),
+        ("美しい", PartOfSpeech.ADJECTIVE, "generated"),
+        ("美しい", PartOfSpeech.VERB, "base_form"),
+        ("サーバー", PartOfSpeech.VERB, "generated"),
     ],
 )
-def test_japanese_replacement_status_follows_the_stored_part(nlp_registry, part, expected):
-    result = check(nlp_registry, JA, "書く", usage=UsageStatus.PREFERRED, part_of_speech=part)
+def test_japanese_replacement_status_follows_the_stored_part(nlp_registry, text, part, expected):
+    result = check(nlp_registry, JA, text, usage=UsageStatus.PREFERRED, part_of_speech=part)
     assert result.replacement == expected
