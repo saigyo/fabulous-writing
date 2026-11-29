@@ -35,6 +35,28 @@ def test_inflect_and_round_trip(lemma, tag, accepted):
     assert lemma in lemmas(form, PART.get(tag, PartOfSpeech.VERB))
 
 
+def test_adjectives_are_not_guessed():
+    assert inflect("significant", "JJR") is None
+    assert inflect("important", "JJS") is None
+    assert inflect("easy", "JJR") == "easier"
+
+
+@pytest.mark.parametrize(
+    ("lemma", "expected"),
+    [
+        ("information", True),
+        ("software", True),
+        ("feedback", True),
+        ("part", True),
+        ("sheep", False),
+        ("document", False),
+        ("c++", False),
+    ],
+)
+def test_plural_may_be_the_lemma(lemma, expected):
+    assert english_forms.plural_may_be_the_lemma(lemma) is expected
+
+
 @pytest.mark.parametrize("lemma", ["", "c++", "a1", "🙂", "a" * 65])
 def test_odd_lemmas_give_none(lemma):
     assert inflect(lemma, "NNS") is None
@@ -80,9 +102,9 @@ def test_second_call_is_cached(monkeypatch):
     calls = []
     real = lemminflect.getInflection
 
-    def counting(lemma, tag):
+    def counting(lemma, tag, **options):
         calls.append((lemma, tag))
-        return real(lemma, tag)
+        return real(lemma, tag, **options)
 
     english_forms._inflect_cached.cache_clear()
     monkeypatch.setattr(lemminflect, "getInflection", counting)

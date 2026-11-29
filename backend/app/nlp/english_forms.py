@@ -29,35 +29,53 @@ _UPOS = {
 }
 
 
-def _plain_word(word: str) -> bool:
+# The library's guesses for unknown adjectives ("significanter") reduce back to
+# the adjective, so no round trip catches them.
+_NOT_GUESSED = frozenset({"JJR", "JJS"})
+
+
+def plain_word(word: str) -> bool:
     return bool(word) and all(c.isalpha() or c == "'" for c in word)
 
 
 @lru_cache(maxsize=10_000)
-def _inflect_cached(lemma: str, tag: str) -> str | None:
+def _inflect_cached(lemma: str, tag: str) -> tuple[str, ...]:
     override = OVERRIDES.get((lemma, tag))
     if override is not None:
-        return override
+        return (override,)
     try:
         from lemminflect import getInflection
 
-        forms = getInflection(lemma, tag=tag)
+        return tuple(getInflection(lemma, tag=tag, inflect_oov=tag not in _NOT_GUESSED))
     except Exception:
-        return None
-    return forms[0] if forms else None
+        return ()
+
+
+def _forms(lemma: str, tag: str) -> tuple[str, ...]:
+    if tag not in FORM_TAGS or len(lemma) > _MAX_LEMMA_LENGTH or not plain_word(lemma):
+        return ()
+    return _inflect_cached(lemma.lower(), tag)
 
 
 def inflect(lemma: str, tag: str) -> str | None:
-    if tag not in FORM_TAGS or len(lemma) > _MAX_LEMMA_LENGTH or not _plain_word(lemma):
-        return None
-    return _inflect_cached(lemma.lower(), tag)
+    forms = _forms(lemma, tag)
+    return forms[0] if forms else None
+
+
+def plural_may_be_the_lemma(lemma: str) -> bool:
+    """True when the library also lists the noun itself as its plural.
+
+    It does so for uncountable nouns ("information") and for nouns used both
+    ways ("part"), and cannot tell the two apart.
+    """
+    return lemma.lower() in _forms(lemma, "NNS")[1:]
 
 
 def lemmas(form: str, part_of_speech: PartOfSpeech) -> frozenset[str]:
     form = form.lower()
     found = {lemma for (lemma, _tag), value in OVERRIDES.items() if value == form}
     upos = _UPOS.get(part_of_speech)
-    if upos is not None and len(form) <= _MAX_LEMMA_LENGTH and _plain_word(form):
+    if upos is not None and len(form) <= _MAX_LEMMA_LENGTH and plain_word(form):
         try:
             from lemminflect import getAllLemmas, getAllLemmasOOV
 
