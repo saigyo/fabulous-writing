@@ -354,6 +354,7 @@ def test_message_quotes_the_hit(store, nlp_registry):
         ],
         ("SQL", None),
         ("URL", None),
+        *[(word, None) for word in ("8-bit", "X-ray", "e-mail", "x", "3D", "'quoted")],
     ],
 )
 def test_article_rule(word, expected):
@@ -378,3 +379,63 @@ def test_other_languages_keep_the_base_form(
     add_concept(store, d, language=language, terms=[term(preferred, P), inflected(forbidden)])
     finding = one(check(store, d, text, nlp_registry, language), text)
     assert summary(finding) == (span, [preferred], True)
+
+
+@pytest.mark.parametrize(
+    ("preferred", "span", "suggestion"),
+    [
+        ("8-bit picture", "image", "8-bit picture"),
+        ("X-ray", "image", "X-ray"),
+        ("e-mail", "image", "e-mail"),
+        ("picture", "an image", "a picture"),
+    ],
+)
+def test_article_is_left_alone_when_its_sound_cannot_be_told(
+    store, nlp_registry, preferred, span, suggestion
+):
+    text = "I drew an image."
+    domain_id = domain(store)
+    add_concept(store, domain_id, language=EN, terms=[term(preferred, P), inflected("image")])
+    finding = one(check(store, domain_id, text, nlp_registry), text)
+    assert (finding.span.text, finding.suggestions) == (span, [suggestion])
+
+
+NOUN, ADJ = PartOfSpeech.NOUN, PartOfSpeech.ADJECTIVE
+
+
+@pytest.mark.parametrize(
+    ("preferred", "part", "forbidden", "forbidden_part", "text"),
+    [
+        ("reboot", None, "file", None, "She filed it."),
+        ("reboot", VERB, "file", VERB, "She filed it."),
+        ("close", None, "file", None, "She filed it."),
+        ("repo", None, "file", None, "We opened two files."),
+        ("document", None, "file", None, "We opened two files."),
+        ("word class", None, "file", None, "We opened two files."),
+        ("C++", None, "file", None, "We opened two files."),
+        ("sign-in", None, "file", None, "We opened two files."),
+        ("easy", ADJ, "big", ADJ, "This one is bigger."),
+        ("significant", ADJ, "big", ADJ, "This one is bigger."),
+        ("quickly", PartOfSpeech.ADVERB, "file", None, "We opened two files."),
+        ("document", PartOfSpeech.ADVERB, "file", None, "We opened two files."),
+    ],
+)
+def test_the_term_check_agrees_with_the_generator(
+    store, nlp_registry, preferred, part, forbidden, forbidden_part, text
+):
+    from app.checkers.replacement_en import can_generate
+
+    domain_id = domain(store)
+    add_concept(
+        store, domain_id, language=EN,
+        terms=[
+            term(preferred, P, part_of_speech=part),
+            inflected(forbidden, part_of_speech=forbidden_part),
+        ],
+    )
+    draft = ConceptTerm(
+        id=0, uid="", text=preferred, usage_status=P, process_status=ProcessStatus.ACTIVE,
+        part_of_speech=part,
+    )
+    (finding,) = check(store, domain_id, text, nlp_registry)
+    assert can_generate(nlp_registry, draft) is (not finding.suggestions_base_form)

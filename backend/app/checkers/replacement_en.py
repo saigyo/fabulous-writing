@@ -9,13 +9,6 @@ from app.services.terminology import ConceptTerm, PartOfSpeech
 if TYPE_CHECKING:
     from app.nlp.registry import NlpRegistry
 
-_FORM_TAGS: dict[PartOfSpeech, frozenset[str]] = {
-    PartOfSpeech.NOUN: frozenset({"NNS"}),
-    PartOfSpeech.PROPER_NOUN: frozenset({"NNS"}),
-    PartOfSpeech.VERB: frozenset({"VBD", "VBN", "VBG", "VBZ"}),
-    PartOfSpeech.ADJECTIVE: frozenset({"JJR", "JJS"}),
-}
-
 _VOWEL_SOUNDING_EXCEPTIONS = (
     "unic", "unif", "unio", "uniq", "unis", "unit", "univ", "use", "usu", "usa", "uti", "ubi",
     "ura", "uri", "uto", "eu", "one", "once",
@@ -32,28 +25,34 @@ def _reduces_to(
     )
 
 
-def _plain(lone: LoneAnalysis) -> bool:
-    return all(map(english_forms.plain_word, lone.tokens))
+def _readable(lone: LoneAnalysis) -> bool:
+    if not all(map(english_forms.plain_word, lone.tokens)):
+        return False
+    return len(lone.tokens) == 1 or part_of_speech_of(lone.head_tag) in english_forms.FORM_TAGS_OF
 
 
 def can_generate(nlp: "NlpRegistry", term: ConceptTerm) -> bool:
     lone = TERM_FORMS.get(nlp, Language.EN, term).lone
-    if lone is None or not _plain(lone):
+    if lone is None or not _readable(lone):
         return False
-    if part_of_speech_of(lone.head_tag) not in _FORM_TAGS:
-        return False
+    lone_part = part_of_speech_of(lone.head_tag)
     stored = term.part_of_speech
-    part = part_of_speech_of(lone.head_tag) if stored in (None, PartOfSpeech.OTHER) else stored
-    return part in _FORM_TAGS
+    if stored in (None, PartOfSpeech.OTHER):
+        part = lone_part if len(lone.tokens) > 1 or lone_part in english_forms.FORM_TAGS_OF else None
+    else:
+        part = stored
+    if part is not None and part not in english_forms.FORM_TAGS_OF:
+        return False
+    if part == PartOfSpeech.ADJECTIVE:
+        return english_forms.inflect(lone.tokens[lone.head_index].lower(), "JJR") is not None
+    return True
 
 
 def generate_english(
     head_token: Any, part: PartOfSpeech, lone: LoneAnalysis, dictionary: Any | None
 ) -> str | None:
     tag = "NNS" if head_token.tag_ == "NNPS" else head_token.tag_
-    if tag not in _FORM_TAGS.get(part, ()) or not _plain(lone):
-        return None
-    if len(lone.tokens) > 1 and part_of_speech_of(lone.head_tag) not in _FORM_TAGS:
+    if tag not in english_forms.FORM_TAGS_OF.get(part, ()) or not _readable(lone):
         return None
     head_text = lone.tokens[lone.head_index]
     form = english_forms.inflect(head_text.lower(), tag)
@@ -86,7 +85,7 @@ def _in_the_spelling_of(head_text: str, form: str) -> str | None:
 
 
 def needed_article(word: str) -> str | None:
-    if word.isupper():
+    if not word[:1].isalpha() or word.isupper() or word[1:2] in ("", "-"):
         return None
     folded = word.lower()
     if folded.startswith(tuple("aeiou")):
