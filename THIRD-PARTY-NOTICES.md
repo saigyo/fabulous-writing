@@ -13249,6 +13249,7 @@ License: LicenseRef-NLM-SPECIALIST-Lexicon
 ````text
 Source: https://lhncbc.nlm.nih.gov/LSG/Projects/lexicon/current/web/termsAndConditions.html
 
+The word data is distributed as derived by LemmInflect 0.2.3 from the SPECIALIST Lexicon; this project does not modify it.
 Terms page retrieved: 2026-11-29
 (Text of the page, markup removed; line wrapping normalised.)
 
