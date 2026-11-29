@@ -243,6 +243,7 @@ export const ja: Messages = {
   termCheckNoModel: '活用形は照合できません。言語モデルがインストールされていません。',
   termCheckNoDictionary: '複合語は照合できません。ドイツ語辞書がインストールされていません。',
   termCheckNoEffect: '禁止語と非推奨語にのみ効果があります。',
+  termCheckReplacementBaseForm: 'この用語による置き換えは、基本形で提案されます。',
   addTerm: '+ 用語',
   removeTerm: '用語を削除',
   removeTermNamed: (text) => `用語「${text}」を削除`,

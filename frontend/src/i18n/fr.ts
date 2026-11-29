@@ -259,6 +259,7 @@ export const fr: Messages = {
   termCheckNoModel: 'Les formes fléchies ne peuvent pas être reconnues : le modèle de langue n’est pas installé.',
   termCheckNoDictionary: 'Les mots composés ne peuvent pas être reconnus : le dictionnaire allemand n’est pas installé.',
   termCheckNoEffect: 'Cela n’a d’effet que sur les termes interdits et déconseillés.',
+  termCheckReplacementBaseForm: 'Les remplacements par ce terme sont proposés à la forme de base.',
   addTerm: '+ Terme',
   removeTerm: 'Retirer le terme',
   removeTermNamed: (text) => `Retirer le terme ${text}`,

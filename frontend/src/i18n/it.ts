@@ -255,6 +255,7 @@ export const it: Messages = {
   termCheckNoModel: 'Le forme flesse non possono essere riconosciute: il modello linguistico non è installato.',
   termCheckNoDictionary: 'I composti non possono essere riconosciuti: il dizionario tedesco non è installato.',
   termCheckNoEffect: 'Ha effetto solo sui termini vietati e sconsigliati.',
+  termCheckReplacementBaseForm: 'Le sostituzioni con questo termine vengono proposte nella forma base.',
   addTerm: '+ Termine',
   removeTerm: 'Rimuovi termine',
   removeTermNamed: (text) => `Rimuovi termine ${text}`,

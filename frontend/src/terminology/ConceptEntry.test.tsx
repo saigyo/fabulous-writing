@@ -1226,6 +1226,28 @@ describe('ConceptEntry term details', () => {
     expect(note.textContent).not.toContain('is not known as')
   })
 
+  it('says that replacements with the term are offered in the base form', async () => {
+    const user = userEvent.setup()
+    answerTermCheck(
+      json(200, {
+        recognised: [],
+        known: null,
+        base_form: null,
+        example: null,
+        needs_example: false,
+        inflections: 'supported',
+        compounds: 'supported',
+        replacement: 'base_form',
+      }),
+    )
+    renderEntry({ concept: conceptOf({ sections: [section(71, 'en', [term(711, 'C++')])] }) })
+    await user.click(button(en.termDetailsOf('C++'), enSection()))
+    const note = await within(enSection()).findByRole('status')
+    await waitFor(() =>
+      expect(note.textContent).toContain('Replacements with this term are offered in the base form.'),
+    )
+  })
+
   it('adds and removes a term', async () => {
     const user = userEvent.setup()
     renderEntry()

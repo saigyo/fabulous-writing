@@ -241,6 +241,7 @@ export const zh: Messages = {
   termCheckNoModel: '无法匹配词形变化:未安装语言模型。',
   termCheckNoDictionary: '无法匹配复合词:未安装德语词典。',
   termCheckNoEffect: '这只对禁用和不推荐的术语有效。',
+  termCheckReplacementBaseForm: '使用此术语的替换建议将以基本形式给出。',
   addTerm: '+ 术语',
   removeTerm: '移除术语',
   removeTermNamed: (text) => `移除术语“${text}”`,

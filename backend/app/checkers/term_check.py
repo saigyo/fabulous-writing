@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.checkers import replacement_en, replacement_ja
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
     MAX_TERM_CONTEXT,
@@ -70,6 +71,7 @@ class TermCheckResult(BaseModel):
     needs_example: bool
     inflections: Literal["supported", "no_model", "unsupported"]
     compounds: Literal["supported", "no_dictionary", "unsupported"]
+    replacement: Literal["generated", "base_form"] | None = None
 
 
 _word_lists: dict[tuple[Language, str | None], dict[PartOfSpeech, frozenset[str]]] = {}
@@ -135,12 +137,8 @@ def _advice(
     return recognised, known if language in _KNOWN_LANGUAGES else None, base
 
 
-def _example(
-    request: TermCheckRequest, nlp: "NlpRegistry", dictionaries_dir: Path | None
-) -> ExampleResult | None:
-    if not request.context:
-        return None
-    draft = ConceptTerm(
+def _draft(request: TermCheckRequest) -> ConceptTerm:
+    return ConceptTerm(
         id=0,
         uid="",
         text=request.text,
@@ -151,8 +149,29 @@ def _example(
         match_inflections=True,
         match_compounds=True,
     )
+
+
+def _replacement(
+    request: TermCheckRequest, nlp: "NlpRegistry"
+) -> Literal["generated", "base_form"] | None:
+    if request.usage_status not in (UsageStatus.PREFERRED, UsageStatus.ADMITTED):
+        return None
+    if request.language == Language.EN:
+        can = replacement_en.can_generate(nlp, _draft(request))
+    elif request.language == Language.JA:
+        can = replacement_ja.can_generate(nlp, request.text)
+    else:
+        return None
+    return "generated" if can else "base_form"
+
+
+def _example(
+    request: TermCheckRequest, nlp: "NlpRegistry", dictionaries_dir: Path | None
+) -> ExampleResult | None:
+    if not request.context:
+        return None
     hits = find_term(
-        request.context, request.language, draft, nlp=nlp, dictionaries_dir=dictionaries_dir
+        request.context, request.language, _draft(request), nlp=nlp, dictionaries_dir=dictionaries_dir
     )
     if not hits:
         return ExampleResult(found=False)
@@ -204,4 +223,5 @@ def check_term(
         needs_example=not any(entry.source in ("dictionary", "example") for entry in recognised),
         inflections=inflections,
         compounds=compounds,
+        replacement=_replacement(request, nlp),
     )

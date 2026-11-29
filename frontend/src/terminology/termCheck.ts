@@ -13,6 +13,7 @@ export type TermCheckNote =
   | { kind: 'noModel' }
   | { kind: 'noDictionary' }
   | { kind: 'noEffect' }
+  | { kind: 'replacementBaseForm' }
 
 export function showsInflections(language: Language): boolean {
   return language !== 'zh'
@@ -67,5 +68,6 @@ export function termCheckNotes(
   }
   if (result.known === false) notes.push({ kind: 'unknown' })
   if (result.needs_example && result.example === null) notes.push({ kind: 'needsExample' })
+  if (result.replacement === 'base_form') notes.push({ kind: 'replacementBaseForm' })
   return notes
 }

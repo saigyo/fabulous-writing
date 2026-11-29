@@ -195,6 +195,7 @@ export interface TermCheckResult {
   needs_example: boolean
   inflections: 'supported' | 'no_model' | 'unsupported'
   compounds: 'supported' | 'no_dictionary' | 'unsupported'
+  replacement?: 'generated' | 'base_form' | null
 }
 
 export interface SectionInput {

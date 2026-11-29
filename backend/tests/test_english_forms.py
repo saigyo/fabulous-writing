@@ -9,7 +9,7 @@ from app.nlp.english_forms import FORM_TAGS, inflect, lemmas
 from app.services.terminology.model import PartOfSpeech
 
 PAIRS = """
-document NNS documents · child NNS children · analysis NNS analyses · index NNS indexes|indices · policy NNS policies · box NNS boxes · leaf NNS leaves · person NNS people|persons · mouse NNS mice · criterion NNS criteria · datum NNS data · sheep NNS sheep · status NNS statuses · virus NNS viruses · directory NNS directories · save VBD saved · save VBG saving · save VBZ saves · save VBN saved · go VBD went · go VBN gone · write VBD wrote · write VBN written · run VBG running · stop VBD stopped · copy VBZ copies · copy VBD copied · set VBD set · choose VBD chose · be VBD was|were · have VBZ has · delete VBG deleting · log VBD logged · sign VBD signed · travel VBD traveled|travelled · panic VBG panicking · lie VBG lying · begin VBN begun · big JJR bigger · big JJS biggest · good JJR better · simple JJS simplest · easy JJR easier · fast JJR faster · dockerize VBD dockerized · dockerize VBG dockerizing · kubelet NNS kubelets · upsert VBD upserted · grok VBG grokking · webhook NNS webhooks · proxy NNS proxies · regex NNS regexes · repo NNS repos · schema NNS schemas|schemata · refactor VBD refactored · deploy VBZ deploys · sync VBG syncing · matrix NNS matrices|matrixes · bus NNS buses · quiz NNS quizzes
+document NNS documents · child NNS children · analysis NNS analyses · index NNS indexes|indices · policy NNS policies · box NNS boxes · leaf NNS leaves · person NNS people|persons · mouse NNS mice · criterion NNS criteria · datum NNS data · sheep NNS sheep · status NNS statuses · virus NNS viruses · directory NNS directories · save VBD saved · save VBG saving · save VBZ saves · save VBN saved · go VBD went · go VBN gone · write VBD wrote · write VBN written · run VBG running · stop VBD stopped · copy VBZ copies · copy VBD copied · set VBD set · choose VBD chose · be VBD was|were · have VBZ has · delete VBG deleting · log VBD logged · sign VBD signed · travel VBD traveled|travelled · panic VBG panicking · lie VBG lying · begin VBN begun · big JJR bigger · big JJS biggest · good JJR better · simple JJS simplest · easy JJR easier · fast JJR faster · dockerize VBD dockerized · dockerize VBG dockerizing · kubelet NNS kubelets · upsert VBD upserted · grok VBG grokking · webhook NNS webhooks · proxy NNS proxies · regex NNS regexes · repo NNS repos · schema NNS schemas|schemata · refactor VBD refactored · deploy VBZ deploys · sync VBG syncing · matrix NNS matrices|matrixes · bus NNS buses · quiz NNS quizzes · metadata NNS metadata
 """
 
 CASES = []
@@ -24,8 +24,8 @@ PART = {
 }
 
 
-def test_there_are_sixty_pairs():
-    assert len(CASES) == 60
+def test_there_are_sixty_one_pairs():
+    assert len(CASES) == 61
 
 
 @pytest.mark.parametrize(("lemma", "tag", "accepted"), CASES, ids=[f"{c[0]}-{c[1]}" for c in CASES])

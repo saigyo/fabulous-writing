@@ -258,6 +258,7 @@ export const es: Messages = {
   termCheckNoModel: 'No se pueden detectar formas flexionadas: el modelo de idioma no está instalado.',
   termCheckNoDictionary: 'No se pueden detectar palabras compuestas: el diccionario alemán no está instalado.',
   termCheckNoEffect: 'Esto solo tiene efecto en los términos prohibidos y desaconsejados.',
+  termCheckReplacementBaseForm: 'Las sustituciones con este término se ofrecen en la forma base.',
   addTerm: '+ Término',
   removeTerm: 'Quitar término',
   removeTermNamed: (text) => `Quitar término ${text}`,

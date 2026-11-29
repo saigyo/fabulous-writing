@@ -122,6 +122,17 @@ describe('termCheckNotes', () => {
   })
 })
 
+describe('the note about replacements', () => {
+  it('comes last and only for base_form', () => {
+    const r = result({ replacement: 'base_form', needs_example: true, base_form: 'file' })
+    expect(kinds(term({ usage_status: 'preferred' }), r).at(-1)).toBe('replacementBaseForm')
+    for (const replacement of ['generated', null, undefined] as const) {
+      expect(kinds(term(), result({ replacement }))).not.toContain('replacementBaseForm')
+    }
+    expect(kinds(term(), quiet)).not.toContain('replacementBaseForm')
+  })
+})
+
 describe('which switches a language shows', () => {
   it('shows inflections everywhere but in Chinese and compounds only in German', () => {
     expect(showsInflections('zh')).toBe(false)

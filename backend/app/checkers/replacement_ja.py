@@ -212,4 +212,12 @@ def can_generate(nlp: "NlpRegistry", term_text: str) -> bool:
     doc = pipeline.make_doc(term_text)
     if len(doc) and doc[-1].tag_.startswith("名詞"):
         return True
-    return _replacement(pipeline, term_text) is not None
+    target = _replacement(pipeline, term_text)
+    own = _apply(target, "連用形-一般") if target is not None else None
+    if target is None or own is None:
+        return False
+    follower = "ます" if target.word.kind == "動詞" else "ない"
+    return any(
+        token.idx + len(token.text) == len(own) and token.lemma_ == target.lemma
+        for token in pipeline.make_doc(own + follower)
+    )
