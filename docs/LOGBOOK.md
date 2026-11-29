@@ -5635,3 +5635,94 @@ Ten tasks by one agent each, three on the top tier (the base-form pass,
 the term check, the dictionary source), the rest on the mid tier. Five
 reviews on the top or mid tier, each with one fix round and a scoped
 re-check. Rulings, measurements and review results are in the plan.
+
+## 2026-11-29 — Terminology T2, part 2: inflected replacements for English and Japanese (PR #236)
+Commits: `7375cb4`…`aed5225`
+
+Second of two pull requests for #206, which is complete with it.
+
+**What was built**
+
+- **English replacements take the form of the word they replace**:
+  "files" to "documents", "logged in" to "signed in", "parts of speech"
+  to "word classes". The forms come from LemmInflect 0.2.3, imported in
+  `app/nlp/english_forms.py` only and on first use. The head of the
+  replacement keeps its spelling ("VM" to "VMs").
+- **The English article follows** ("a faster way" to "an easier way"),
+  also for a hit in its base form when the term has the switch on. The
+  finding's span grows to include the article; a grown span that loses
+  against another finding, in the same domain or another, is taken back.
+- **Japanese replacements** from a conjugation table in the project:
+  godan rows, ichidan, する, 来る and い-adjectives, with the particle when
+  its voicing changes ("読み込んで" to "書いて").
+- **Term check**: a `replacement` field and a note in the editor on a
+  preferred or admitted term whose forms cannot be generated.
+- `docs/scratch-server.md`: how to start and stop a second copy of the
+  application for trials.
+
+**Decisions**
+
+- **Rules for English and Japanese, an LLM for the rest.** German, French,
+  Spanish and Italian keep the base form with "Suggest fix"; the check of
+  such replacements is #229.
+- **A generator declines whenever it is not sure**, and the suggestion
+  stays the base form with its note. Every generated form must reduce
+  back to the replacement (round trip); a hit only the spelling dictionary
+  supports gets no form; comparatives are not guessed for unknown
+  adjectives.
+- **LemmInflect from the original repository, unchanged.** It has had no
+  release since 2022; forking or replacing it is #235. Its word data
+  derives from the NIH SPECIALIST Lexicon, whose terms are carried in
+  `THIRD-PARTY-NOTICES.md` as a curated entry. LemmInflect does not record
+  the lexicon release; the notice says what is known.
+- **Stanza not adopted**: large dependencies and higher CPU use. Measuring
+  the larger spaCy models is #234.
+- **Uncountable nouns are decided by the English spelling dictionary.**
+  The rule first given by the controller ("use the noun itself when the
+  library lists it among its plurals") was wrong; the library does that
+  for "part" and "class" too.
+
+**What the reviews found**
+
+- Plan review, two rounds: four expected results in the test tables were
+  wrong against the pipelines; the 未然形 was generated before れる and
+  せる; several replacements with different spans and a grown span across
+  domains were undefined.
+- R1 (Tasks 1 to 3): made-up comparatives that passed the round trip
+  ("significanter"), capitals inside a head lost ("Vms"), a finding lost
+  depending on the order of domains, plurals of uncountable nouns, the
+  仮定形 without ば, the article across a line break.
+- Final review: the editor's answer disagreed with the generator; "a
+  8-bit picture". The fix wave introduced a wrong answer for "delete",
+  "select" and "open", fixed in a follow-up.
+- Copilot, two rounds, six findings, all valid: "an unary operation" and
+  "a onerous task"; "We was ready." for the replacement "be"; the editor
+  claimed forms for English nouns and verbs without trying them; the
+  Japanese editor answer ignored the stored part of speech, and after the
+  first fix still a verb stored as an adjective.
+
+**Verification**
+
+Backend 2426 passed on SQLite and 3012 on Postgres; suite runtime
+unchanged against the start of the branch. Frontend 1409 tests, lint with
+the seven warnings that were there before, build. Browser trial on a
+scratch stack: generated suggestions applied by click in English and
+Japanese give the right text. Measured on a text with 200 generated
+forms: 7 to 10 ms added with a warm cache, about 0.8 ms per form the
+first time, about 0.3 s for the first use of the library in a process.
+The Japanese was written and checked by models only.
+
+**Known limits**
+
+A replacement without a stored part of speech takes that of the word it
+replaces ("We sorted the list." with "word class" gives "word classed").
+"more significant" is not generated. The past of "be" is not generated.
+A generated plural can match another concept's forbidden term. Any error
+of the library switches English forms off until the process restarts.
+
+**Execution**
+
+Five tasks by one agent each, two on the top tier (English and Japanese
+replacements). One review after Task 3 and one of the whole branch, each
+with a fix round and a re-check. Rulings, measurements and review results
+are in the plan.
