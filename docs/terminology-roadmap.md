@@ -89,6 +89,7 @@ Follow-ups, each a sub-issue of #150 with its own spec, plan and PR:
 | #228 | Japanese spelling variants: one term covers all spellings of a word |
 | #229 | LLM-based replacements for German, French, Spanish and Italian: check of the result against the termbase, agreement of surrounding words |
 | #230 | Exact and casing matching for the western languages on token matching, replacing the per-term scan |
+| #237 | Inflected forms inside hyphenated words ("Mails" in "E-Mails", "Verträge" in "Handy-Verträge") and of multi-word terms across line breaks |
 
 ### T3 — Term extraction
 
