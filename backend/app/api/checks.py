@@ -117,7 +117,12 @@ async def create_check(
                 # checker's store read is owner-scoped (spec §5.2), so there is
                 # no id vetting to do here and no existence leak to cause.
                 more = checker.check(
-                    body.text, body.language, domain_id, owner_id=user.id, analysis=analysis
+                    body.text,
+                    body.language,
+                    domain_id,
+                    owner_id=user.id,
+                    analysis=analysis,
+                    earlier=findings,
                 )
                 findings.extend(drop_duplicates(more, findings))
             job.add_findings("terminology", findings)

@@ -227,6 +227,35 @@ def test_check_overlapping_domains_deduped(tmp_path: Path) -> None:
     assert len(findings) == 1
 
 
+def test_grown_span_is_taken_back_across_domains(tmp_path: Path) -> None:
+    settings = Settings(db_path=tmp_path / "t.db", rules_dir=RULES_DIR, seed_terminology=False)
+    client = TestClient(create_app(settings))
+    client.headers.update(auth_headers(client))
+    first = client.post("/api/domains", json={"name": "Articles"}).json()["id"]
+    second = client.post("/api/domains", json={"name": "Style"}).json()["id"]
+    assert post_concept(client, first, forbidden=["a"]).status_code == 201
+    section = {
+        "language": "en",
+        "terms": [
+            {"text": "easy", "usage_status": "preferred", "process_status": "active"},
+            {"text": "fast", "usage_status": "forbidden", "process_status": "active",
+             "match_inflections": True},
+        ],
+    }
+    assert client.post(
+        f"/api/domains/{second}/concepts", json={"sections": [section]}
+    ).status_code == 201
+    body = {"text": "It is a faster way.", "language": "en",
+            "domain_ids": [first, second], "checkers": ["terminology"]}
+    findings = client.post("/api/checks", json=body).json()["findings"]
+    assert [
+        (f["span"], f["suggestions"], f["suggestions_base_form"]) for f in findings
+    ] == [
+        ({"start": 6, "end": 7, "text": "a"}, [], False),
+        ({"start": 8, "end": 14, "text": "faster"}, ["easy"], True),
+    ]
+
+
 def test_check_with_rule_config(client: TestClient) -> None:
     body = {"text": "This is very good. The cat cat sat.", "language": "en",
             "checkers": ["rules"],
