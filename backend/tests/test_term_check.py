@@ -409,6 +409,11 @@ def test_endpoint_answers_and_leaves_the_store_alone(client):
         (EN, "reboot", UsageStatus.PREFERRED, "generated"),
         (EN, "close", UsageStatus.PREFERRED, "generated"),
         (EN, "repo", UsageStatus.PREFERRED, "generated"),
+        *[(EN, word, UsageStatus.PREFERRED, "generated") for word in ("delete", "select", "open", "easy")],
+        *[
+            (EN, word, UsageStatus.PREFERRED, "base_form")
+            for word in ("significant", "important", "robust", "offline")
+        ],
         (JA, "書く", UsageStatus.PREFERRED, "generated"),
         (JA, "ロードする", UsageStatus.PREFERRED, "generated"),
         (JA, "サーバー", UsageStatus.PREFERRED, "generated"),
@@ -430,6 +435,7 @@ def test_replacement_status(nlp_registry, language, text, usage, expected):
         ("document", PartOfSpeech.OTHER, "generated"),
         ("significant", PartOfSpeech.ADJECTIVE, "base_form"),
         ("easy", PartOfSpeech.ADJECTIVE, "generated"),
+        ("delete", PartOfSpeech.ADJECTIVE, "base_form"),
     ],
 )
 def test_replacement_status_needs_head_and_stored_part_to_take_forms(
