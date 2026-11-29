@@ -1,0 +1,2380 @@
+{
+  "de": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 21,
+        "end": 26,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'LOGIN'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 57,
+        "end": 62,
+        "text": "LOGIN"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'anmeldung'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 182,
+        "end": 191,
+        "text": "anmeldung"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'anmeldung'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 226,
+        "end": 235,
+        "text": "anmeldung"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'Github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "span": {
+        "start": 267,
+        "end": 273,
+        "text": "Github"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "span": {
+        "start": 306,
+        "end": 312,
+        "text": "github"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'macOS' instead of 'MacOS'.",
+      "suggestions": [
+        "macOS"
+      ],
+      "span": {
+        "start": 424,
+        "end": 429,
+        "text": "MacOS"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'macOS' instead of 'Mac OS'.",
+      "suggestions": [
+        "macOS"
+      ],
+      "span": {
+        "start": 461,
+        "end": 467,
+        "text": "Mac OS"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "'eigentlich' is forbidden.",
+      "suggestions": [],
+      "span": {
+        "start": 496,
+        "end": 506,
+        "text": "eigentlich"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Rechner' instead of 'PC'.",
+      "suggestions": [
+        "Rechner"
+      ],
+      "span": {
+        "start": 578,
+        "end": 580,
+        "text": "PC"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nachricht' instead of 'Mail'.",
+      "suggestions": [
+        "Nachricht"
+      ],
+      "span": {
+        "start": 635,
+        "end": 639,
+        "text": "Mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobiltelefon' instead of 'Handy'.",
+      "suggestions": [
+        "Mobiltelefon"
+      ],
+      "span": {
+        "start": 664,
+        "end": 669,
+        "text": "Handy"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobiltelefon' instead of 'Handy'.",
+      "suggestions": [
+        "Mobiltelefon"
+      ],
+      "span": {
+        "start": 749,
+        "end": 754,
+        "text": "Handy"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobiltelefon' instead of 'Handy'.",
+      "suggestions": [
+        "Mobiltelefon"
+      ],
+      "span": {
+        "start": 781,
+        "end": 786,
+        "text": "Handy"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nachricht' instead of 'E-Mail'.",
+      "suggestions": [
+        "Nachricht"
+      ],
+      "span": {
+        "start": 815,
+        "end": 821,
+        "text": "E-Mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nachricht' instead of 'E-Mail'.",
+      "suggestions": [
+        "Nachricht"
+      ],
+      "span": {
+        "start": 846,
+        "end": 852,
+        "text": "E-Mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anschrift' instead of 'E-Mail-Adresse'.",
+      "suggestions": [
+        "Anschrift"
+      ],
+      "span": {
+        "start": 846,
+        "end": 860,
+        "text": "E-Mail-Adresse"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Netz' instead of 'Web'.",
+      "suggestions": [
+        "Netz"
+      ],
+      "span": {
+        "start": 954,
+        "end": 957,
+        "text": "Web"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Netz' instead of 'web'.",
+      "suggestions": [
+        "Netz"
+      ],
+      "span": {
+        "start": 1033,
+        "end": 1036,
+        "text": "web"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Netz' instead of 'web'.",
+      "suggestions": [
+        "Netz"
+      ],
+      "span": {
+        "start": 1049,
+        "end": 1052,
+        "text": "web"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'in Betrieb nehmen' instead of 'in Gang setzen'.",
+      "suggestions": [
+        "in Betrieb nehmen"
+      ],
+      "span": {
+        "start": 1088,
+        "end": 1102,
+        "text": "in Gang setzen"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Stand der Technik' instead of 'State\u00a0of\u00a0the\u00a0Art'.",
+      "suggestions": [
+        "Stand der Technik"
+      ],
+      "span": {
+        "start": 1436,
+        "end": 1452,
+        "text": "State\u00a0of\u00a0the\u00a0Art"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'z. B.' instead of 'z.B.'.",
+      "suggestions": [
+        "z. B."
+      ],
+      "span": {
+        "start": 1676,
+        "end": 1680,
+        "text": "z.B."
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nummer' instead of 'Nr'.",
+      "suggestions": [
+        "Nummer"
+      ],
+      "span": {
+        "start": 1815,
+        "end": 1817,
+        "text": "Nr"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nummer' instead of 'Nr'.",
+      "suggestions": [
+        "Nummer"
+      ],
+      "span": {
+        "start": 1843,
+        "end": 1845,
+        "text": "Nr"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use '.NET' instead of '.Net'.",
+      "suggestions": [
+        ".NET"
+      ],
+      "span": {
+        "start": 1999,
+        "end": 2003,
+        "text": ".Net"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use '.NET' instead of 'dotnet'.",
+      "suggestions": [
+        ".NET"
+      ],
+      "span": {
+        "start": 2038,
+        "end": 2044,
+        "text": "dotnet"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'C#' instead of 'C-Sharp'.",
+      "suggestions": [
+        "C#"
+      ],
+      "span": {
+        "start": 2141,
+        "end": 2148,
+        "text": "C-Sharp"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'C++' instead of 'c++'.",
+      "suggestions": [
+        "C++"
+      ],
+      "span": {
+        "start": 2215,
+        "end": 2218,
+        "text": "c++"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'C++' instead of 'CPP'.",
+      "suggestions": [
+        "C++"
+      ],
+      "span": {
+        "start": 2287,
+        "end": 2290,
+        "text": "CPP"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'und' instead of '&'.",
+      "suggestions": [
+        "und"
+      ],
+      "span": {
+        "start": 2356,
+        "end": 2357,
+        "text": "&"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'rund um die Uhr' instead of '24/7'.",
+      "suggestions": [
+        "rund um die Uhr"
+      ],
+      "span": {
+        "start": 2389,
+        "end": 2393,
+        "text": "24/7"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ISO 9001' instead of 'iso 9001'.",
+      "suggestions": [
+        "ISO 9001"
+      ],
+      "span": {
+        "start": 2447,
+        "end": 2455,
+        "text": "iso 9001"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ISO 9001' instead of 'ISO9001'.",
+      "suggestions": [
+        "ISO 9001"
+      ],
+      "span": {
+        "start": 2587,
+        "end": 2594,
+        "text": "ISO9001"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Visual Studio Code' instead of 'visual studio code'.",
+      "suggestions": [
+        "Visual Studio Code"
+      ],
+      "span": {
+        "start": 2620,
+        "end": 2638,
+        "text": "visual studio code"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Kennwort' instead of 'Passwort '.",
+      "suggestions": [
+        "Kennwort"
+      ],
+      "span": {
+        "start": 2755,
+        "end": 2764,
+        "text": "Passwort "
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2817,
+        "end": 2822,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2830,
+        "end": 2835,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2843,
+        "end": 2848,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2854,
+        "end": 2859,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2883,
+        "end": 2888,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2898,
+        "end": 2903,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2908,
+        "end": 2913,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2921,
+        "end": 2926,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2985,
+        "end": 2990,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2992,
+        "end": 2997,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 2999,
+        "end": 3004,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 3006,
+        "end": 3011,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 3013,
+        "end": 3018,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 3027,
+        "end": 3032,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 3068,
+        "end": 3073,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 3087,
+        "end": 3092,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 3102,
+        "end": 3107,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "span": {
+        "start": 3155,
+        "end": 3160,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Straße' instead of 'Strasse'.",
+      "suggestions": [
+        "Straße"
+      ],
+      "span": {
+        "start": 3189,
+        "end": 3196,
+        "text": "Strasse"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Straße' instead of 'STRASSE'.",
+      "suggestions": [
+        "Straße"
+      ],
+      "span": {
+        "start": 3223,
+        "end": 3230,
+        "text": "STRASSE"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'nebenbei' instead of 'übrigens'.",
+      "suggestions": [
+        "nebenbei"
+      ],
+      "span": {
+        "start": 3294,
+        "end": 3302,
+        "text": "übrigens"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'nebenbei' instead of 'ÜBRIGENS'.",
+      "suggestions": [
+        "nebenbei"
+      ],
+      "span": {
+        "start": 3328,
+        "end": 3336,
+        "text": "ÜBRIGENS"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sehr' instead of 'sehr sehr'.",
+      "suggestions": [
+        "sehr"
+      ],
+      "span": {
+        "start": 3509,
+        "end": 3518,
+        "text": "sehr sehr"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sehr' instead of 'sehr sehr'.",
+      "suggestions": [
+        "sehr"
+      ],
+      "span": {
+        "start": 3549,
+        "end": 3558,
+        "text": "sehr sehr"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sehr' instead of 'sehr sehr'.",
+      "suggestions": [
+        "sehr"
+      ],
+      "span": {
+        "start": 3559,
+        "end": 3568,
+        "text": "sehr sehr"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use '3D-Druck' instead of '3D Druck'.",
+      "suggestions": [
+        "3D-Druck"
+      ],
+      "span": {
+        "start": 3590,
+        "end": 3598,
+        "text": "3D Druck"
+      }
+    }
+  ],
+  "en": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sign in' instead of 'login'.",
+      "suggestions": [
+        "sign in"
+      ],
+      "span": {
+        "start": 18,
+        "end": 23,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sign in' instead of 'LOGIN'.",
+      "suggestions": [
+        "sign in"
+      ],
+      "span": {
+        "start": 48,
+        "end": 53,
+        "text": "LOGIN"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sign in' instead of 'log in'.",
+      "suggestions": [
+        "sign in"
+      ],
+      "span": {
+        "start": 118,
+        "end": 124,
+        "text": "log in"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sign in' instead of 'Sign in'.",
+      "suggestions": [
+        "sign in"
+      ],
+      "span": {
+        "start": 385,
+        "end": 392,
+        "text": "Sign in"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sign in' instead of 'SIGN IN'.",
+      "suggestions": [
+        "sign in"
+      ],
+      "span": {
+        "start": 514,
+        "end": 521,
+        "text": "SIGN IN"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'cannot' instead of 'can not'.",
+      "suggestions": [
+        "cannot"
+      ],
+      "span": {
+        "start": 545,
+        "end": 552,
+        "text": "can not"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'email' instead of 'e-mail'.",
+      "suggestions": [
+        "email"
+      ],
+      "span": {
+        "start": 658,
+        "end": 664,
+        "text": "e-mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'email' instead of 'E-Mail'.",
+      "suggestions": [
+        "email"
+      ],
+      "span": {
+        "start": 692,
+        "end": 698,
+        "text": "E-Mail"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'email' instead of 'mail'.",
+      "suggestions": [
+        "email"
+      ],
+      "span": {
+        "start": 766,
+        "end": 770,
+        "text": "mail"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'email' instead of 'mail'.",
+      "suggestions": [
+        "email"
+      ],
+      "span": {
+        "start": 801,
+        "end": 805,
+        "text": "mail"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'email' instead of 'mail'.",
+      "suggestions": [
+        "email"
+      ],
+      "span": {
+        "start": 836,
+        "end": 840,
+        "text": "mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'C#' instead of 'C sharp'.",
+      "suggestions": [
+        "C#"
+      ],
+      "span": {
+        "start": 1238,
+        "end": 1245,
+        "text": "C sharp"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Node.js' instead of 'node.js'.",
+      "suggestions": [
+        "Node.js"
+      ],
+      "span": {
+        "start": 1274,
+        "end": 1281,
+        "text": "node.js"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Node.js' instead of 'Node.JS'.",
+      "suggestions": [
+        "Node.js"
+      ],
+      "span": {
+        "start": 1310,
+        "end": 1317,
+        "text": "Node.JS"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Node.js' instead of 'NodeJS'.",
+      "suggestions": [
+        "Node.js"
+      ],
+      "span": {
+        "start": 1382,
+        "end": 1388,
+        "text": "NodeJS"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use '.NET' instead of '.Net'.",
+      "suggestions": [
+        ".NET"
+      ],
+      "span": {
+        "start": 1453,
+        "end": 1457,
+        "text": ".Net"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'and' instead of '&'.",
+      "suggestions": [
+        "and"
+      ],
+      "span": {
+        "start": 1549,
+        "end": 1550,
+        "text": "&"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'O'Reilly' instead of 'o'reilly'.",
+      "suggestions": [
+        "O'Reilly"
+      ],
+      "span": {
+        "start": 1575,
+        "end": 1583,
+        "text": "o'reilly"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'do not' instead of 'don't'.",
+      "suggestions": [
+        "do not"
+      ],
+      "span": {
+        "start": 1672,
+        "end": 1677,
+        "text": "don't"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'do not' instead of 'Don't'.",
+      "suggestions": [
+        "do not"
+      ],
+      "span": {
+        "start": 1705,
+        "end": 1710,
+        "text": "Don't"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'United States' instead of 'U.S.'.",
+      "suggestions": [
+        "United States"
+      ],
+      "span": {
+        "start": 1795,
+        "end": 1799,
+        "text": "U.S."
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'current' instead of 'state of the art'.",
+      "suggestions": [
+        "current"
+      ],
+      "span": {
+        "start": 1897,
+        "end": 1913,
+        "text": "state of the art"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Windows 11' instead of 'windows 11'.",
+      "suggestions": [
+        "Windows 11"
+      ],
+      "span": {
+        "start": 2044,
+        "end": 2054,
+        "text": "windows 11"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Windows 11' instead of 'Win11'.",
+      "suggestions": [
+        "Windows 11"
+      ],
+      "span": {
+        "start": 2158,
+        "end": 2163,
+        "text": "Win11"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'or' instead of 'and/or'.",
+      "suggestions": [
+        "or"
+      ],
+      "span": {
+        "start": 2187,
+        "end": 2193,
+        "text": "and/or"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'Github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "span": {
+        "start": 2246,
+        "end": 2252,
+        "text": "Github"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "span": {
+        "start": 2279,
+        "end": 2285,
+        "text": "github"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'start' instead of 'boot up'.",
+      "suggestions": [
+        "start"
+      ],
+      "span": {
+        "start": 2381,
+        "end": 2388,
+        "text": "boot up"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'very' instead of 'very very'.",
+      "suggestions": [
+        "very"
+      ],
+      "span": {
+        "start": 2450,
+        "end": 2459,
+        "text": "very very"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use '™' instead of '(TM)'.",
+      "suggestions": [
+        "™"
+      ],
+      "span": {
+        "start": 2544,
+        "end": 2548,
+        "text": "(TM)"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'application' instead of 'app'.",
+      "suggestions": [
+        "application"
+      ],
+      "span": {
+        "start": 2571,
+        "end": 2574,
+        "text": "app"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'application' instead of 'app'.",
+      "suggestions": [
+        "application"
+      ],
+      "span": {
+        "start": 2586,
+        "end": 2589,
+        "text": "app"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'application' instead of 'app'.",
+      "suggestions": [
+        "application"
+      ],
+      "span": {
+        "start": 2601,
+        "end": 2604,
+        "text": "app"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'application' instead of 'app'.",
+      "suggestions": [
+        "application"
+      ],
+      "span": {
+        "start": 2617,
+        "end": 2620,
+        "text": "app"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'application' instead of 'app'.",
+      "suggestions": [
+        "application"
+      ],
+      "span": {
+        "start": 2628,
+        "end": 2631,
+        "text": "app"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'application' instead of 'app'.",
+      "suggestions": [
+        "application"
+      ],
+      "span": {
+        "start": 2642,
+        "end": 2645,
+        "text": "app"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'application' instead of 'app'.",
+      "suggestions": [
+        "application"
+      ],
+      "span": {
+        "start": 2735,
+        "end": 2738,
+        "text": "app"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "'basically' is forbidden.",
+      "suggestions": [],
+      "span": {
+        "start": 2772,
+        "end": 2781,
+        "text": "basically"
+      }
+    }
+  ],
+  "fr": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'courriel' instead of 'e-mail'.",
+      "suggestions": [
+        "courriel"
+      ],
+      "span": {
+        "start": 22,
+        "end": 28,
+        "text": "e-mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'courriel' instead of 'email'.",
+      "suggestions": [
+        "courriel"
+      ],
+      "span": {
+        "start": 60,
+        "end": 65,
+        "text": "email"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'courriel' instead of 'mail'.",
+      "suggestions": [
+        "courriel"
+      ],
+      "span": {
+        "start": 97,
+        "end": 101,
+        "text": "mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ordinateur' instead of 'ordi'.",
+      "suggestions": [
+        "ordinateur"
+      ],
+      "span": {
+        "start": 172,
+        "end": 176,
+        "text": "ordi"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ordinateur' instead of 'ordi'.",
+      "suggestions": [
+        "ordinateur"
+      ],
+      "span": {
+        "start": 211,
+        "end": 215,
+        "text": "ordi"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ordinateur' instead of 'ordi'.",
+      "suggestions": [
+        "ordinateur"
+      ],
+      "span": {
+        "start": 250,
+        "end": 254,
+        "text": "ordi"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ce jour' instead of 'aujourd'hui'.",
+      "suggestions": [
+        "ce jour"
+      ],
+      "span": {
+        "start": 320,
+        "end": 331,
+        "text": "aujourd'hui"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ce jour' instead of 'Aujourd'hui'.",
+      "suggestions": [
+        "ce jour"
+      ],
+      "span": {
+        "start": 359,
+        "end": 370,
+        "text": "Aujourd'hui"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'fin de semaine' instead of 'week-end'.",
+      "suggestions": [
+        "fin de semaine"
+      ],
+      "span": {
+        "start": 590,
+        "end": 598,
+        "text": "week-end"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'rendez-vous' instead of 'Rendez-vous'.",
+      "suggestions": [
+        "rendez-vous"
+      ],
+      "span": {
+        "start": 677,
+        "end": 688,
+        "text": "Rendez-vous"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'connexion' instead of 'login'.",
+      "suggestions": [
+        "connexion"
+      ],
+      "span": {
+        "start": 794,
+        "end": 799,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'connexion' instead of 'login'.",
+      "suggestions": [
+        "connexion"
+      ],
+      "span": {
+        "start": 827,
+        "end": 832,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'connexion' instead of 'login'.",
+      "suggestions": [
+        "connexion"
+      ],
+      "span": {
+        "start": 852,
+        "end": 857,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'connexion' instead of 'login'.",
+      "suggestions": [
+        "connexion"
+      ],
+      "span": {
+        "start": 885,
+        "end": 890,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'connexion' instead of 'Connexion'.",
+      "suggestions": [
+        "connexion"
+      ],
+      "span": {
+        "start": 917,
+        "end": 926,
+        "text": "Connexion"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'actualiser' instead of 'mettre à jour'.",
+      "suggestions": [
+        "actualiser"
+      ],
+      "span": {
+        "start": 958,
+        "end": 971,
+        "text": "mettre à jour"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'évènement' instead of 'événement'.",
+      "suggestions": [
+        "évènement"
+      ],
+      "span": {
+        "start": 1126,
+        "end": 1135,
+        "text": "événement"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'évènement' instead of 'ÉVÉNEMENT'.",
+      "suggestions": [
+        "évènement"
+      ],
+      "span": {
+        "start": 1157,
+        "end": 1166,
+        "text": "ÉVÉNEMENT"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'œuvre' instead of 'oeuvre'.",
+      "suggestions": [
+        "œuvre"
+      ],
+      "span": {
+        "start": 1239,
+        "end": 1245,
+        "text": "oeuvre"
+      }
+    }
+  ],
+  "es": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'correo electrónico' instead of 'email'.",
+      "suggestions": [
+        "correo electrónico"
+      ],
+      "span": {
+        "start": 20,
+        "end": 25,
+        "text": "email"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'correo electrónico' instead of 'correo-e'.",
+      "suggestions": [
+        "correo electrónico"
+      ],
+      "span": {
+        "start": 52,
+        "end": 60,
+        "text": "correo-e"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'correo electrónico' instead of 'mail'.",
+      "suggestions": [
+        "correo electrónico"
+      ],
+      "span": {
+        "start": 89,
+        "end": 93,
+        "text": "mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'en línea' instead of 'online'.",
+      "suggestions": [
+        "en línea"
+      ],
+      "span": {
+        "start": 157,
+        "end": 163,
+        "text": "online"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'en línea' instead of 'online'.",
+      "suggestions": [
+        "en línea"
+      ],
+      "span": {
+        "start": 195,
+        "end": 201,
+        "text": "online"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'EE. UU.' instead of 'EEUU'.",
+      "suggestions": [
+        "EE. UU."
+      ],
+      "span": {
+        "start": 308,
+        "end": 312,
+        "text": "EEUU"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'inicio de sesión' instead of 'login'.",
+      "suggestions": [
+        "inicio de sesión"
+      ],
+      "span": {
+        "start": 519,
+        "end": 524,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'inicio de sesión' instead of 'Login'.",
+      "suggestions": [
+        "inicio de sesión"
+      ],
+      "span": {
+        "start": 527,
+        "end": 532,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'inicio de sesión' instead of 'login'.",
+      "suggestions": [
+        "inicio de sesión"
+      ],
+      "span": {
+        "start": 537,
+        "end": 542,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'contraseña' instead of 'Contraseña'.",
+      "suggestions": [
+        "contraseña"
+      ],
+      "span": {
+        "start": 567,
+        "end": 577,
+        "text": "Contraseña"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'contraseña' instead of 'CONTRASEÑA'.",
+      "suggestions": [
+        "contraseña"
+      ],
+      "span": {
+        "start": 608,
+        "end": 618,
+        "text": "CONTRASEÑA"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'contraseña' instead of 'password'.",
+      "suggestions": [
+        "contraseña"
+      ],
+      "span": {
+        "start": 686,
+        "end": 694,
+        "text": "password"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'pulsar' instead of 'hacer clic'.",
+      "suggestions": [
+        "pulsar"
+      ],
+      "span": {
+        "start": 719,
+        "end": 729,
+        "text": "hacer clic"
+      }
+    }
+  ],
+  "it": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'posta elettronica' instead of 'e-mail'.",
+      "suggestions": [
+        "posta elettronica"
+      ],
+      "span": {
+        "start": 21,
+        "end": 27,
+        "text": "e-mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'posta elettronica' instead of 'email'.",
+      "suggestions": [
+        "posta elettronica"
+      ],
+      "span": {
+        "start": 56,
+        "end": 61,
+        "text": "email"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'posta elettronica' instead of 'mail'.",
+      "suggestions": [
+        "posta elettronica"
+      ],
+      "span": {
+        "start": 90,
+        "end": 94,
+        "text": "mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'utente' instead of 'user'.",
+      "suggestions": [
+        "utente"
+      ],
+      "span": {
+        "start": 160,
+        "end": 164,
+        "text": "user"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'utente' instead of 'user'.",
+      "suggestions": [
+        "utente"
+      ],
+      "span": {
+        "start": 193,
+        "end": 197,
+        "text": "user"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'utente' instead of 'user'.",
+      "suggestions": [
+        "utente"
+      ],
+      "span": {
+        "start": 228,
+        "end": 232,
+        "text": "user"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'qual è' instead of 'qual'è'.",
+      "suggestions": [
+        "qual è"
+      ],
+      "span": {
+        "start": 437,
+        "end": 443,
+        "text": "qual'è"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'po'' instead of 'pò'.",
+      "suggestions": [
+        "po'"
+      ],
+      "span": {
+        "start": 510,
+        "end": 512,
+        "text": "pò"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'accedere' instead of 'fare il login'.",
+      "suggestions": [
+        "accedere"
+      ],
+      "span": {
+        "start": 660,
+        "end": 673,
+        "text": "fare il login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'accesso' instead of 'login'.",
+      "suggestions": [
+        "accesso"
+      ],
+      "span": {
+        "start": 668,
+        "end": 673,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'accesso' instead of 'login'.",
+      "suggestions": [
+        "accesso"
+      ],
+      "span": {
+        "start": 704,
+        "end": 709,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'accesso' instead of 'login'.",
+      "suggestions": [
+        "accesso"
+      ],
+      "span": {
+        "start": 740,
+        "end": 745,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'accesso' instead of 'Accesso'.",
+      "suggestions": [
+        "accesso"
+      ],
+      "span": {
+        "start": 770,
+        "end": 777,
+        "text": "Accesso"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'perché' instead of 'perchè'.",
+      "suggestions": [
+        "perché"
+      ],
+      "span": {
+        "start": 843,
+        "end": 849,
+        "text": "perchè"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'perché' instead of 'PERCHÈ'.",
+      "suggestions": [
+        "perché"
+      ],
+      "span": {
+        "start": 872,
+        "end": 878,
+        "text": "PERCHÈ"
+      }
+    }
+  ],
+  "ja": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'ログイン' instead of 'サインイン'.",
+      "suggestions": [
+        "ログイン"
+      ],
+      "span": {
+        "start": 35,
+        "end": 40,
+        "text": "サインイン"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "span": {
+        "start": 64,
+        "end": 70,
+        "text": "github"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'ギットハブ'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "span": {
+        "start": 114,
+        "end": 119,
+        "text": "ギットハブ"
+      }
+    }
+  ],
+  "zh": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use '登录' instead of '登入'.",
+      "suggestions": [
+        "登录"
+      ],
+      "span": {
+        "start": 34,
+        "end": 36,
+        "text": "登入"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "span": {
+        "start": 56,
+        "end": 62,
+        "text": "github"
+      }
+    }
+  ],
+  "de-switches": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Datei' instead of 'File'.",
+      "suggestions": [
+        "Datei"
+      ],
+      "span": {
+        "start": 24,
+        "end": 28,
+        "text": "File"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Datei' instead of 'Files'.",
+      "suggestions": [
+        "Datei"
+      ],
+      "span": {
+        "start": 62,
+        "end": 67,
+        "text": "Files"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobiltelefon' instead of 'Handys'.",
+      "suggestions": [
+        "Mobiltelefon"
+      ],
+      "span": {
+        "start": 101,
+        "end": 107,
+        "text": "Handys"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "'Handyvertrag' contains 'Handy'. Use 'Mobiltelefon' instead.",
+      "suggestions": [],
+      "span": {
+        "start": 141,
+        "end": 153,
+        "text": "Handyvertrag"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobiltelefon' instead of 'Handy'.",
+      "suggestions": [
+        "Mobiltelefon"
+      ],
+      "span": {
+        "start": 186,
+        "end": 191,
+        "text": "Handy"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Abkommen' instead of 'Vertrag'.",
+      "suggestions": [
+        "Abkommen"
+      ],
+      "span": {
+        "start": 192,
+        "end": 199,
+        "text": "Vertrag"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobiltelefon' instead of 'Handy'.",
+      "suggestions": [
+        "Mobiltelefon"
+      ],
+      "span": {
+        "start": 232,
+        "end": 237,
+        "text": "Handy"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Abkommen' instead of 'Verträge'.",
+      "suggestions": [
+        "Abkommen"
+      ],
+      "span": {
+        "start": 280,
+        "end": 288,
+        "text": "Verträge"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobilgerät' instead of 'mobiles Gerät'.",
+      "suggestions": [
+        "Mobilgerät"
+      ],
+      "span": {
+        "start": 322,
+        "end": 335,
+        "text": "mobiles Gerät"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Mobilgerät' instead of 'mobile Geräte'.",
+      "suggestions": [
+        "Mobilgerät"
+      ],
+      "span": {
+        "start": 369,
+        "end": 382,
+        "text": "mobile Geräte"
+      }
+    }
+  ],
+  "en-switches": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'archive' instead of 'file'.",
+      "suggestions": [
+        "an archive"
+      ],
+      "span": {
+        "start": 25,
+        "end": 31,
+        "text": "a file"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'archive' instead of 'files'.",
+      "suggestions": [
+        "archives"
+      ],
+      "span": {
+        "start": 67,
+        "end": 72,
+        "text": "files"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'archive' instead of 'file'.",
+      "suggestions": [
+        "archive"
+      ],
+      "span": {
+        "start": 106,
+        "end": 110,
+        "text": "file"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'account' instead of 'user account'.",
+      "suggestions": [
+        "account"
+      ],
+      "span": {
+        "start": 146,
+        "end": 158,
+        "text": "user account"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'account' instead of 'user accounts'.",
+      "suggestions": [
+        "account"
+      ],
+      "span": {
+        "start": 195,
+        "end": 208,
+        "text": "user accounts"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sign in' instead of 'log in'.",
+      "suggestions": [
+        "sign in"
+      ],
+      "span": {
+        "start": 342,
+        "end": 348,
+        "text": "log in"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'sign in' instead of 'logged in'.",
+      "suggestions": [
+        "signed in"
+      ],
+      "span": {
+        "start": 382,
+        "end": 391,
+        "text": "logged in"
+      }
+    }
+  ]
+}
