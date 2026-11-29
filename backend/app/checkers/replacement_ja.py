@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from app.services.terminology import ConceptTerm
+from app.services.terminology import ConceptTerm, PartOfSpeech
 
 if TYPE_CHECKING:
     from app.nlp.registry import NlpRegistry
@@ -205,13 +205,18 @@ def generate_japanese(
     return suggestion, end
 
 
-def can_generate(nlp: "NlpRegistry", term_text: str) -> bool:
+def can_generate(
+    nlp: "NlpRegistry", term_text: str, stored: PartOfSpeech | None = None
+) -> bool:
     pipeline = nlp.get("ja")
     if pipeline is None:
         return False
     doc = pipeline.make_doc(term_text)
     if len(doc) and doc[-1].tag_.startswith("名詞"):
         return True
+    # A stored part of speech that does not inflect accepts no inflected hit.
+    if stored not in (None, PartOfSpeech.OTHER, PartOfSpeech.VERB, PartOfSpeech.ADJECTIVE):
+        return False
     target = _replacement(pipeline, term_text)
     own = _apply(target, "連用形-一般") if target is not None else None
     if target is None or own is None:

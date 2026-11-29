@@ -344,12 +344,12 @@ def test_message_quotes_the_hit(store, nlp_registry):
 @pytest.mark.parametrize(
     ("word", "expected"),
     [
-        *[(word, "an") for word in ("easier", "hour", "honest", "uninstalled", "unindexed")],
+        *[(word, "an") for word in ("easier", "hour", "honest", "uninstalled", "unindexed", "unidentified")],
         *[
             (word, "a")
             for word in (
                 "user", "unit", "unique", "utilized", "usable", "one-off", "European",
-                "document",
+                "document", "unary", "unanimous", "unidirectional", "unilateral", "Unix",
             )
         ],
         ("SQL", None),
@@ -425,6 +425,7 @@ def test_the_term_check_agrees_with_the_generator(
     store, nlp_registry, preferred, part, forbidden, forbidden_part, text
 ):
     from app.checkers.replacement_en import can_generate
+    from app.checkers.term_forms import stem_dictionary
 
     domain_id = domain(store)
     add_concept(
@@ -439,4 +440,18 @@ def test_the_term_check_agrees_with_the_generator(
         part_of_speech=part,
     )
     (finding,) = check(store, domain_id, text, nlp_registry)
-    assert can_generate(nlp_registry, draft) is (not finding.suggestions_base_form)
+    dictionary = stem_dictionary(EN, DICTIONARIES)
+    assert can_generate(nlp_registry, draft, dictionary) is (not finding.suggestions_base_form)
+
+
+def test_the_past_of_be_is_not_generated(store, nlp_registry):
+    domain_id = domain(store)
+    add_concept(
+        store, domain_id, language=EN,
+        terms=[term("be", P), inflected("remain")],
+    )
+    (finding,) = check(store, domain_id, "We remained ready.", nlp_registry)
+    assert finding.suggestions == ["be"]
+    assert finding.suggestions_base_form
+    (finding,) = check(store, domain_id, "It is remaining ready.", nlp_registry)
+    assert finding.suggestions == ["being"]

@@ -436,10 +436,38 @@ def test_replacement_status(nlp_registry, language, text, usage, expected):
         ("significant", PartOfSpeech.ADJECTIVE, "base_form"),
         ("easy", PartOfSpeech.ADJECTIVE, "generated"),
         ("delete", PartOfSpeech.ADJECTIVE, "base_form"),
+        ("SuperMan", PartOfSpeech.NOUN, "base_form"),
+        ("a" * 65, PartOfSpeech.NOUN, "base_form"),
     ],
 )
 def test_replacement_status_needs_head_and_stored_part_to_take_forms(
     nlp_registry, text, part, expected
 ):
     result = check(nlp_registry, EN, text, usage=UsageStatus.PREFERRED, part_of_speech=part)
+    assert result.replacement == expected
+
+
+def test_replacement_status_without_the_library_is_base_form(nlp_registry, monkeypatch):
+    from app.nlp import english_forms
+
+    monkeypatch.setattr(english_forms, "_library_failed", True)
+    english_forms._inflect_cached.cache_clear()
+    try:
+        result = check(nlp_registry, EN, "document", usage=UsageStatus.PREFERRED)
+    finally:
+        english_forms._inflect_cached.cache_clear()
+    assert result.replacement == "base_form"
+
+
+@pytest.mark.parametrize(
+    ("part", "expected"),
+    [
+        (PartOfSpeech.VERB, "generated"),
+        (None, "generated"),
+        (PartOfSpeech.NOUN, "base_form"),
+        (PartOfSpeech.ADVERB, "base_form"),
+    ],
+)
+def test_japanese_replacement_status_follows_the_stored_part(nlp_registry, part, expected):
+    result = check(nlp_registry, JA, "書く", usage=UsageStatus.PREFERRED, part_of_speech=part)
     assert result.replacement == expected

@@ -12,6 +12,8 @@ if TYPE_CHECKING:
 _VOWEL_SOUNDING_EXCEPTIONS = (
     "unic", "unif", "unio", "uniq", "unis", "unit", "univ", "use", "usu", "usa", "uti", "ubi",
     "ura", "uri", "uto", "eu", "one", "once",
+    "unary", "unanim", "uniax", "unidirect", "unidimension", "unilat", "unilingual", "unimodal",
+    "unipolar", "unix",
 )
 _SILENT_H = ("hour", "honest", "honor", "honour", "heir")
 
@@ -31,26 +33,31 @@ def _readable(lone: LoneAnalysis) -> bool:
     return len(lone.tokens) == 1 or part_of_speech_of(lone.head_tag) in english_forms.FORM_TAGS_OF
 
 
-def can_generate(nlp: "NlpRegistry", term: ConceptTerm) -> bool:
-    lone = TERM_FORMS.get(nlp, Language.EN, term).lone
+def _candidate_parts(lone: LoneAnalysis, stored: PartOfSpeech | None) -> list[PartOfSpeech]:
+    if stored not in (None, PartOfSpeech.OTHER):
+        return [stored]
+    lone_part = part_of_speech_of(lone.head_tag)
+    if len(lone.tokens) > 1:
+        return [lone_part]
+    if lone_part not in english_forms.FORM_TAGS_OF:
+        return list(english_forms.FORM_TAGS_OF)
+    if lone_part != PartOfSpeech.ADJECTIVE:
+        return [lone_part]
+    # A word on its own is often read as an adjective ("delete", "open").
+    word = lone.tokens[lone.head_index]
+    return [lone_part] + [
+        known for known in (PartOfSpeech.VERB, PartOfSpeech.NOUN) if english_forms.known_as(word, known)
+    ]
+
+
+def can_generate(nlp: "NlpRegistry", term: ConceptTerm, dictionary: Any | None = None) -> bool:
+    lone = TERM_FORMS.get(nlp, Language.EN, term, dictionary).lone
     if lone is None or not _readable(lone):
         return False
-    lone_part = part_of_speech_of(lone.head_tag)
-    stored = term.part_of_speech
-    if stored in (None, PartOfSpeech.OTHER):
-        part = lone_part if len(lone.tokens) > 1 or lone_part in english_forms.FORM_TAGS_OF else None
-    else:
-        part = stored
-    if part is not None and part not in english_forms.FORM_TAGS_OF:
-        return False
-    if part != PartOfSpeech.ADJECTIVE:
-        return True
-    word = lone.tokens[lone.head_index].lower()
-    if english_forms.inflect(word, "JJR") is not None:
-        return True
-    # A word on its own is often read as an adjective ("delete", "open").
-    return stored in (None, PartOfSpeech.OTHER) and len(lone.tokens) == 1 and any(
-        english_forms.known_as(word, known) for known in (PartOfSpeech.VERB, PartOfSpeech.NOUN)
+    return any(
+        _form(lone, tag, part, dictionary) is not None
+        for part in _candidate_parts(lone, term.part_of_speech)
+        for tag in english_forms.FORM_TAGS_OF.get(part, ())
     )
 
 
@@ -60,18 +67,22 @@ def generate_english(
     tag = "NNS" if head_token.tag_ == "NNPS" else head_token.tag_
     if tag not in english_forms.FORM_TAGS_OF.get(part, ()) or not _readable(lone):
         return None
+    written = _form(lone, tag, part, dictionary)
+    if written is None:
+        return None
+    tokens = list(lone.tokens)
+    tokens[lone.head_index] = written
+    return "".join(token + space for token, space in zip(tokens, lone.spaces))
+
+
+def _form(lone: LoneAnalysis, tag: str, part: PartOfSpeech, dictionary: Any | None) -> str | None:
     head_text = lone.tokens[lone.head_index]
     form = english_forms.inflect(head_text.lower(), tag)
     if form is not None and tag == "NNS" and english_forms.plural_may_be_the_lemma(head_text):
         form = _counted_or_not(head_text.lower(), form, dictionary)
     if form is None or not _reduces_to(form, head_text, part, dictionary):
         return None
-    written = _in_the_spelling_of(head_text, form)
-    if written is None:
-        return None
-    tokens = list(lone.tokens)
-    tokens[lone.head_index] = written
-    return "".join(token + space for token, space in zip(tokens, lone.spaces))
+    return _in_the_spelling_of(head_text, form)
 
 
 def _counted_or_not(lemma: str, plural: str, dictionary: Any | None) -> str | None:

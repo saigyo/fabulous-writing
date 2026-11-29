@@ -26,6 +26,9 @@ OVERRIDES: dict[tuple[str, str], str] = {
     ("metadata", "NNS"): "metadata",
 }
 
+# "was" or "were" depends on the subject, which the generator does not read.
+_NOT_GENERATED = frozenset({("be", "VBD")})
+
 _MAX_LEMMA_LENGTH = 64
 _log = logging.getLogger(__name__)
 _library_failed = False
@@ -72,6 +75,8 @@ def _inflect_cached(lemma: str, tag: str) -> tuple[str, ...]:
 
 def _forms(lemma: str, tag: str) -> tuple[str, ...]:
     if tag not in FORM_TAGS or len(lemma) > _MAX_LEMMA_LENGTH or not plain_word(lemma):
+        return ()
+    if (lemma.lower(), tag) in _NOT_GENERATED:
         return ()
     return _inflect_cached(lemma.lower(), tag)
 
