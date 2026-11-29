@@ -57,7 +57,7 @@ def test_same_term_in_two_concepts_keeps_the_order_of_the_entries(store) -> None
     ]
 
 
-@pytest.mark.parametrize("text", ["", "   \n", "?!…", "👩‍💻 & \x00 Login"])
+@pytest.mark.parametrize("text", ["", "   \n", "?!…", "👩\u200d💻 & \x00 Login"])
 def test_texts_without_words_or_with_odd_characters(store, text: str) -> None:
     d = _domain(store)
     add_concept(store, d, language=Language.EN, terms=[("Login", F, ACTIVE)])
@@ -119,7 +119,7 @@ def test_candidate_made_active(store) -> None:
 
 @pytest.mark.parametrize(
     ("stored", "text"),
-    [("sign in", "Done. Sign in again."), ("sign in", "Done. Sign\nin again.")],
+    [("sign\u00a0in", "Done. Sign in again."), ("sign in", "Done. Sign\nin again.")],
     ids=["no-break space in the term", "line break in the text"],
 )
 def test_other_whitespace_at_a_sentence_start(store, stored: str, text: str) -> None:
@@ -136,7 +136,7 @@ def test_accepted_wording_with_a_no_break_space(store) -> None:
         language=Language.DE,
         terms=[
             TermInput(text="ISO 9001", usage_status=P, case_sensitive=True),
-            TermInput(text="Iso 9001", usage_status=UsageStatus.ADMITTED),
+            TermInput(text="Iso\u00a09001", usage_status=UsageStatus.ADMITTED),
         ],
     )
     assert _found(store, "Nach Iso 9001 geprüft.", Language.DE, d) == []
