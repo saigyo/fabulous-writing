@@ -277,6 +277,41 @@ Each review gets the spec, this plan, the task reports and the diff of its range
 
 Delivery is one pull request. The logbook entry is its last commit, written before the merge, on the owner's cue.
 
+## Rulings during execution
+
+- **Reviews as in the Execution Plan**; the controller ran the gates after each task.
+- **Article for base-form hits** (owner, at approval): Reading 38a.
+- **No invented comparatives** (review R1): for comparatives and superlatives the library's guessing for unknown words is off, so an adjective that takes "more" and "most" declines. "more significant" is not generated in this pull request.
+- **The head keeps its spelling** (review R1, Reading 35): "VM" gives "VMs".
+- **Take-back against all domains** (review R1, Reading 45): a finding of a term without the switch never disappears because another finding grew.
+- **The article only across spaces and tabs** (review R1, Reading 38).
+- **Uncountable nouns** (review R1): the rule first given, "use the noun itself when the library lists it among its plurals", was wrong; the library does that for "part", "class" and "box" too. The implementer used the English spelling dictionary to decide, which was accepted (Reading 35).
+- **Japanese**: 仮定形 only before ば; only the adjective いい itself declines by rule (review R1). The implementer's extra declines were ratified: honorific verbs in 連用形 and 命令形, ウ音便 verbs before て, single-token サ変 verbs, a 連用形 before a contraction of て, ある before ない.
+- **The editor's answer follows the generator** (final review): for Japanese through the generator's round trip, for English through the generator's own conditions. A one-word term read as an adjective on its own gets "base form" only when it has no comparative and the library knows it neither as a verb nor as a noun. Accepted limit: "offline" gets "base form" although the checker would guess "offlined" for a verb hit.
+- **The article is left alone before a digit, a single letter or a letter with a hyphen** (final review): "an image" replaced by "8-bit picture" keeps "an".
+- **One follow-up after the fix wave**, although the process allows one wave: the wave itself had introduced the wrong answer for "delete", "select" and "open".
+- **Lexicon release.** LemmInflect does not record the release its data was built from; its build notes say the release current in 2019. The notice says that, and that this project does not modify the data.
+- **Not moved to a thread pool**, as in the first pull request. The first use of the library costs about 0.3 s inside one request.
+
+## Reviews during execution
+
+- **R1** (Tasks 1 to 3, opus): the Japanese table correct against standard conjugation; 95 of the reviewer's own Japanese sentences correct or safely declined but one. Three important findings in English (invented comparatives, capitals lost inside a word, a finding lost depending on the order of domains) and seven minor ones; one fix round, confirmed by the same reviewer.
+- **Browser trial** on a scratch stack: generated suggestions applied by click in English ("documents", "an easier", "an archive") and Japanese (書いて) give the right text; the editor note appears for a preferred term whose forms cannot be generated; German unchanged.
+- **Final review** (opus): ready after one fix wave. Two important findings (the editor's note disagreed with the English generator; the article rule produced "a 8-bit picture") and five minor ones. The re-check confirmed the fixes but one, a wrong answer the wave had introduced for words read as adjectives on their own; fixed in a follow-up and verified by the controller.
+- **Left open, for the owner:** a generated plural can now match another concept's exact term (a contradiction in the termbase, not in the code); a broken LemmInflect install is logged once and then treated as broken for the whole process; "quickly" without a stored part of speech is inflected as whatever it replaces; an unrelated 409 on saving a document when a page reloads during a pending save.
+
+## Measurements
+
+Backend, English text with 200 inflected hits that get a generated form, load average 3.2 to 3.5, 10 runs per case:
+
+| | Added to one check |
+|---|---|
+| Cold form cache | 152 to 160 ms (about 0.8 ms per form, once per process and form) |
+| Warm form cache | 7 to 10 ms |
+| First use of LemmInflect in a process | about 0.3 s |
+
+Suites, start of the branch against its final commit: backend on SQLite 27.1 s (2089 passed) against 26.7 s (2400 passed); on Postgres 34.1 s (2546 passed) against 34.1 s (2985 passed); `npm test` 1407 against 1409 tests.
+
 ## Self-review
 
 - **Spec coverage.** 7.1: Readings 31, 32, 36, 37, 44, 45 (Tasks 2 and 3). 7.2: Readings 33 to 36 and 38, Task 1 for the source of the forms (Task 2). 7.3: Readings 39 to 43 (Task 3). `replacement` in 8.1 and 8.4: Readings 46 and 47 (Task 4).
