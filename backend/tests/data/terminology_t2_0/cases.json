@@ -1,0 +1,2772 @@
+{
+  "documents": [
+    {
+      "key": "de",
+      "language": "de",
+      "domain": "T2.0 test: exact and casing",
+      "cases": [
+        {
+          "id": "de-001",
+          "mark": "=",
+          "note": "single word",
+          "text": "Bitte den Login prüfen.",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "id": "de-002",
+          "mark": "=",
+          "note": "other case of a term that is not case-sensitive",
+          "text": "Bitte den LOGIN prüfen.",
+          "finds": [
+            "LOGIN"
+          ]
+        },
+        {
+          "id": "de-003",
+          "mark": "-",
+          "note": "plural and closed compound are other words",
+          "text": "Die Logins und der Loginname bleiben.",
+          "finds": []
+        },
+        {
+          "id": "de-004",
+          "mark": "-",
+          "note": "preferred term, correct case",
+          "text": "Die Anmeldung ist fertig.",
+          "finds": []
+        },
+        {
+          "id": "de-005",
+          "mark": "=",
+          "note": "casing: preferred term in wrong case",
+          "text": "Zuerst die anmeldung starten.",
+          "finds": [
+            "anmeldung"
+          ]
+        },
+        {
+          "id": "de-006",
+          "mark": "=",
+          "note": "casing: wrong case after a sentence end",
+          "text": "Das war gut. anmeldung klappt.",
+          "finds": [
+            "anmeldung"
+          ]
+        },
+        {
+          "id": "de-007",
+          "mark": "=",
+          "note": "case-sensitive forbidden term",
+          "text": "Wir nutzen Github täglich.",
+          "finds": [
+            "Github"
+          ]
+        },
+        {
+          "id": "de-008",
+          "mark": "=",
+          "note": "casing: other spelling of a case-sensitive pair",
+          "text": "Wir nutzen github täglich.",
+          "finds": [
+            "github"
+          ]
+        },
+        {
+          "id": "de-009",
+          "mark": "-",
+          "note": "case-sensitive preferred term, correct",
+          "text": "Wir nutzen GitHub täglich.",
+          "finds": []
+        },
+        {
+          "id": "de-010",
+          "mark": "-",
+          "note": "casing: capital at a sentence start is accepted",
+          "text": "Gut so. MacOS läuft stabil.",
+          "finds": []
+        },
+        {
+          "id": "de-011",
+          "mark": "=",
+          "note": "casing: capital inside a sentence is not",
+          "text": "Hier läuft MacOS stabil.",
+          "finds": [
+            "MacOS"
+          ]
+        },
+        {
+          "id": "de-012",
+          "mark": "=",
+          "note": "two-word forbidden term",
+          "text": "Hier läuft Mac OS stabil.",
+          "finds": [
+            "Mac OS"
+          ]
+        },
+        {
+          "id": "de-013",
+          "mark": "=",
+          "note": "forbidden term without a preferred one",
+          "text": "Das ist eigentlich klar.",
+          "finds": [
+            "eigentlich"
+          ]
+        },
+        {
+          "id": "de-014",
+          "mark": "-",
+          "note": "admitted and preferred terms",
+          "text": "Der Computer und der Rechner laufen.",
+          "finds": []
+        },
+        {
+          "id": "de-015",
+          "mark": "=",
+          "note": "forbidden term next to an admitted one",
+          "text": "Der PC läuft.",
+          "finds": [
+            "PC"
+          ]
+        },
+        {
+          "id": "de-016",
+          "mark": "-",
+          "note": "candidate term is not enforced",
+          "text": "Der Laptop läuft.",
+          "finds": []
+        },
+        {
+          "id": "de-017",
+          "mark": "=",
+          "note": "deprecated term",
+          "text": "Eine Mail kam an.",
+          "finds": [
+            "Mail"
+          ]
+        },
+        {
+          "id": "de-018",
+          "mark": "=",
+          "note": "hyphen: first part of a hyphenated word",
+          "text": "Der Handy-Vertrag läuft aus.",
+          "finds": [
+            "Handy"
+          ]
+        },
+        {
+          "id": "de-019",
+          "mark": "-",
+          "note": "closed compound and plural without the switches",
+          "text": "Der Handyvertrag und die Handys.",
+          "finds": []
+        },
+        {
+          "id": "de-020",
+          "mark": "=",
+          "note": "apostrophe after the term",
+          "text": "Am Handy's Display.",
+          "finds": [
+            "Handy"
+          ]
+        },
+        {
+          "id": "de-021",
+          "mark": "=",
+          "note": "typographic apostrophe after the term",
+          "text": "Am Handy’s Display.",
+          "finds": [
+            "Handy"
+          ]
+        },
+        {
+          "id": "de-022",
+          "mark": "=",
+          "note": "hyphenated term; the deprecated part inside it is dropped",
+          "text": "Eine E-Mail kam an.",
+          "finds": [
+            "E-Mail"
+          ]
+        },
+        {
+          "id": "de-023",
+          "mark": "=",
+          "note": "two forbidden terms on the same hyphenated word",
+          "text": "Die E-Mail-Adresse fehlt.",
+          "finds": [
+            "E-Mail",
+            "E-Mail-Adresse"
+          ]
+        },
+        {
+          "id": "de-024",
+          "mark": "-",
+          "note": "plural of a hyphenated term",
+          "text": "Viele E-Mails kamen an.",
+          "finds": []
+        },
+        {
+          "id": "de-025",
+          "mark": "-",
+          "note": "plural of a hyphen part",
+          "text": "Viele Mails kamen an.",
+          "finds": []
+        },
+        {
+          "id": "de-026",
+          "mark": "=",
+          "note": "hyphen: term before the hyphen",
+          "text": "Das Web-Portal ist neu.",
+          "finds": [
+            "Web"
+          ]
+        },
+        {
+          "id": "de-027",
+          "mark": "-",
+          "note": "digit and underscore belong to the word",
+          "text": "Web2 und Web_Portal bleiben.",
+          "finds": []
+        },
+        {
+          "id": "de-028",
+          "mark": "=",
+          "note": "term before a period inside a name, and after @",
+          "text": "Siehe web.de und info@web.de dort.",
+          "finds": [
+            "web",
+            "web"
+          ]
+        },
+        {
+          "id": "de-029",
+          "mark": "=",
+          "note": "multi-word term, single spaces",
+          "text": "Wir wollen es in Gang setzen.",
+          "finds": [
+            "in Gang setzen"
+          ]
+        },
+        {
+          "id": "de-030",
+          "mark": "+",
+          "note": "multi-word term, two spaces",
+          "text": "Wir wollen es in  Gang setzen.",
+          "finds": [
+            "in  Gang setzen"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-031",
+          "mark": "+",
+          "note": "multi-word term across a line break",
+          "text": "Wir wollen es in Gang\nsetzen.",
+          "finds": [
+            "in Gang\nsetzen"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-032",
+          "mark": "+",
+          "note": "multi-word term with a tab",
+          "text": "Wir wollen es in\tGang setzen.",
+          "finds": [
+            "in\tGang setzen"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-033",
+          "mark": "+",
+          "note": "multi-word term with no-break spaces",
+          "text": "Wir wollen es in\u00a0Gang\u00a0setzen.",
+          "finds": [
+            "in\u00a0Gang\u00a0setzen"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-034",
+          "mark": "+",
+          "note": "multi-word term with a narrow no-break space",
+          "text": "Wir wollen es in\u202fGang setzen.",
+          "finds": [
+            "in\u202fGang setzen"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-035",
+          "mark": "-",
+          "note": "multi-word term with a missing space",
+          "text": "Wir wollen es inGang setzen, in Gangsetzen.",
+          "finds": []
+        },
+        {
+          "id": "de-036",
+          "mark": "-",
+          "note": "multi-word term with a word in between",
+          "text": "Wir wollen es in Gang zu setzen.",
+          "finds": []
+        },
+        {
+          "id": "de-037",
+          "mark": "+",
+          "note": "term stored with no-break spaces, text has them too",
+          "text": "Das ist State\u00a0of\u00a0the\u00a0Art.",
+          "finds": [
+            "State\u00a0of\u00a0the\u00a0Art"
+          ],
+          "differs": "The message quotes the matched text with normal spaces."
+        },
+        {
+          "id": "de-038",
+          "mark": "+",
+          "note": "term stored with no-break spaces, text has normal spaces",
+          "text": "Das ist State of the Art.",
+          "finds": [
+            "State of the Art"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-039",
+          "mark": "-",
+          "note": "term stored with no-break spaces, text has hyphens",
+          "text": "Das ist State-of-the-Art.",
+          "finds": []
+        },
+        {
+          "id": "de-040",
+          "mark": "+",
+          "note": "term ends with a period, space follows",
+          "text": "Das gilt z.B. hier.",
+          "finds": [
+            "z.B."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-041",
+          "mark": "-",
+          "note": "spaced abbreviation is another wording",
+          "text": "Das gilt z. B. hier.",
+          "finds": []
+        },
+        {
+          "id": "de-042",
+          "mark": "+",
+          "note": "term ends with a period, bracket follows",
+          "text": "Das gilt (z.B.) hier.",
+          "finds": [
+            "z.B."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-043",
+          "mark": "+",
+          "note": "term ends with a period at the end of the block",
+          "text": "Das gilt z.B.",
+          "finds": [
+            "z.B."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-044",
+          "mark": "=",
+          "note": "term ends with a period, a letter follows",
+          "text": "Das gilt z.B.hier.",
+          "finds": [
+            "z.B."
+          ]
+        },
+        {
+          "id": "de-045",
+          "mark": "+",
+          "note": "abbreviation with period, forbidden",
+          "text": "Äpfel, Birnen usw. sind da.",
+          "finds": [
+            "usw."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-046",
+          "mark": "-",
+          "note": "abbreviation without its period",
+          "text": "Äpfel, Birnen usw sind da.",
+          "finds": []
+        },
+        {
+          "id": "de-047",
+          "mark": "+",
+          "note": "abbreviation with period, deprecated",
+          "text": "Äpfel etc. sind da.",
+          "finds": [
+            "etc."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-048",
+          "mark": "=",
+          "note": "term without period before a period",
+          "text": "Siehe Nr. 5 dort.",
+          "finds": [
+            "Nr"
+          ]
+        },
+        {
+          "id": "de-049",
+          "mark": "=",
+          "note": "term without period",
+          "text": "Die Nr 5 fehlt.",
+          "finds": [
+            "Nr"
+          ]
+        },
+        {
+          "id": "de-050",
+          "mark": "-",
+          "note": "longer abbreviation is another word",
+          "text": "Die Nrn. 5 und 6 fehlen.",
+          "finds": []
+        },
+        {
+          "id": "de-051",
+          "mark": "+",
+          "note": "casing: term begins with a symbol, space before",
+          "text": "Wir bauen mit .Net weiter.",
+          "finds": [
+            ".Net"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-052",
+          "mark": "-",
+          "note": "term begins with a symbol, correct case",
+          "text": "Wir bauen mit .NET weiter.",
+          "finds": []
+        },
+        {
+          "id": "de-053",
+          "mark": "=",
+          "note": "casing: term begins with a symbol, letter before",
+          "text": "Wir bauen mit ASP.Net weiter.",
+          "finds": [
+            ".Net"
+          ]
+        },
+        {
+          "id": "de-054",
+          "mark": "=",
+          "note": "forbidden variant of a symbol term",
+          "text": "Wir bauen mit dotnet weiter.",
+          "finds": [
+            "dotnet"
+          ]
+        },
+        {
+          "id": "de-055",
+          "mark": "+",
+          "note": "casing: term ends with a symbol",
+          "text": "Code in c# schreiben.",
+          "finds": [
+            "c#"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-056",
+          "mark": "-",
+          "note": "term ends with a symbol, correct case",
+          "text": "Code in C# schreiben.",
+          "finds": []
+        },
+        {
+          "id": "de-057",
+          "mark": "=",
+          "note": "hyphenated forbidden term",
+          "text": "Code in C-Sharp schreiben.",
+          "finds": [
+            "C-Sharp"
+          ]
+        },
+        {
+          "id": "de-058",
+          "mark": "+",
+          "note": "casing: term ends with two symbols",
+          "text": "Code in c++ schreiben.",
+          "finds": [
+            "c++"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-059",
+          "mark": "=",
+          "note": "casing: term ends with symbols, digit follows",
+          "text": "Code in c++11 schreiben.",
+          "finds": [
+            "c++"
+          ]
+        },
+        {
+          "id": "de-060",
+          "mark": "-",
+          "note": "term ends with two symbols, correct case",
+          "text": "Code in C++ schreiben.",
+          "finds": []
+        },
+        {
+          "id": "de-061",
+          "mark": "=",
+          "note": "forbidden variant in capitals",
+          "text": "Code in CPP schreiben.",
+          "finds": [
+            "CPP"
+          ]
+        },
+        {
+          "id": "de-062",
+          "mark": "+",
+          "note": "term is a single symbol, spaces around",
+          "text": "Müller & Söhne liefern.",
+          "finds": [
+            "&"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-063",
+          "mark": "=",
+          "note": "term is a single symbol, letters around",
+          "text": "Bei AT&T anrufen.",
+          "finds": [
+            "&"
+          ]
+        },
+        {
+          "id": "de-064",
+          "mark": "=",
+          "note": "term with a slash inside",
+          "text": "Wir sind 24/7 da.",
+          "finds": [
+            "24/7"
+          ]
+        },
+        {
+          "id": "de-065",
+          "mark": "-",
+          "note": "term with a slash inside, text with spaces",
+          "text": "Wir sind 24 / 7 da.",
+          "finds": []
+        },
+        {
+          "id": "de-066",
+          "mark": "=",
+          "note": "casing: two-word term with a digit",
+          "text": "Nach iso 9001 geprüft.",
+          "finds": [
+            "iso 9001"
+          ]
+        },
+        {
+          "id": "de-067",
+          "mark": "+",
+          "note": "casing: two-word term, no-break space in the text",
+          "text": "Nach iso\u00a09001 geprüft.",
+          "finds": [
+            "iso\u00a09001"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-068",
+          "mark": "-",
+          "note": "correct case with a no-break space is no casing error",
+          "text": "Nach ISO\u00a09001 geprüft.",
+          "finds": []
+        },
+        {
+          "id": "de-069",
+          "mark": "-",
+          "note": "correct case across a line break is no casing error",
+          "text": "Nach ISO\n9001 geprüft.",
+          "finds": []
+        },
+        {
+          "id": "de-070",
+          "mark": "=",
+          "note": "forbidden variant without the space",
+          "text": "Nach ISO9001 geprüft.",
+          "finds": [
+            "ISO9001"
+          ]
+        },
+        {
+          "id": "de-071",
+          "mark": "=",
+          "note": "casing: three-word term",
+          "text": "Mit visual studio code arbeiten.",
+          "finds": [
+            "visual studio code"
+          ]
+        },
+        {
+          "id": "de-072",
+          "mark": "+",
+          "note": "casing: three-word term across a line break",
+          "text": "Mit visual studio\ncode arbeiten.",
+          "finds": [
+            "visual studio\ncode"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-073",
+          "mark": "-",
+          "note": "three-word term, correct case across a line break",
+          "text": "Mit Visual Studio\nCode arbeiten.",
+          "finds": []
+        },
+        {
+          "id": "de-074",
+          "mark": "+",
+          "note": "term stored with a space at its end, space follows",
+          "text": "Das Passwort ändern.",
+          "finds": [
+            "Passwort"
+          ],
+          "finds_today": [
+            "Passwort "
+          ]
+        },
+        {
+          "id": "de-075",
+          "mark": "+",
+          "note": "term stored with a space at its end, period follows",
+          "text": "Neues Passwort.",
+          "finds": [
+            "Passwort"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-076",
+          "mark": "=",
+          "note": "quotation marks, brackets, colon",
+          "text": "Der „Login“, der »Login«, der (Login) und Login: alles da.",
+          "finds": [
+            "Login",
+            "Login",
+            "Login",
+            "Login"
+          ]
+        },
+        {
+          "id": "de-077",
+          "mark": "=",
+          "note": "slash and markdown emphasis",
+          "text": "Login/Logout, *Login*, **Login** und `Login`.",
+          "finds": [
+            "Login",
+            "Login",
+            "Login",
+            "Login"
+          ]
+        },
+        {
+          "id": "de-078",
+          "mark": "-",
+          "note": "underscore belongs to the word",
+          "text": "Der _Login_ und der Login_Name.",
+          "finds": []
+        },
+        {
+          "id": "de-079",
+          "mark": "=",
+          "note": "punctuation and dashes after the term",
+          "text": "Login, Login! Login? Login… Login–Logout, Login—Logout.",
+          "finds": [
+            "Login",
+            "Login",
+            "Login",
+            "Login",
+            "Login",
+            "Login"
+          ]
+        },
+        {
+          "id": "de-080",
+          "mark": "=",
+          "note": "markdown heading, list item and quotation",
+          "text": "Überschrift:\n# Login einrichten\n- Login prüfen\n> Login zitieren",
+          "finds": [
+            "Login",
+            "Login",
+            "Login"
+          ]
+        },
+        {
+          "id": "de-081",
+          "mark": "=",
+          "note": "term inside a URL",
+          "text": "Siehe https://example.org/login/start dort.",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "id": "de-082",
+          "mark": "=",
+          "note": "ss spelling is forbidden",
+          "text": "Die Strasse ist lang.",
+          "finds": [
+            "Strasse"
+          ]
+        },
+        {
+          "id": "de-083",
+          "mark": "=",
+          "note": "ss spelling in capitals",
+          "text": "DIE STRASSE IST LANG.",
+          "finds": [
+            "STRASSE"
+          ]
+        },
+        {
+          "id": "de-084",
+          "mark": "-",
+          "note": "ß spelling is preferred",
+          "text": "Die Straße ist lang.",
+          "finds": []
+        },
+        {
+          "id": "de-085",
+          "mark": "=",
+          "note": "umlaut term",
+          "text": "Das ist übrigens neu.",
+          "finds": [
+            "übrigens"
+          ]
+        },
+        {
+          "id": "de-086",
+          "mark": "=",
+          "note": "umlaut term in capitals",
+          "text": "Das ist ÜBRIGENS neu.",
+          "finds": [
+            "ÜBRIGENS"
+          ]
+        },
+        {
+          "id": "de-087",
+          "mark": "-",
+          "note": "umlaut written as u plus combining mark",
+          "text": "Das ist u\u0308brigens neu.",
+          "finds": []
+        },
+        {
+          "id": "de-088",
+          "mark": "-",
+          "note": "soft hyphen inside the word",
+          "text": "Bitte den Lo\u00adgin prüfen.",
+          "finds": []
+        },
+        {
+          "id": "de-089",
+          "mark": "-",
+          "note": "zero-width space inside the word",
+          "text": "Bitte den Lo\u200bgin prüfen.",
+          "finds": []
+        },
+        {
+          "id": "de-090",
+          "mark": "-",
+          "note": "word divided at a line end",
+          "text": "Bitte den Lo-\ngin prüfen.",
+          "finds": []
+        },
+        {
+          "id": "de-091",
+          "mark": "=",
+          "note": "a term that overlaps itself is reported once",
+          "text": "Das ist sehr sehr sehr gut.",
+          "finds": [
+            "sehr sehr"
+          ]
+        },
+        {
+          "id": "de-092",
+          "mark": "=",
+          "note": "a term that repeats is reported twice",
+          "text": "Das ist sehr sehr sehr sehr gut.",
+          "finds": [
+            "sehr sehr",
+            "sehr sehr"
+          ]
+        },
+        {
+          "id": "de-093",
+          "mark": "=",
+          "note": "term with a digit",
+          "text": "Der 3D Druck dauert.",
+          "finds": [
+            "3D Druck"
+          ]
+        },
+        {
+          "id": "de-094",
+          "mark": "+",
+          "note": "term with a digit, two spaces",
+          "text": "Der 3D  Druck dauert.",
+          "finds": [
+            "3D  Druck"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-095",
+          "mark": "-",
+          "note": "preferred hyphenated spelling",
+          "text": "Der 3D-Druck dauert.",
+          "finds": []
+        }
+      ],
+      "standalone": [
+        {
+          "note": "text is the term",
+          "text": "Login",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "note": "term at the start of the text",
+          "text": "Login ist nötig.",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "note": "term at the end of the text",
+          "text": "Weiter zum Login",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "note": "text is a term that ends with a period",
+          "text": "z.B.",
+          "finds": [
+            "z.B."
+          ],
+          "finds_today": []
+        },
+        {
+          "note": "multi-word term across a line break at the end of the text",
+          "text": "in Gang\nsetzen\n",
+          "finds": [
+            "in Gang\nsetzen"
+          ],
+          "finds_today": []
+        },
+        {
+          "note": "casing: symbol term at the start of the text is a sentence start",
+          "text": ".Net",
+          "finds": [
+            ".Net"
+          ],
+          "finds_today": []
+        }
+      ]
+    },
+    {
+      "key": "en",
+      "language": "en",
+      "domain": "T2.0 test: exact and casing",
+      "cases": [
+        {
+          "id": "en-001",
+          "mark": "=",
+          "note": "single word",
+          "text": "Please login now.",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "id": "en-002",
+          "mark": "=",
+          "note": "other case of a term that is not case-sensitive",
+          "text": "Please LOGIN now.",
+          "finds": [
+            "LOGIN"
+          ]
+        },
+        {
+          "id": "en-003",
+          "mark": "-",
+          "note": "plural and compound are other words",
+          "text": "Two logins and a loginname.",
+          "finds": []
+        },
+        {
+          "id": "en-004",
+          "mark": "=",
+          "note": "two-word term",
+          "text": "Please log in now.",
+          "finds": [
+            "log in"
+          ]
+        },
+        {
+          "id": "en-005",
+          "mark": "+",
+          "note": "two-word term, two spaces",
+          "text": "Please log  in now.",
+          "finds": [
+            "log  in"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-006",
+          "mark": "+",
+          "note": "two-word term across a line break",
+          "text": "Please log\nin now.",
+          "finds": [
+            "log\nin"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-007",
+          "mark": "+",
+          "note": "two-word term with a tab",
+          "text": "Please log\tin now.",
+          "finds": [
+            "log\tin"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-008",
+          "mark": "+",
+          "note": "two-word term with a no-break space",
+          "text": "Please log\u00a0in now.",
+          "finds": [
+            "log\u00a0in"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-009",
+          "mark": "-",
+          "note": "hyphenated spelling is another wording",
+          "text": "Please log-in now.",
+          "finds": []
+        },
+        {
+          "id": "en-010",
+          "mark": "-",
+          "note": "words that only contain the term's words",
+          "text": "The blog in question; we log into it.",
+          "finds": []
+        },
+        {
+          "id": "en-011",
+          "mark": "-",
+          "note": "preferred two-word term, correct case",
+          "text": "Then sign in again.",
+          "finds": []
+        },
+        {
+          "id": "en-012",
+          "mark": "=",
+          "note": "casing: capital inside a sentence",
+          "text": "Then Sign in again.",
+          "finds": [
+            "Sign in"
+          ]
+        },
+        {
+          "id": "en-013",
+          "mark": "-",
+          "note": "casing: capital at a sentence start is accepted",
+          "text": "Done. Sign in again.",
+          "finds": []
+        },
+        {
+          "id": "en-014",
+          "mark": "-",
+          "note": "correct case across a line break is no casing error",
+          "text": "Then sign\nin again.",
+          "finds": []
+        },
+        {
+          "id": "en-015",
+          "mark": "+",
+          "note": "casing: wrong case across a line break",
+          "text": "Then Sign\nIn again.",
+          "finds": [
+            "Sign\nIn"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-016",
+          "mark": "=",
+          "note": "casing: capitals",
+          "text": "Then SIGN IN again.",
+          "finds": [
+            "SIGN IN"
+          ]
+        },
+        {
+          "id": "en-017",
+          "mark": "=",
+          "note": "two-word term that the tokenizer joins when written as one",
+          "text": "You can not go.",
+          "finds": [
+            "can not"
+          ]
+        },
+        {
+          "id": "en-018",
+          "mark": "-",
+          "note": "the one-word spelling is preferred",
+          "text": "You cannot go.",
+          "finds": []
+        },
+        {
+          "id": "en-019",
+          "mark": "+",
+          "note": "the two-word spelling across a line break",
+          "text": "You can\nnot go.",
+          "finds": [
+            "can\nnot"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-020",
+          "mark": "-",
+          "note": "contraction",
+          "text": "You can't go.",
+          "finds": []
+        },
+        {
+          "id": "en-021",
+          "mark": "=",
+          "note": "hyphenated term; the deprecated part inside it is dropped",
+          "text": "Send an e-mail today.",
+          "finds": [
+            "e-mail"
+          ]
+        },
+        {
+          "id": "en-022",
+          "mark": "=",
+          "note": "hyphenated term in capitals",
+          "text": "Send an E-Mail today.",
+          "finds": [
+            "E-Mail"
+          ]
+        },
+        {
+          "id": "en-023",
+          "mark": "-",
+          "note": "plural of a hyphenated term",
+          "text": "Send two e-mails today.",
+          "finds": []
+        },
+        {
+          "id": "en-024",
+          "mark": "=",
+          "note": "hyphenated term written with spaces: only the deprecated part is a hit",
+          "text": "Send an e - mail today.",
+          "finds": [
+            "mail"
+          ]
+        },
+        {
+          "id": "en-025",
+          "mark": "=",
+          "note": "hyphenated term divided at a line end: only the deprecated part is a hit",
+          "text": "Send an e-\nmail today.",
+          "finds": [
+            "mail"
+          ]
+        },
+        {
+          "id": "en-026",
+          "mark": "=",
+          "note": "deprecated term",
+          "text": "Check your mail today.",
+          "finds": [
+            "mail"
+          ]
+        },
+        {
+          "id": "en-027",
+          "mark": "-",
+          "note": "preferred term",
+          "text": "Send an email today.",
+          "finds": []
+        },
+        {
+          "id": "en-028",
+          "mark": "+",
+          "note": "term ends with a period, space follows",
+          "text": "Bring pens, paper etc. and go.",
+          "finds": [
+            "etc."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-029",
+          "mark": "+",
+          "note": "term ends with a period, bracket follows",
+          "text": "Bring it (pens, paper etc.) now.",
+          "finds": [
+            "etc."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-030",
+          "mark": "-",
+          "note": "abbreviation without its period",
+          "text": "Bring pens etc and go.",
+          "finds": []
+        },
+        {
+          "id": "en-031",
+          "mark": "+",
+          "note": "term with periods, space follows",
+          "text": "Use tools, e.g. a saw.",
+          "finds": [
+            "e.g."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-032",
+          "mark": "+",
+          "note": "term with periods, comma follows",
+          "text": "Use tools, e.g., a saw.",
+          "finds": [
+            "e.g."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-033",
+          "mark": "-",
+          "note": "spaced abbreviation is another wording",
+          "text": "Use tools, e. g. a saw.",
+          "finds": []
+        },
+        {
+          "id": "en-034",
+          "mark": "+",
+          "note": "term with periods in capitals",
+          "text": "Use tools, E.G. a saw.",
+          "finds": [
+            "E.G."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-035",
+          "mark": "+",
+          "note": "casing: term ends with a symbol",
+          "text": "Write it in c# today.",
+          "finds": [
+            "c#"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-036",
+          "mark": "-",
+          "note": "term ends with a symbol, correct case",
+          "text": "Write it in C# today.",
+          "finds": []
+        },
+        {
+          "id": "en-037",
+          "mark": "=",
+          "note": "two-word forbidden variant",
+          "text": "Write it in C sharp today.",
+          "finds": [
+            "C sharp"
+          ]
+        },
+        {
+          "id": "en-038",
+          "mark": "=",
+          "note": "casing: term with a period inside",
+          "text": "Built on node.js today.",
+          "finds": [
+            "node.js"
+          ]
+        },
+        {
+          "id": "en-039",
+          "mark": "=",
+          "note": "casing: term with a period inside, other spelling",
+          "text": "Built on Node.JS today.",
+          "finds": [
+            "Node.JS"
+          ]
+        },
+        {
+          "id": "en-040",
+          "mark": "-",
+          "note": "term with a period inside, correct case",
+          "text": "Built on Node.js today.",
+          "finds": []
+        },
+        {
+          "id": "en-041",
+          "mark": "=",
+          "note": "forbidden variant without the period",
+          "text": "Built on NodeJS today.",
+          "finds": [
+            "NodeJS"
+          ]
+        },
+        {
+          "id": "en-042",
+          "mark": "+",
+          "note": "casing: term begins with a symbol, space before",
+          "text": "Built on .Net today.",
+          "finds": [
+            ".Net"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-043",
+          "mark": "=",
+          "note": "casing: term begins with a symbol, letter before",
+          "text": "Built on ASP.Net today.",
+          "finds": [
+            ".Net"
+          ]
+        },
+        {
+          "id": "en-044",
+          "mark": "-",
+          "note": "term begins with a symbol, correct case",
+          "text": "Built on .NET today.",
+          "finds": []
+        },
+        {
+          "id": "en-045",
+          "mark": "+",
+          "note": "term is a single symbol, spaces around",
+          "text": "Smith & Sons deliver.",
+          "finds": [
+            "&"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-046",
+          "mark": "=",
+          "note": "term is a single symbol, letters around",
+          "text": "Our R&D team.",
+          "finds": [
+            "&"
+          ]
+        },
+        {
+          "id": "en-047",
+          "mark": "=",
+          "note": "casing: term with an apostrophe",
+          "text": "Read o'reilly books.",
+          "finds": [
+            "o'reilly"
+          ]
+        },
+        {
+          "id": "en-048",
+          "mark": "-",
+          "note": "term with an apostrophe, correct case",
+          "text": "Read O'Reilly books.",
+          "finds": []
+        },
+        {
+          "id": "en-049",
+          "mark": "-",
+          "note": "typographic apostrophe is another character",
+          "text": "Read o’reilly books.",
+          "finds": []
+        },
+        {
+          "id": "en-050",
+          "mark": "=",
+          "note": "contraction as a term",
+          "text": "We don't know.",
+          "finds": [
+            "don't"
+          ]
+        },
+        {
+          "id": "en-051",
+          "mark": "=",
+          "note": "contraction in capitals",
+          "text": "We said: Don't go.",
+          "finds": [
+            "Don't"
+          ]
+        },
+        {
+          "id": "en-052",
+          "mark": "-",
+          "note": "contraction with a typographic apostrophe",
+          "text": "We don’t know.",
+          "finds": []
+        },
+        {
+          "id": "en-053",
+          "mark": "+",
+          "note": "abbreviation with periods, space follows",
+          "text": "In the U.S. it works.",
+          "finds": [
+            "U.S."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-054",
+          "mark": "=",
+          "note": "abbreviation with periods, letter follows",
+          "text": "In the U.S.A. it works.",
+          "finds": [
+            "U.S."
+          ]
+        },
+        {
+          "id": "en-055",
+          "mark": "-",
+          "note": "abbreviation without periods",
+          "text": "In the US it works.",
+          "finds": []
+        },
+        {
+          "id": "en-056",
+          "mark": "-",
+          "note": "spaced abbreviation",
+          "text": "In the U. S. it works.",
+          "finds": []
+        },
+        {
+          "id": "en-057",
+          "mark": "=",
+          "note": "four-word term",
+          "text": "It is state of the art.",
+          "finds": [
+            "state of the art"
+          ]
+        },
+        {
+          "id": "en-058",
+          "mark": "+",
+          "note": "four-word term, two spaces",
+          "text": "It is state of  the art.",
+          "finds": [
+            "state of  the art"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-059",
+          "mark": "+",
+          "note": "four-word term across a line break",
+          "text": "It is state of the\nart.",
+          "finds": [
+            "state of the\nart"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-060",
+          "mark": "-",
+          "note": "hyphenated spelling is another wording",
+          "text": "It is state-of-the-art.",
+          "finds": []
+        },
+        {
+          "id": "en-061",
+          "mark": "=",
+          "note": "casing: two-word term with a digit",
+          "text": "Runs on windows 11 today.",
+          "finds": [
+            "windows 11"
+          ]
+        },
+        {
+          "id": "en-062",
+          "mark": "+",
+          "note": "casing: two-word term, no-break space in the text",
+          "text": "Runs on windows\u00a011 today.",
+          "finds": [
+            "windows\u00a011"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-063",
+          "mark": "-",
+          "note": "correct case with a no-break space is no casing error",
+          "text": "Runs on Windows\u00a011 today.",
+          "finds": []
+        },
+        {
+          "id": "en-064",
+          "mark": "=",
+          "note": "forbidden short form",
+          "text": "Runs on Win11 today.",
+          "finds": [
+            "Win11"
+          ]
+        },
+        {
+          "id": "en-065",
+          "mark": "=",
+          "note": "term with a slash inside",
+          "text": "Yes and/or no.",
+          "finds": [
+            "and/or"
+          ]
+        },
+        {
+          "id": "en-066",
+          "mark": "-",
+          "note": "term with a slash inside, text with spaces",
+          "text": "Yes and / or no.",
+          "finds": []
+        },
+        {
+          "id": "en-067",
+          "mark": "=",
+          "note": "case-sensitive forbidden term",
+          "text": "We use Github daily.",
+          "finds": [
+            "Github"
+          ]
+        },
+        {
+          "id": "en-068",
+          "mark": "=",
+          "note": "casing: other spelling of a case-sensitive pair",
+          "text": "We use github daily.",
+          "finds": [
+            "github"
+          ]
+        },
+        {
+          "id": "en-069",
+          "mark": "-",
+          "note": "case-sensitive preferred term, correct",
+          "text": "We use GitHub daily.",
+          "finds": []
+        },
+        {
+          "id": "en-070",
+          "mark": "-",
+          "note": "admitted and preferred terms",
+          "text": "Then launch and start it.",
+          "finds": []
+        },
+        {
+          "id": "en-071",
+          "mark": "=",
+          "note": "deprecated two-word term",
+          "text": "Then boot up the box.",
+          "finds": [
+            "boot up"
+          ]
+        },
+        {
+          "id": "en-072",
+          "mark": "-",
+          "note": "candidate term is not enforced",
+          "text": "Then fire up the box.",
+          "finds": []
+        },
+        {
+          "id": "en-073",
+          "mark": "=",
+          "note": "a term that overlaps itself is reported once",
+          "text": "It is very very very good.",
+          "finds": [
+            "very very"
+          ]
+        },
+        {
+          "id": "en-074",
+          "mark": "+",
+          "note": "term in brackets, letter before, space after",
+          "text": "Acme(TM) tools.",
+          "finds": [
+            "(TM)"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-075",
+          "mark": "+",
+          "note": "term in brackets, spaces around",
+          "text": "Acme (TM) tools.",
+          "finds": [
+            "(TM)"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-076",
+          "mark": "=",
+          "note": "term in brackets, letters around",
+          "text": "Acme(TM)tools.",
+          "finds": [
+            "(TM)"
+          ]
+        },
+        {
+          "id": "en-077",
+          "mark": "=",
+          "note": "hyphen, period, slash, brackets, quotation marks, emphasis",
+          "text": "The app-store, the app.store, the app/store, the (app), the “app” and the *app*.",
+          "finds": [
+            "app",
+            "app",
+            "app",
+            "app",
+            "app",
+            "app"
+          ]
+        },
+        {
+          "id": "en-078",
+          "mark": "-",
+          "note": "underscore and digit belong to the word",
+          "text": "The app_store, the app2 and the _app_.",
+          "finds": []
+        },
+        {
+          "id": "en-079",
+          "mark": "=",
+          "note": "term inside a URL",
+          "text": "See https://example.org/app/start there.",
+          "finds": [
+            "app"
+          ]
+        },
+        {
+          "id": "en-080",
+          "mark": "=",
+          "note": "forbidden term without a preferred one",
+          "text": "That is basically it.",
+          "finds": [
+            "basically"
+          ]
+        }
+      ],
+      "standalone": [
+        {
+          "note": "text is the term",
+          "text": "login",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "note": "term at the start of the text",
+          "text": "Login first.",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "note": "term at the end of the text",
+          "text": "Then log in",
+          "finds": [
+            "log in"
+          ]
+        },
+        {
+          "note": "text is a term with periods",
+          "text": "e.g.",
+          "finds": [
+            "e.g."
+          ],
+          "finds_today": []
+        },
+        {
+          "note": "two-word term across a line break at the end of the text",
+          "text": "log\nin\n",
+          "finds": [
+            "log\nin"
+          ],
+          "finds_today": []
+        }
+      ]
+    },
+    {
+      "key": "fr",
+      "language": "fr",
+      "domain": "T2.0 test: exact and casing",
+      "cases": [
+        {
+          "id": "fr-001",
+          "mark": "=",
+          "note": "hyphenated term",
+          "text": "Envoyez un e-mail demain.",
+          "finds": [
+            "e-mail"
+          ]
+        },
+        {
+          "id": "fr-002",
+          "mark": "=",
+          "note": "single word",
+          "text": "Envoyez un email demain.",
+          "finds": [
+            "email"
+          ]
+        },
+        {
+          "id": "fr-003",
+          "mark": "=",
+          "note": "deprecated term",
+          "text": "Envoyez un mail demain.",
+          "finds": [
+            "mail"
+          ]
+        },
+        {
+          "id": "fr-004",
+          "mark": "-",
+          "note": "plural of a hyphenated term",
+          "text": "Envoyez des e-mails demain.",
+          "finds": []
+        },
+        {
+          "id": "fr-005",
+          "mark": "=",
+          "note": "elision before the term",
+          "text": "Allumez l'ordi maintenant.",
+          "finds": [
+            "ordi"
+          ]
+        },
+        {
+          "id": "fr-006",
+          "mark": "=",
+          "note": "elision with a typographic apostrophe",
+          "text": "Allumez l’ordi maintenant.",
+          "finds": [
+            "ordi"
+          ]
+        },
+        {
+          "id": "fr-007",
+          "mark": "=",
+          "note": "elision with d'",
+          "text": "Le prix d'ordi baisse.",
+          "finds": [
+            "ordi"
+          ]
+        },
+        {
+          "id": "fr-008",
+          "mark": "-",
+          "note": "plural is another word",
+          "text": "Les ordis baissent.",
+          "finds": []
+        },
+        {
+          "id": "fr-009",
+          "mark": "=",
+          "note": "term with an apostrophe",
+          "text": "Nous partons aujourd'hui même.",
+          "finds": [
+            "aujourd'hui"
+          ]
+        },
+        {
+          "id": "fr-010",
+          "mark": "=",
+          "note": "term with an apostrophe, capital",
+          "text": "Il dit : Aujourd'hui même.",
+          "finds": [
+            "Aujourd'hui"
+          ]
+        },
+        {
+          "id": "fr-011",
+          "mark": "-",
+          "note": "typographic apostrophe is another character",
+          "text": "Nous partons aujourd’hui même.",
+          "finds": []
+        },
+        {
+          "id": "fr-012",
+          "mark": "+",
+          "note": "abbreviation with periods and hyphens",
+          "text": "Il vient, c.-à-d. demain.",
+          "finds": [
+            "c.-à-d."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "fr-013",
+          "mark": "+",
+          "note": "spaced abbreviation as a term",
+          "text": "Un outil, p. ex. une scie.",
+          "finds": [
+            "p. ex."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "fr-014",
+          "mark": "+",
+          "note": "spaced abbreviation with a no-break space",
+          "text": "Un outil, p.\u00a0ex. une scie.",
+          "finds": [
+            "p.\u00a0ex."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "fr-015",
+          "mark": "-",
+          "note": "abbreviation without its space is another wording",
+          "text": "Un outil, p.ex. une scie.",
+          "finds": []
+        },
+        {
+          "id": "fr-016",
+          "mark": "=",
+          "note": "hyphenated term",
+          "text": "Bon week-end à tous.",
+          "finds": [
+            "week-end"
+          ]
+        },
+        {
+          "id": "fr-017",
+          "mark": "-",
+          "note": "spellings without the hyphen, and the plural",
+          "text": "Bon weekend, bon week end, deux week-ends.",
+          "finds": []
+        },
+        {
+          "id": "fr-018",
+          "mark": "=",
+          "note": "casing: hyphenated preferred term",
+          "text": "Un Rendez-vous demain.",
+          "finds": [
+            "Rendez-vous"
+          ]
+        },
+        {
+          "id": "fr-019",
+          "mark": "-",
+          "note": "hyphenated preferred term, correct case",
+          "text": "Un rendez-vous demain.",
+          "finds": []
+        },
+        {
+          "id": "fr-020",
+          "mark": "-",
+          "note": "casing: capital at a sentence start is accepted",
+          "text": "C'est noté. Rendez-vous demain.",
+          "finds": []
+        },
+        {
+          "id": "fr-021",
+          "mark": "=",
+          "note": "single word",
+          "text": "Votre login est prêt.",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "id": "fr-022",
+          "mark": "=",
+          "note": "narrow no-break space before a question mark",
+          "text": "Quel login\u202f?",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "id": "fr-023",
+          "mark": "=",
+          "note": "no-break spaces inside guillemets",
+          "text": "Le «\u00a0login\u00a0» est prêt.",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "id": "fr-024",
+          "mark": "=",
+          "note": "no-break space before a colon",
+          "text": "Le login\u00a0: prêt.",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "id": "fr-025",
+          "mark": "=",
+          "note": "casing: preferred term",
+          "text": "Votre Connexion est prête.",
+          "finds": [
+            "Connexion"
+          ]
+        },
+        {
+          "id": "fr-026",
+          "mark": "=",
+          "note": "three-word term",
+          "text": "Il faut mettre à jour le site.",
+          "finds": [
+            "mettre à jour"
+          ]
+        },
+        {
+          "id": "fr-027",
+          "mark": "+",
+          "note": "three-word term across a line break",
+          "text": "Il faut mettre à\njour le site.",
+          "finds": [
+            "mettre à\njour"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "fr-028",
+          "mark": "+",
+          "note": "three-word term with no-break spaces",
+          "text": "Il faut mettre\u00a0à\u00a0jour le site.",
+          "finds": [
+            "mettre\u00a0à\u00a0jour"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "fr-029",
+          "mark": "+",
+          "note": "three-word term, two spaces",
+          "text": "Il faut mettre  à jour le site.",
+          "finds": [
+            "mettre  à jour"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "fr-030",
+          "mark": "=",
+          "note": "accented term",
+          "text": "Un événement rare.",
+          "finds": [
+            "événement"
+          ]
+        },
+        {
+          "id": "fr-031",
+          "mark": "=",
+          "note": "accented term in capitals",
+          "text": "UN ÉVÉNEMENT RARE.",
+          "finds": [
+            "ÉVÉNEMENT"
+          ]
+        },
+        {
+          "id": "fr-032",
+          "mark": "-",
+          "note": "unaccented and preferred spelling",
+          "text": "Un evenement rare, un évènement rare.",
+          "finds": []
+        },
+        {
+          "id": "fr-033",
+          "mark": "=",
+          "note": "spelling without the ligature is forbidden",
+          "text": "Une oeuvre rare.",
+          "finds": [
+            "oeuvre"
+          ]
+        },
+        {
+          "id": "fr-034",
+          "mark": "-",
+          "note": "spelling with the ligature",
+          "text": "Une œuvre rare.",
+          "finds": []
+        }
+      ],
+      "standalone": [
+        {
+          "note": "text is the term",
+          "text": "login",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "note": "text is a spaced abbreviation",
+          "text": "p. ex.",
+          "finds": [
+            "p. ex."
+          ],
+          "finds_today": []
+        },
+        {
+          "note": "term at the end of the text",
+          "text": "Votre login",
+          "finds": [
+            "login"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "es",
+      "language": "es",
+      "domain": "T2.0 test: exact and casing",
+      "cases": [
+        {
+          "id": "es-001",
+          "mark": "=",
+          "note": "single word",
+          "text": "Envíe un email hoy.",
+          "finds": [
+            "email"
+          ]
+        },
+        {
+          "id": "es-002",
+          "mark": "=",
+          "note": "hyphenated term",
+          "text": "Envíe un correo-e hoy.",
+          "finds": [
+            "correo-e"
+          ]
+        },
+        {
+          "id": "es-003",
+          "mark": "=",
+          "note": "hyphen: deprecated term as a part",
+          "text": "Envíe un e-mail hoy.",
+          "finds": [
+            "mail"
+          ]
+        },
+        {
+          "id": "es-004",
+          "mark": "-",
+          "note": "plural is another word",
+          "text": "Envíe dos emails hoy.",
+          "finds": []
+        },
+        {
+          "id": "es-005",
+          "mark": "=",
+          "note": "hyphen: term after the hyphen",
+          "text": "Un servicio-online nuevo.",
+          "finds": [
+            "online"
+          ]
+        },
+        {
+          "id": "es-006",
+          "mark": "=",
+          "note": "single word",
+          "text": "Un servicio online nuevo.",
+          "finds": [
+            "online"
+          ]
+        },
+        {
+          "id": "es-007",
+          "mark": "+",
+          "note": "abbreviation with periods, space follows",
+          "text": "Vive en EE.UU. desde mayo.",
+          "finds": [
+            "EE.UU."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "es-008",
+          "mark": "-",
+          "note": "preferred spaced abbreviation",
+          "text": "Vive en EE. UU. desde mayo.",
+          "finds": []
+        },
+        {
+          "id": "es-009",
+          "mark": "=",
+          "note": "abbreviation without periods",
+          "text": "Vive en EEUU desde mayo.",
+          "finds": [
+            "EEUU"
+          ]
+        },
+        {
+          "id": "es-010",
+          "mark": "+",
+          "note": "spaced abbreviation as a term",
+          "text": "Una fruta, p. ej. la pera.",
+          "finds": [
+            "p. ej."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "es-011",
+          "mark": "+",
+          "note": "spaced abbreviation with a no-break space",
+          "text": "Una fruta, p.\u00a0ej. la pera.",
+          "finds": [
+            "p.\u00a0ej."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "es-012",
+          "mark": "-",
+          "note": "abbreviation without its space is another wording",
+          "text": "Una fruta, p.ej. la pera.",
+          "finds": []
+        },
+        {
+          "id": "es-013",
+          "mark": "+",
+          "note": "abbreviation with period",
+          "text": "Si Ud. quiere, pase.",
+          "finds": [
+            "Ud."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "es-014",
+          "mark": "-",
+          "note": "abbreviation without its period",
+          "text": "Si Ud quiere, pase.",
+          "finds": []
+        },
+        {
+          "id": "es-015",
+          "mark": "=",
+          "note": "inverted question and exclamation marks",
+          "text": "¿login? ¡Login! Su login.",
+          "finds": [
+            "login",
+            "Login",
+            "login"
+          ]
+        },
+        {
+          "id": "es-016",
+          "mark": "=",
+          "note": "casing: preferred term",
+          "text": "Escriba su Contraseña ahora.",
+          "finds": [
+            "Contraseña"
+          ]
+        },
+        {
+          "id": "es-017",
+          "mark": "=",
+          "note": "casing: preferred term in capitals",
+          "text": "Escriba su CONTRASEÑA ahora.",
+          "finds": [
+            "CONTRASEÑA"
+          ]
+        },
+        {
+          "id": "es-018",
+          "mark": "-",
+          "note": "casing: capital at a sentence start is accepted",
+          "text": "Listo. Contraseña nueva.",
+          "finds": []
+        },
+        {
+          "id": "es-019",
+          "mark": "=",
+          "note": "single word",
+          "text": "Escriba su password ahora.",
+          "finds": [
+            "password"
+          ]
+        },
+        {
+          "id": "es-020",
+          "mark": "=",
+          "note": "two-word term",
+          "text": "Debe hacer clic aquí.",
+          "finds": [
+            "hacer clic"
+          ]
+        },
+        {
+          "id": "es-021",
+          "mark": "+",
+          "note": "two-word term across a line break",
+          "text": "Debe hacer\nclic aquí.",
+          "finds": [
+            "hacer\nclic"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "es-022",
+          "mark": "+",
+          "note": "two-word term with a no-break space",
+          "text": "Debe hacer\u00a0clic aquí.",
+          "finds": [
+            "hacer\u00a0clic"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "es-023",
+          "mark": "+",
+          "note": "two-word term, two spaces",
+          "text": "Debe hacer  clic aquí.",
+          "finds": [
+            "hacer  clic"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "es-024",
+          "mark": "-",
+          "note": "two-word term with a word in between",
+          "text": "Debe hacer un clic aquí.",
+          "finds": []
+        },
+        {
+          "id": "es-025",
+          "mark": "+",
+          "note": "abbreviation with period",
+          "text": "Peras, uvas, etc. y más.",
+          "finds": [
+            "etc."
+          ],
+          "finds_today": []
+        }
+      ],
+      "standalone": [
+        {
+          "note": "text is the term",
+          "text": "login",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "note": "text is a term that ends with a period",
+          "text": "etc.",
+          "finds": [
+            "etc."
+          ],
+          "finds_today": []
+        },
+        {
+          "note": "term at the end of the text",
+          "text": "Su login",
+          "finds": [
+            "login"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "it",
+      "language": "it",
+      "domain": "T2.0 test: exact and casing",
+      "cases": [
+        {
+          "id": "it-001",
+          "mark": "=",
+          "note": "hyphenated term; the deprecated part inside it is dropped",
+          "text": "Invia una e-mail oggi.",
+          "finds": [
+            "e-mail"
+          ]
+        },
+        {
+          "id": "it-002",
+          "mark": "=",
+          "note": "single word",
+          "text": "Invia una email oggi.",
+          "finds": [
+            "email"
+          ]
+        },
+        {
+          "id": "it-003",
+          "mark": "=",
+          "note": "deprecated term",
+          "text": "Invia una mail oggi.",
+          "finds": [
+            "mail"
+          ]
+        },
+        {
+          "id": "it-004",
+          "mark": "-",
+          "note": "plural of a hyphenated term",
+          "text": "Invia due e-mails oggi.",
+          "finds": []
+        },
+        {
+          "id": "it-005",
+          "mark": "=",
+          "note": "elision before the term",
+          "text": "Scrivi all'user ora.",
+          "finds": [
+            "user"
+          ]
+        },
+        {
+          "id": "it-006",
+          "mark": "=",
+          "note": "elision with a typographic apostrophe",
+          "text": "Scrivi all’user ora.",
+          "finds": [
+            "user"
+          ]
+        },
+        {
+          "id": "it-007",
+          "mark": "=",
+          "note": "elision with dell'",
+          "text": "Il nome dell'user manca.",
+          "finds": [
+            "user"
+          ]
+        },
+        {
+          "id": "it-008",
+          "mark": "-",
+          "note": "plural is another word",
+          "text": "Gli users mancano.",
+          "finds": []
+        },
+        {
+          "id": "it-009",
+          "mark": "+",
+          "note": "abbreviation with period",
+          "text": "Pere, uva ecc. e altro.",
+          "finds": [
+            "ecc."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "it-010",
+          "mark": "-",
+          "note": "abbreviation without its period",
+          "text": "Pere, uva ecc e altro.",
+          "finds": []
+        },
+        {
+          "id": "it-011",
+          "mark": "+",
+          "note": "abbreviation with periods",
+          "text": "Un frutto, p.es. la pera.",
+          "finds": [
+            "p.es."
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "it-012",
+          "mark": "-",
+          "note": "spaced abbreviation is another wording",
+          "text": "Un frutto, p. es. la pera.",
+          "finds": []
+        },
+        {
+          "id": "it-013",
+          "mark": "=",
+          "note": "term with an apostrophe inside",
+          "text": "Dimmi qual'è il nome.",
+          "finds": [
+            "qual'è"
+          ]
+        },
+        {
+          "id": "it-014",
+          "mark": "-",
+          "note": "preferred wording",
+          "text": "Dimmi qual è il nome.",
+          "finds": []
+        },
+        {
+          "id": "it-015",
+          "mark": "=",
+          "note": "accented spelling is forbidden",
+          "text": "Aspetta un pò qui.",
+          "finds": [
+            "pò"
+          ]
+        },
+        {
+          "id": "it-016",
+          "mark": "-",
+          "note": "preferred spelling with an apostrophe",
+          "text": "Aspetta un po' qui.",
+          "finds": []
+        },
+        {
+          "id": "it-017",
+          "mark": "+",
+          "note": "term ends with an apostrophe, space follows",
+          "text": "E be' allora?",
+          "finds": [
+            "be'"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "it-018",
+          "mark": "+",
+          "note": "term ends with an apostrophe, comma follows",
+          "text": "E be', allora?",
+          "finds": [
+            "be'"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "it-019",
+          "mark": "-",
+          "note": "preferred spelling, and a typographic apostrophe",
+          "text": "E beh allora? E be’ allora?",
+          "finds": []
+        },
+        {
+          "id": "it-020",
+          "mark": "=",
+          "note": "three-word term that contains another forbidden term",
+          "text": "Devi fare il login ora.",
+          "finds": [
+            "fare il login",
+            "login"
+          ]
+        },
+        {
+          "id": "it-021",
+          "mark": "+",
+          "note": "three-word term across a line break",
+          "text": "Devi fare il\nlogin ora.",
+          "finds": [
+            "fare il\nlogin",
+            "login"
+          ],
+          "finds_today": [
+            "login"
+          ]
+        },
+        {
+          "id": "it-022",
+          "mark": "+",
+          "note": "three-word term with a no-break space",
+          "text": "Devi fare\u00a0il login ora.",
+          "finds": [
+            "fare\u00a0il login",
+            "login"
+          ],
+          "finds_today": [
+            "login"
+          ]
+        },
+        {
+          "id": "it-023",
+          "mark": "=",
+          "note": "casing: preferred term",
+          "text": "Il tuo Accesso è pronto.",
+          "finds": [
+            "Accesso"
+          ]
+        },
+        {
+          "id": "it-024",
+          "mark": "-",
+          "note": "casing: capital at a sentence start is accepted",
+          "text": "Fatto. Accesso riuscito.",
+          "finds": []
+        },
+        {
+          "id": "it-025",
+          "mark": "=",
+          "note": "grave accent is forbidden",
+          "text": "Dimmi perchè no.",
+          "finds": [
+            "perchè"
+          ]
+        },
+        {
+          "id": "it-026",
+          "mark": "=",
+          "note": "grave accent in capitals",
+          "text": "DIMMI PERCHÈ NO.",
+          "finds": [
+            "PERCHÈ"
+          ]
+        },
+        {
+          "id": "it-027",
+          "mark": "-",
+          "note": "acute accent is preferred",
+          "text": "Dimmi perché no.",
+          "finds": []
+        }
+      ],
+      "standalone": [
+        {
+          "note": "text is the term",
+          "text": "login",
+          "finds": [
+            "login"
+          ]
+        },
+        {
+          "note": "text is a term that ends with a period",
+          "text": "ecc.",
+          "finds": [
+            "ecc."
+          ],
+          "finds_today": []
+        },
+        {
+          "note": "term at the end of the text",
+          "text": "Il tuo login",
+          "finds": [
+            "login"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ja",
+      "language": "ja",
+      "domain": "T2.0 test: exact and casing",
+      "needs": "model",
+      "cases": [
+        {
+          "id": "ja-001",
+          "mark": "-",
+          "note": "preferred term",
+          "text": "ログインしてください。",
+          "finds": []
+        },
+        {
+          "id": "ja-002",
+          "mark": "=",
+          "note": "forbidden term",
+          "text": "サインインは使わないでください。",
+          "finds": [
+            "サインイン"
+          ]
+        },
+        {
+          "id": "ja-003",
+          "mark": "=",
+          "note": "casing: Latin term in Japanese text",
+          "text": "githubを使います。",
+          "finds": [
+            "github"
+          ]
+        },
+        {
+          "id": "ja-004",
+          "mark": "-",
+          "note": "Latin term, correct case",
+          "text": "GitHubを使います。",
+          "finds": []
+        },
+        {
+          "id": "ja-005",
+          "mark": "=",
+          "note": "forbidden katakana spelling",
+          "text": "ギットハブを使います。",
+          "finds": [
+            "ギットハブ"
+          ]
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "zh",
+      "language": "zh",
+      "domain": "T2.0 test: exact and casing",
+      "needs": "model",
+      "cases": [
+        {
+          "id": "zh-001",
+          "mark": "-",
+          "note": "preferred term",
+          "text": "请登录系统。",
+          "finds": []
+        },
+        {
+          "id": "zh-002",
+          "mark": "=",
+          "note": "forbidden term",
+          "text": "不要使用登入功能。",
+          "finds": [
+            "登入"
+          ]
+        },
+        {
+          "id": "zh-003",
+          "mark": "=",
+          "note": "casing: Latin term in Chinese text",
+          "text": "我们使用github平台。",
+          "finds": [
+            "github"
+          ]
+        },
+        {
+          "id": "zh-004",
+          "mark": "-",
+          "note": "Latin term, correct case",
+          "text": "我们使用GitHub平台。",
+          "finds": []
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "de-switches",
+      "language": "de",
+      "domain": "T2.0 test: inflections and compounds",
+      "needs": "model and dictionary",
+      "cases": [
+        {
+          "id": "de-switches-001",
+          "mark": "=",
+          "note": "exact form of a term with the inflection switch",
+          "text": "Ein File fehlt.",
+          "finds": [
+            "File"
+          ]
+        },
+        {
+          "id": "de-switches-002",
+          "mark": "=",
+          "note": "inflected form",
+          "text": "Zwei Files fehlen.",
+          "finds": [
+            "Files"
+          ]
+        },
+        {
+          "id": "de-switches-003",
+          "mark": "=",
+          "note": "inflected form of a term with both switches",
+          "text": "Die Handys fehlen.",
+          "finds": [
+            "Handys"
+          ]
+        },
+        {
+          "id": "de-switches-004",
+          "mark": "=",
+          "note": "closed compound",
+          "text": "Der Handyvertrag fehlt.",
+          "finds": [
+            "Handyvertrag"
+          ]
+        },
+        {
+          "id": "de-switches-005",
+          "mark": "=",
+          "note": "hyphen: exact part; the other term is found in the second part",
+          "text": "Der Handy-Vertrag fehlt.",
+          "finds": [
+            "Handy",
+            "Vertrag"
+          ]
+        },
+        {
+          "id": "de-switches-006",
+          "mark": "=",
+          "note": "hyphen: inflected second part is not found (#237)",
+          "text": "Die Handy-Verträge fehlen.",
+          "finds": [
+            "Handy"
+          ]
+        },
+        {
+          "id": "de-switches-007",
+          "mark": "=",
+          "note": "inflected form on its own",
+          "text": "Die Verträge fehlen.",
+          "finds": [
+            "Verträge"
+          ]
+        },
+        {
+          "id": "de-switches-008",
+          "mark": "=",
+          "note": "two-word term, exact",
+          "text": "Ein mobiles Gerät fehlt.",
+          "finds": [
+            "mobiles Gerät"
+          ]
+        },
+        {
+          "id": "de-switches-009",
+          "mark": "=",
+          "note": "two-word term, inflected",
+          "text": "Zwei mobile Geräte fehlen.",
+          "finds": [
+            "mobile Geräte"
+          ]
+        },
+        {
+          "id": "de-switches-010",
+          "mark": "+",
+          "note": "two-word term, exact, across a line break",
+          "text": "Ein mobiles\nGerät fehlt.",
+          "finds": [
+            "mobiles\nGerät"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "de-switches-011",
+          "mark": "-",
+          "note": "two-word term, inflected, across a line break",
+          "text": "Mit mobilen\nGeräten arbeiten.",
+          "finds": []
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "en-switches",
+      "language": "en",
+      "domain": "T2.0 test: inflections and compounds",
+      "needs": "model and dictionary",
+      "cases": [
+        {
+          "id": "en-switches-001",
+          "mark": "=",
+          "note": "article changes with the replacement",
+          "text": "Open a file now.",
+          "finds": [
+            "a file"
+          ]
+        },
+        {
+          "id": "en-switches-002",
+          "mark": "=",
+          "note": "inflected form",
+          "text": "Open two files now.",
+          "finds": [
+            "files"
+          ]
+        },
+        {
+          "id": "en-switches-003",
+          "mark": "=",
+          "note": "article on the line before the term: the span does not grow",
+          "text": "Open a\nfile now.",
+          "finds": [
+            "file"
+          ]
+        },
+        {
+          "id": "en-switches-004",
+          "mark": "=",
+          "note": "two-word term, exact",
+          "text": "Keep the user account here.",
+          "finds": [
+            "user account"
+          ]
+        },
+        {
+          "id": "en-switches-005",
+          "mark": "=",
+          "note": "two-word term, inflected",
+          "text": "Keep the user accounts here.",
+          "finds": [
+            "user accounts"
+          ]
+        },
+        {
+          "id": "en-switches-006",
+          "mark": "+",
+          "note": "two-word term, exact, across a line break",
+          "text": "Keep the user\naccount here.",
+          "finds": [
+            "user\naccount"
+          ],
+          "finds_today": []
+        },
+        {
+          "id": "en-switches-007",
+          "mark": "-",
+          "note": "two-word term, inflected, across a line break",
+          "text": "Keep the user\naccounts here.",
+          "finds": []
+        },
+        {
+          "id": "en-switches-008",
+          "mark": "=",
+          "note": "two-word verb, exact",
+          "text": "Please log in early.",
+          "finds": [
+            "log in"
+          ]
+        },
+        {
+          "id": "en-switches-009",
+          "mark": "=",
+          "note": "two-word verb, inflected",
+          "text": "They logged in early.",
+          "finds": [
+            "logged in"
+          ]
+        },
+        {
+          "id": "en-switches-010",
+          "mark": "-",
+          "note": "two-word verb, inflected, across a line break",
+          "text": "They logged\nin early.",
+          "finds": []
+        }
+      ],
+      "standalone": []
+    }
+  ]
+}

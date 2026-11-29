@@ -1,0 +1,1585 @@
+{
+  "domains": [
+    {
+      "name": "T2.0 test: exact and casing",
+      "description": "Seeded from the golden test data for issue #230 (backend/tests/data/terminology_t2_0). Deleting this domain on a server does not affect the tests.",
+      "concepts": [
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Anmeldung",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "Login",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Mobiltelefon",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Handy",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Nachricht",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "E-Mail",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "Mail",
+                  "usage_status": "deprecated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Anschrift",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "E-Mail-Adresse",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "in Betrieb nehmen",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "in Gang setzen",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "z. B.",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "z.B.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "und so weiter",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "usw.",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "etc.",
+                  "usage_status": "deprecated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Nummer",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Nr",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": ".NET",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "dotnet",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "C#",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "C-Sharp",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "C++",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "CPP",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "und",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "&",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "rund um die Uhr",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "24/7",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "ISO 9001",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "ISO9001",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Stand der Technik",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "State\u00a0of\u00a0the\u00a0Art",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Kennwort",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Passwort ",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "GitHub",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "Github",
+                  "usage_status": "forbidden",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "macOS",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "Mac OS",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Visual Studio Code",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "VSCode",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "eigentlich",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Rechner",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Computer",
+                  "usage_status": "admitted"
+                },
+                {
+                  "text": "PC",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "Laptop",
+                  "usage_status": "forbidden",
+                  "process_status": "candidate"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Netz",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Web",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Straße",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Strasse",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "nebenbei",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "übrigens",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "sehr",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "sehr sehr",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "3D-Druck",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "3D Druck",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "sign in",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "log in",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "login",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "cannot",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "can not",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "email",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "e-mail",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "mail",
+                  "usage_status": "deprecated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "and so on",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "etc.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "for example",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "e.g.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "C#",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "C sharp",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "Node.js",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "NodeJS",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": ".NET",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "dotnet",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "and",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "&",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "O'Reilly",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "do not",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "don't",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "United States",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "U.S.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "current",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "state of the art",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "Windows 11",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "Win11",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "or",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "and/or",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "GitHub",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "Github",
+                  "usage_status": "forbidden",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "start",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "launch",
+                  "usage_status": "admitted"
+                },
+                {
+                  "text": "boot up",
+                  "usage_status": "deprecated"
+                },
+                {
+                  "text": "fire up",
+                  "usage_status": "forbidden",
+                  "process_status": "candidate"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "very",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "very very",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "™",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "(TM)",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "application",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "app",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "basically",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "courriel",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "e-mail",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "email",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "mail",
+                  "usage_status": "deprecated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "ordinateur",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "ordi",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "ce jour",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "aujourd'hui",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "c'est-à-dire",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "c.-à-d.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "par exemple",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "p. ex.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "fin de semaine",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "week-end",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "rendez-vous",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "connexion",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "login",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "actualiser",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "mettre à jour",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "évènement",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "événement",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "fr",
+              "terms": [
+                {
+                  "text": "œuvre",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "oeuvre",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "correo electrónico",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "email",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "correo-e",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "mail",
+                  "usage_status": "deprecated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "en línea",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "online",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "EE. UU.",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "EE.UU.",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "EEUU",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "por ejemplo",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "p. ej.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "usted",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Ud.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "inicio de sesión",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "login",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "contraseña",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "password",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "pulsar",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "hacer clic",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "es",
+              "terms": [
+                {
+                  "text": "etcétera",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "etc.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "posta elettronica",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "email",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "e-mail",
+                  "usage_status": "forbidden"
+                },
+                {
+                  "text": "mail",
+                  "usage_status": "deprecated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "utente",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "user",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "eccetera",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "ecc.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "per esempio",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "p.es.",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "qual è",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "qual'è",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "po'",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "pò",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "beh",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "be'",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "accedere",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "fare il login",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "accesso",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "login",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "it",
+              "terms": [
+                {
+                  "text": "perché",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "perchè",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "ja",
+              "terms": [
+                {
+                  "text": "ログイン",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "サインイン",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "ja",
+              "terms": [
+                {
+                  "text": "GitHub",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "ギットハブ",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "zh",
+              "terms": [
+                {
+                  "text": "登录",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "登入",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "zh",
+              "terms": [
+                {
+                  "text": "GitHub",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "T2.0 test: inflections and compounds",
+      "description": "Seeded from the golden test data for issue #230 (backend/tests/data/terminology_t2_0). Deleting this domain on a server does not affect the tests.",
+      "concepts": [
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Datei",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "File",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Mobiltelefon",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Handy",
+                  "usage_status": "forbidden",
+                  "match_inflections": true,
+                  "match_compounds": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Abkommen",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Vertrag",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Mobilgerät",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "mobiles Gerät",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "archive",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "file",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "account",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "user account",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "sign in",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "log in",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
