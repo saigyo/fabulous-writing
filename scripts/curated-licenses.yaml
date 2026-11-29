@@ -33,7 +33,7 @@ entries:
     source: https://github.com/wooorm/dictionaries
     text_file: scripts/curated-license-texts/it.txt
   - name: specialist-lexicon-data (in lemminflect)
-    version: release not recorded by lemminflect
+    version: release current in 2019 (per upstream build notes; not recorded by lemminflect)
     license: LicenseRef-NLM-SPECIALIST-Lexicon
     source: https://lhncbc.nlm.nih.gov/LSG/Projects/lexicon/current/web/termsAndConditions.html
     text_file: scripts/curated-license-texts/specialist-lexicon.txt

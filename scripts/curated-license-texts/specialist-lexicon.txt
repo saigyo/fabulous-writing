@@ -1,5 +1,4 @@
-Source: https://lhncbc.nlm.nih.gov/LSG/Projects/lexicon/current/web/termsAndConditions.html
-Retrieved: 2026-11-29
+Terms page retrieved: 2026-11-29
 (Text of the page, markup removed; line wrapping normalised.)
 
 Terms and Conditions for Use of the SPECIALIST NLP Tools

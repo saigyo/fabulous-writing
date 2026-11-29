@@ -13242,15 +13242,14 @@ You should also get your employer (if you work as a programmer) or school, if an
 The GNU General Public License does not permit incorporating your program into proprietary programs. If your program is a subroutine library, you may consider it more useful to permit linking proprietary applications with the library. If this is what you want to do, use the GNU Lesser General Public License instead of this License. But first, please read <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 ````
 
-### specialist-lexicon-data (in lemminflect) release not recorded by lemminflect
+### specialist-lexicon-data (in lemminflect) release current in 2019 (per upstream build notes; not recorded by lemminflect)
 
 License: LicenseRef-NLM-SPECIALIST-Lexicon
 
 ````text
 Source: https://lhncbc.nlm.nih.gov/LSG/Projects/lexicon/current/web/termsAndConditions.html
 
-Source: https://lhncbc.nlm.nih.gov/LSG/Projects/lexicon/current/web/termsAndConditions.html
-Retrieved: 2026-11-29
+Terms page retrieved: 2026-11-29
 (Text of the page, markup removed; line wrapping normalised.)
 
 Terms and Conditions for Use of the SPECIALIST NLP Tools
