@@ -403,8 +403,8 @@ suggestions are base forms that do not fit the sentence as they stand
 - **Part of speech of the replacement.** It is the replacement term's
   stored part of speech. If none is stored, the replacement is taken to
   have the part of speech of the hit, since both name the same concept.
-  A noun phrase can thereby be inflected as a verb ("word classed" for a
-  hit "words classed"); storing the part of speech prevents it. If the
+  A noun phrase can thereby be inflected as a verb ("word classed" for
+  the preferred term "word class" and a hit "sorted"); storing the part of speech prevents it. If the
   stored value differs from the part of speech of the hit, the
   generator declines.
 - **A span that grows** (7.2, 7.3) belongs to the finding as a whole:
@@ -438,8 +438,11 @@ suggestions are base forms that do not fit the sentence as they stand
   superlative for an adjective); an adverb or any other tag declines.
 - **Multi-word replacement:** only the head is inflected ("parts of
   speech", "virtual machines", "logged in"). The head is taken from the
-  analysis of the term on its own. If that analysis does not yield a
-  noun, verb or adjective as head, the generator declines. A replacement
+  analysis of the term on its own. For a replacement of more than one
+  token, a head that is not a noun, verb or adjective in that analysis
+  makes the generator decline; a one-word replacement is its own head
+  and is not tested, since a word on its own is often mis-tagged
+  ("repo", "close", "reboot"). A replacement
   with a character that is neither a letter nor an apostrophe ("C++",
   "sign-in") declines.
 - **The head keeps its spelling** ("VM" gives "VMs"); a head with a
@@ -461,7 +464,11 @@ suggestions are base forms that do not fit the sentence as they stand
   inflected forms on; for the latter the suggestions stay the base
   forms and `suggestions_base_form` stays false, and only the span and
   the article change. A term without the switch is untouched. An
-  abbreviation (a first word in capitals) leaves the article as it is.
+  abbreviation (a first word in capitals) leaves the article as it is, and
+  so does a suggestion whose sound cannot be told by rule: one that
+  does not start with a letter ("8-bit picture"), or whose first word is
+  a single letter or a letter and a hyphen ("X-ray", "e-mail"). The span
+  then does not grow.
 - **Source of the forms.** The library LemmInflect 0.2.3 (MIT, last
   release October 2022, depends only on numpy), pinned exactly, is
   imported in one module only and on first use, because importing it
@@ -552,7 +559,7 @@ usage status and the two switches. The response holds:
 | `needs_example` | True when the part of speech cannot be determined reliably and no example sentence settles it |
 | `inflections` | `supported`, `no_model` (the pipeline is not installed) or `unsupported` (language) |
 | `compounds` | `supported`, `no_dictionary` or `unsupported` |
-| `replacement` | Only for a preferred or admitted term in English or Japanese: `generated` when inflected forms of it can be generated, `base_form` when they cannot (second pull request); otherwise absent. For Japanese the answer uses the generator's own round trip on the term's 連用形 |
+| `replacement` | Only for a preferred or admitted term in English or Japanese: `generated` when inflected forms of it can be generated, `base_form` when they cannot (second pull request); `null` for every other usage status and language. For English, an adjective also needs a comparative from the library, since unknown adjectives are not guessed. For Japanese the answer uses the generator's own round trip on the term's 連用形 |
 
 Term text and example sentence are limited in length; the limits are left
 to the builder.
