@@ -90,6 +90,27 @@ def plural_may_be_the_lemma(lemma: str) -> bool:
     return lemma.lower() in _forms(lemma, "NNS")[1:]
 
 
+@lru_cache(maxsize=10_000)
+def _known_cached(word: str, upos: str) -> bool:
+    if _library_failed:
+        return False
+    try:
+        from lemminflect import getAllInflections
+
+        return bool(getAllInflections(word, upos))
+    except Exception as error:
+        _library_broke(error)
+        return False
+
+
+def known_as(word: str, part_of_speech: PartOfSpeech) -> bool:
+    """True when the library lists the word as this part of speech, guessing nothing."""
+    upos = _UPOS.get(part_of_speech)
+    if upos is None or len(word) > _MAX_LEMMA_LENGTH or not plain_word(word):
+        return False
+    return _known_cached(word.lower(), upos)
+
+
 def lemmas(form: str, part_of_speech: PartOfSpeech) -> frozenset[str]:
     form = form.lower()
     found = {lemma for (lemma, _tag), value in OVERRIDES.items() if value == form}

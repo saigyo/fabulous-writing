@@ -410,6 +410,7 @@ NOUN, ADJ = PartOfSpeech.NOUN, PartOfSpeech.ADJECTIVE
         ("reboot", VERB, "file", VERB, "She filed it."),
         ("close", None, "file", None, "She filed it."),
         ("repo", None, "file", None, "We opened two files."),
+        ("delete", None, "file", None, "She filed it."),
         ("document", None, "file", None, "We opened two files."),
         ("word class", None, "file", None, "We opened two files."),
         ("C++", None, "file", None, "We opened two files."),

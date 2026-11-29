@@ -43,9 +43,15 @@ def can_generate(nlp: "NlpRegistry", term: ConceptTerm) -> bool:
         part = stored
     if part is not None and part not in english_forms.FORM_TAGS_OF:
         return False
-    if part == PartOfSpeech.ADJECTIVE:
-        return english_forms.inflect(lone.tokens[lone.head_index].lower(), "JJR") is not None
-    return True
+    if part != PartOfSpeech.ADJECTIVE:
+        return True
+    word = lone.tokens[lone.head_index].lower()
+    if english_forms.inflect(word, "JJR") is not None:
+        return True
+    # A word on its own is often read as an adjective ("delete", "open").
+    return stored in (None, PartOfSpeech.OTHER) and len(lone.tokens) == 1 and any(
+        english_forms.known_as(word, known) for known in (PartOfSpeech.VERB, PartOfSpeech.NOUN)
+    )
 
 
 def generate_english(

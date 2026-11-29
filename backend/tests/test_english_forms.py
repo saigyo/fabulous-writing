@@ -113,6 +113,35 @@ def test_a_failing_library_is_logged_once_and_not_imported_again(monkeypatch, ca
     assert len(imports) == 1
 
 
+@pytest.mark.parametrize(
+    ("word", "part", "expected"),
+    [
+        ("delete", PartOfSpeech.VERB, True),
+        ("select", PartOfSpeech.VERB, True),
+        ("open", PartOfSpeech.VERB, True),
+        ("close", PartOfSpeech.NOUN, True),
+        ("document", PartOfSpeech.NOUN, True),
+        ("significant", PartOfSpeech.VERB, False),
+        ("offline", PartOfSpeech.NOUN, False),
+        ("robust", PartOfSpeech.VERB, False),
+        ("delete", PartOfSpeech.OTHER, False),
+        ("c++", PartOfSpeech.NOUN, False),
+    ],
+)
+def test_known_as(word, part, expected):
+    assert english_forms.known_as(word, part) is expected
+
+
+def test_known_as_without_the_library_is_false(monkeypatch):
+    _without_the_library(monkeypatch)
+    english_forms._known_cached.cache_clear()
+    try:
+        assert english_forms.known_as("delete", PartOfSpeech.VERB) is False
+    finally:
+        english_forms._known_cached.cache_clear()
+        english_forms._inflect_cached.cache_clear()
+
+
 def test_lemmas_of_common_forms():
     assert "document" in lemmas("documents", PartOfSpeech.NOUN)
     assert "go" in lemmas("went", PartOfSpeech.VERB)

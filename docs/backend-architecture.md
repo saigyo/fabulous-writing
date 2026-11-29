@@ -1293,7 +1293,9 @@ lone head must be a noun, proper noun, verb or adjective (a single word is often
 its own and is not tested, as in the generator). A stored part of speech must be noun, proper
 noun, verb or adjective; without one, a single word is `generated`. When the part of speech is
 an adjective (stored, or the lone reading), the library must give a comparative, because
-unknown adjectives are never guessed. Japanese:
+unknown adjectives are never guessed. A single word without a stored part of speech that is
+read as an adjective on its own ("delete", "open") is also `generated` when the library knows
+it as a verb or a noun (`english_forms.known_as`, which guesses nothing). Japanese:
 `replacement_ja.can_generate`. The term ends in a noun (a noun needs no form), or in a token of a
 class in the table whose generated form survives the generator's own round trip: the term's
 連用形 followed by ます for a verb or ない for an adjective is tokenized, and the token that ends
