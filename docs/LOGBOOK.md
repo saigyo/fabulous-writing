@@ -5835,3 +5835,39 @@ bound in `test_check_api.py` failed once in the same runs (#242).
 Five tasks by one agent each, one review after Task 3 and one of the
 whole branch, each with a fix round and a re-check. Rulings, measurements
 and review results are in the plan.
+
+## 2026-12-02 — Research note: Danish, Swedish and Norwegian Bokmål (PR #243)
+Commit: `2407732`
+
+Documentation only: `docs/notes/2026-12-02-scandinavian-languages-feasibility.md`.
+Prompted by a colleague's question about Danish; the two neighbouring
+languages were examined with it because the tool chain is the same.
+
+**Findings**
+
+All three languages work with the existing stack. The small spaCy 3.8
+pipelines and the Hunspell dictionaries from the pinned repository were
+loaded and run against our own code. Norwegian is close to the German
+pipeline; Danish and Swedish parse clearly worse, Danish and Norwegian
+have no fine-grained tags. `pyspellchecker` has no word list for any of
+the three, so the spelling gate on suggestions would be skipped unless
+Hunspell becomes the only gate there. LanguageTool has almost no rules
+for these languages.
+
+**Decisions recorded in the note**
+
+No native reviewers are available. The languages rely mainly on model
+checks, plus a small rule pack per language written from official
+sources and run over the treebank of its language to count false
+alarms. Small spaCy models. The interface is translated into all three.
+
+**Observations**
+
+The first research agent stalled for half an hour on GitHub downloads
+that timed out, and its report file was refused. The GitHub sources were
+fetched again later in the session and the note corrected: a parsing
+figure for the KBLab Swedish pipeline was wrong, and the DaCy and KBLab
+models turned out to require spaCy 3.5 and 3.0.
+
+The smoke test is nine sentences by a non-native writer. What could not
+be confirmed is listed at the end of the note.
