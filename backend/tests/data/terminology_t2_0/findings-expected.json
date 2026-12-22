@@ -287,21 +287,6 @@
       "severity": "error",
       "category": "terminology",
       "source": "terminology",
-      "message": "Use 'Netz' instead of 'web'.",
-      "suggestions": [
-        "Netz"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 1049,
-        "end": 1052,
-        "text": "web"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
       "message": "Use 'in Betrieb nehmen' instead of 'in Gang setzen'.",
       "suggestions": [
         "in Betrieb nehmen"
@@ -1061,21 +1046,6 @@
         "start": 3102,
         "end": 3107,
         "text": "Login"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 3155,
-        "end": 3160,
-        "text": "login"
       }
     },
     {
@@ -2037,21 +2007,6 @@
       "span": {
         "start": 2642,
         "end": 2645,
-        "text": "app"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'application' instead of 'app'.",
-      "suggestions": [
-        "application"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 2735,
-        "end": 2738,
         "text": "app"
       }
     },
@@ -3710,60 +3665,15 @@
       "severity": "error",
       "category": "terminology",
       "source": "terminology",
-      "message": "Use 'und' instead of '&'.",
+      "message": "Use 'AT&T' instead of 'at&t'.",
       "suggestions": [
-        " und "
+        "AT&T"
       ],
       "suggestions_base_form": false,
       "span": {
-        "start": 28,
-        "end": 29,
-        "text": "&"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'und' instead of '&'.",
-      "suggestions": [
-        " und "
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 69,
-        "end": 70,
-        "text": "&"
-      }
-    },
-    {
-      "severity": "warning",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Nachricht' instead of 'Mail'.",
-      "suggestions": [
-        "Nachricht"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 110,
-        "end": 114,
-        "text": "Mail"
-      }
-    },
-    {
-      "severity": "warning",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Nachricht' instead of 'Mail'.",
-      "suggestions": [
-        "Nachricht"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 160,
-        "end": 164,
-        "text": "Mail"
+        "start": 67,
+        "end": 71,
+        "text": "at&t"
       }
     },
     {
@@ -3782,47 +3692,6 @@
       }
     },
     {
-      "severity": "warning",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Nachricht' instead of 'Mail'.",
-      "suggestions": [
-        "Nachricht"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 218,
-        "end": 222,
-        "text": "Mail"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "'Vertragspartner' contains 'Vertrag'. Use 'Abkommen' instead.",
-      "suggestions": [],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 260,
-        "end": 275,
-        "text": "Vertragspartner"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "'Vertragspartners' contains 'Vertrag'. Use 'Abkommen' instead.",
-      "suggestions": [],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 321,
-        "end": 337,
-        "text": "Vertragspartners"
-      }
-    },
-    {
       "severity": "error",
       "category": "terminology",
       "source": "terminology",
@@ -3833,36 +3702,6 @@
         "start": 373,
         "end": 385,
         "text": "Handyvertrag"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 442,
-        "end": 447,
-        "text": "login"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 510,
-        "end": 515,
-        "text": "login"
       }
     },
     {
@@ -3884,51 +3723,6 @@
       "severity": "error",
       "category": "terminology",
       "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 626,
-        "end": 631,
-        "text": "login"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'GitHub' instead of 'github'.",
-      "suggestions": [
-        "GitHub"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 667,
-        "end": 673,
-        "text": "github"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 678,
-        "end": 683,
-        "text": "login"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
       "message": "Use 'Anmeldung' instead of 'Login'.",
       "suggestions": [
         "Anmeldung"
@@ -3938,21 +3732,6 @@
         "start": 717,
         "end": 722,
         "text": "Login"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 764,
-        "end": 769,
-        "text": "login"
       }
     },
     {
@@ -3974,21 +3753,6 @@
       "severity": "error",
       "category": "terminology",
       "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 828,
-        "end": 833,
-        "text": "login"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
       "message": "Use 'Anmeldung' instead of 'Login'.",
       "suggestions": [
         "Anmeldung"
@@ -3998,21 +3762,6 @@
         "start": 886,
         "end": 891,
         "text": "Login"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'login'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 928,
-        "end": 933,
-        "text": "login"
       }
     },
     {
@@ -4064,64 +3813,19 @@
       "severity": "error",
       "category": "terminology",
       "source": "terminology",
-      "message": "Use 'hilfe.beispiel.org' instead of 'support.beispiel.org'.",
+      "message": "Use 'GitHub Actions' instead of 'GITHUB ACTIONS'.",
       "suggestions": [
-        "hilfe.beispiel.org"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 1142,
-        "end": 1162,
-        "text": "support.beispiel.org"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'GitHub' instead of 'GITHUB'.",
-      "suggestions": [
-        "GitHub"
+        "GitHub Actions"
       ],
       "suggestions_base_form": false,
       "span": {
         "start": 1194,
-        "end": 1200,
-        "text": "GITHUB"
+        "end": 1208,
+        "text": "GITHUB ACTIONS"
       }
     }
   ],
   "en-protection": [
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'customer' instead of 'user'.",
-      "suggestions": [
-        "customer"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 26,
-        "end": 30,
-        "text": "user"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'customer' instead of 'user'.",
-      "suggestions": [
-        "customer"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 74,
-        "end": 78,
-        "text": "user"
-      }
-    },
     {
       "severity": "error",
       "category": "terminology",
@@ -4136,54 +3840,9 @@
         "end": 129,
         "text": "users"
       }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'transaction' instead of 'sales'.",
-      "suggestions": [
-        "transactions"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 174,
-        "end": 179,
-        "text": "sales"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'archive' instead of 'file'.",
-      "suggestions": [
-        "archive"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 223,
-        "end": 227,
-        "text": "file"
-      }
     }
   ],
   "ja-protection": [
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'サインイン' instead of 'ログイン'.",
-      "suggestions": [
-        "サインイン"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 22,
-        "end": 26,
-        "text": "ログイン"
-      }
-    },
     {
       "severity": "error",
       "category": "terminology",
@@ -4212,21 +3871,6 @@
         "start": 111,
         "end": 115,
         "text": "ログイン"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'GitHub' instead of 'github'.",
-      "suggestions": [
-        "GitHub"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 151,
-        "end": 157,
-        "text": "github"
       }
     }
   ],

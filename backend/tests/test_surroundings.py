@@ -91,6 +91,20 @@ def test_spaced(text: str, hit: str, suggestion: str, expected: str) -> None:
     assert Surroundings(text, []).spaced(start, start + len(hit), suggestion) == expected
 
 
+class CountedWords(list):
+    read = 0
+
+    def __iter__(self):
+        for word in super().__iter__():
+            self.read += 1
+            yield word
+
+    def __getitem__(self, index):
+        found = super().__getitem__(index)
+        self.read += len(found) if isinstance(index, slice) else 1
+        return found
+
+
 def test_neighbours_are_read_once(monkeypatch) -> None:
     calls = []
     pattern = surroundings._WORD
@@ -101,7 +115,12 @@ def test_neighbours_are_read_once(monkeypatch) -> None:
             return pattern.finditer(*args)
 
     monkeypatch.setattr(surroundings, "_WORD", Counted())
-    around = Surroundings("& " * 20_000, [])
-    for start in range(0, 40_000, 2):
-        around.in_capitals(start, start + 1, "&")
+    line = "AB & " * 2_000
+    around = Surroundings(line, [])
+    assert around._starts and around._ends
+    words = around.__dict__["_words"] = CountedWords(around._words)
+    for start in range(3, len(line), 5):
+        assert around.in_capitals(start, start + 1, "&")
     assert len(calls) == 1
+    assert len(words) == 2_000
+    assert words.read <= 4 * 2_000  # two neighbours on each side of each hit
