@@ -9,14 +9,15 @@ _HOST_WITH_PATH = re.compile(
     rf"(?<![.-])(?<![^\W{_CJK}])(?:[a-z0-9ß-öø-ÿ-]++\.)++[a-z]{{2,}}+/"
 )
 _LOCAL_CHAR = re.compile(r"[\w.%+'-]")
-_MAIL_HOST = re.compile(r"[\w-]++(?:\.[\w-]++)++")
+_MAIL_HOST = re.compile(r"(?:[^\W_]|-)++(?:\.(?:[^\W_]|-)++)++")
 _TRAILING = ".,;:!?…'*_~"
 _OPENING = {")": "(", "]": "[", "}": "{"}
+_LINK_END = re.compile(r"""[ \t]*+(?:"[^"\n]*+"|'[^'\n]*+'|\([^()\n]*+\))?+[ \t]*+\)""")
 _WORD_RUN = re.compile(r"\S+")
 _ANGLE_TARGET = re.compile(r"\]\(<([^<>\n]*+)>")
 _DEFINITION = re.compile(
-    r"""^\ {0,3}\[(?!\^)[^\]\n]++\]:[ \t]*+(<[^<>\n]*+>|\S++)[ \t]*+"""
-    r"""(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\))?[ \t]*$""",
+    r"""^\ {0,3}\[(?!\^)[^\]\n]++\]:[ \t]*+(?:<([^<>\n]*+)>|(\S++))[ \t]*+"""
+    r"""(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\))?[ \t\r]*$""",
     re.MULTILINE,
 )
 
@@ -78,6 +79,8 @@ def _in_run(text: str, begin: int, limit: int) -> Iterator[tuple[int, int]]:
     while at != -1:
         host = _MAIL_HOST.match(text, at + 1, limit)
         first = _back(text, at, begin, _LOCAL_CHAR)
+        while first < at and text[first] in "'_":
+            first += 1
         if host and first < at:
             yield first, host.end()
         at = text.find("@", at + 1, limit)
@@ -85,15 +88,10 @@ def _in_run(text: str, begin: int, limit: int) -> Iterator[tuple[int, int]]:
 
 def _link_targets(text: str) -> Iterator[tuple[int, int]]:
     for pattern in (_ANGLE_TARGET, _DEFINITION):
-        yield from (match.span(1) for match in pattern.finditer(text))
+        yield from (match.span(match.lastindex) for match in pattern.finditer(text))
     if "](" not in text:
         return
-    line_end = last_close = -1
     for run in _WORD_RUN.finditer(text):  # run by run keeps the cost linear
-        if run.start() > line_end:
-            line_end = text.find("\n", run.start())
-            line_end = len(text) if line_end == -1 else line_end
-            last_close = text.rfind(")", run.start(), line_end)
         opened: list[tuple[int, bool]] = []
         for at in range(run.start(), run.end()):
             if text[at] == "(":
@@ -102,8 +100,5 @@ def _link_targets(text: str) -> Iterator[tuple[int, int]]:
                 begin, link = opened.pop()
                 if link:
                     yield begin + 1, at
-        after = run.end()
-        while after < len(text) and text[after] in " \t":
-            after += 1
-        if after <= last_close and text[after] in "\"'()":
+        if _LINK_END.match(text, run.end()):
             yield from ((begin + 1, run.end()) for begin, link in opened if link)
