@@ -11,7 +11,9 @@ deleted or moved. They were fixed with the designs and are changed only
 together with a decision on them.
 
 "Today" in these files means the checker before #241 for the documents
-with `own_line` and before #230 for the other nine.
+with `own_line` and before #230 for the other nine. The cases de-028,
+de-081 and en-079 changed with #241: their `finds_today` is the result
+both before #230 and before #241.
 
 ## Files
 
@@ -56,8 +58,8 @@ that order).
 
 | Document | Language | Cases | `=` | `+` | `-` | Standalone | Needs |
 |---|---|---|---|---|---|---|---|
-| `de` | German | 95 | 42 | 23 | 30 | 6 | nothing |
-| `en` | English | 80 | 31 | 22 | 27 | 5 | nothing |
+| `de` | German | 95 | 40 | 25 | 30 | 6 | nothing |
+| `en` | English | 80 | 30 | 23 | 27 | 5 | nothing |
 | `fr` | French | 34 | 18 | 7 | 9 | 3 | nothing |
 | `es` | Spanish | 25 | 11 | 8 | 6 | 3 | nothing |
 | `it` | Italian | 27 | 11 | 7 | 9 | 3 | nothing |
@@ -73,10 +75,8 @@ that order).
 | `zh-protection` | Chinese | 2 | 1 | 0 | 1 | 0 | model |
 
 The `suggestions` documents use the forbidden terms only, the
-`protection` documents both #241 domains. Until the checker protects the
-text of approved terms (#241), the tests compare only the hit texts of
-the four `protection` documents, with `finds_today` (the tuple `PENDING`
-in `test_terminology_golden.py`).
+`protection` documents both #241 domains. The `protection` documents
+give the same hits with the domains in either order.
 
 A case has these fields:
 

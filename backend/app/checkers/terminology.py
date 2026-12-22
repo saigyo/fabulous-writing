@@ -1,7 +1,8 @@
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from itertools import accumulate
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -111,6 +112,23 @@ def _range_test(ranges: Iterable[tuple[int, int]]) -> Callable[[int, int], bool]
     return overlaps
 
 
+def _cover_test(ranges: Iterable[tuple[int, int]]) -> Callable[[int, int, bool], bool]:
+    """covered(start, end, equal_counts): one of the ranges contains start..end; an
+    equal one only counts if asked."""
+    ordered = sorted(ranges)
+    starts = [start for start, _ in ordered]
+    ends = list(accumulate((end for _, end in ordered), max))
+
+    def covered(start: int, end: int, equal_counts: bool) -> bool:
+        before = bisect_left(starts, start)
+        upto = bisect_right(starts, start)
+        if before and ends[before - 1] >= end:
+            return True
+        return upto > 0 and (ends[upto - 1] > end or (equal_counts and ends[upto - 1] == end))
+
+    return covered
+
+
 def _overlap_test(findings: list[Finding]) -> Callable[[Finding], bool]:
     overlaps = _range_test((f.span.start, f.span.end) for f in findings)
     return lambda finding: overlaps(finding.span.start, finding.span.end)
@@ -154,7 +172,7 @@ class _Entry:
     reported: list[ConceptTerm]
     inflected: list[ConceptTerm]
     compounded: list[ConceptTerm]
-    cased: list[ConceptTerm]
+    approved: list[ConceptTerm]
     accepted: frozenset[str]
     replacements: list[str]
     replacement_terms: list[ConceptTerm]
@@ -196,8 +214,8 @@ def _entry(section: LanguageSection) -> _Entry | None:
         if section.language == Language.DE
         else []
     )
-    cased = [t for t in _by_text(preferred) + _by_text(admitted) if t.case_sensitive]
-    if not reported and not cased:
+    approved = _by_text(preferred) + _by_text(admitted)
+    if not reported and not approved:
         return None
     accepted = frozenset(t.text for t in preferred + admitted)
     replacement_terms = _by_text(preferred) or _by_text(admitted)
@@ -207,7 +225,7 @@ def _entry(section: LanguageSection) -> _Entry | None:
         reported,
         inflected,
         compounded,
-        cased,
+        approved,
         accepted,
         replacements,
         replacement_terms,
@@ -387,7 +405,7 @@ def taken_back_across(
     """Reading 45 across the domains of one request, whatever their order.
 
     `fallbacks` maps the id of a finding whose span grew to the finding with
-    its original span, as `TerminologyChecker.check` fills it.
+    its original span.
     """
     pairs = [[(f, fallbacks.get(f.id)) for f in findings] for findings in per_domain]
     kept = iter(_taken_back([pair for group in pairs for pair in group], []))
@@ -454,6 +472,12 @@ def _base_form_hits(
             )
 
 
+def _guard_ok(hit: _BaseFormHit, text: str, language: Language) -> bool:
+    if hit.via_dictionary:
+        return _dictionary_hit_ok(hit, text, language)
+    return accepts_pos(hit.term.part_of_speech, head(hit.span, language).pos_, language)
+
+
 def _dictionary_hit_ok(hit: _BaseFormHit, text: str, language: Language) -> bool:
     # A stem can come from a derivation ("Leitung" gives "leiten"). German
     # nouns are capitalised, which separates them where the tagger is wrong;
@@ -473,6 +497,11 @@ def _dictionary_hit_ok(hit: _BaseFormHit, text: str, language: Language) -> bool
     return part not in (None, PartOfSpeech.OTHER) and accepts_pos(part, token.pos_, language)
 
 
+def _stems(text: str) -> list[str]:
+    folded = text.lower()
+    return [folded, folded[:-1]] if folded.endswith("e") and len(folded) > 4 else [folded]
+
+
 def _lower_lemma(token: Any) -> str:
     usable = token.lemma_ and any(char.isalnum() for char in token.text)
     return (token.lemma_ if usable else token.text).lower()
@@ -489,9 +518,7 @@ def _compound_hits(
 ) -> Iterator[tuple[ConceptTerm, int, int]]:
     by_stem: dict[str, list[ConceptTerm]] = {}
     for term in terms:
-        folded = term.text.lower()
-        stems = [folded, folded[:-1]] if folded.endswith("e") and len(folded) > 4 else [folded]
-        for stem in stems:
+        for stem in _stems(term.text):
             by_stem.setdefault(stem, []).append(term)
     if not by_stem:
         return
@@ -709,7 +736,7 @@ def _term_groups(entries: list[_Entry]) -> tuple[_Group, _Group, _Group]:
     return (
         [(entry, term) for entry, term in reported if term.case_sensitive],
         [(entry, term) for entry, term in reported if not term.case_sensitive],
-        [(entry, term) for entry in entries for term in entry.cased],
+        [(entry, term) for entry in entries for term in entry.approved],
     )
 
 
@@ -731,6 +758,67 @@ def _plain_matchers(language: Language, groups: tuple[_Group, _Group, _Group]) -
     )
 
 
+@dataclass
+class _DomainHits:
+    owner: dict[str, tuple[_Entry, ConceptTerm]] = field(default_factory=dict)
+    approved: list[ConceptTerm] = field(default_factory=list)
+    status: list[_Pair] = field(default_factory=list)
+    inflected: list[_Pair] = field(default_factory=list)
+    compounds: list[_Pair] = field(default_factory=list)
+    casing: list[_Pair] = field(default_factory=list)
+    written: list[tuple[int, int]] = field(default_factory=list)
+
+    def keep(self, kept: Callable[[Finding, bool], bool]) -> None:
+        """Keeps the hits for whose own finding and compound flag `kept` is true."""
+        for pairs, compound in (
+            (self.status, False),
+            (self.inflected, False),
+            (self.compounds, True),
+            (self.casing, False),
+        ):
+            pairs[:] = [pair for pair in pairs if kept(pair[1] or pair[0], compound)]
+
+
+def _needles(domains: list[_DomainHits], language: Language) -> Iterator[tuple[str, bool]]:
+    """What an approved term has to contain to matter for the hits that are left;
+    with True as whole words."""
+    whole = language != Language.JA
+    for domain in domains:
+        for finding, fallback in (*domain.status, *domain.inflected, *domain.casing):
+            yield domain.owner[finding.rule_id][1].text, whole
+            yield (fallback or finding).span.text, whole
+        for finding, _ in domain.compounds:
+            for stem in _stems(domain.owner[finding.rule_id][1].text):
+                yield stem, False
+
+
+_TWO_WORD_CHARS = re.compile(r"\w\w")
+
+
+def _containing(
+    terms: list[ConceptTerm], needles: Iterable[tuple[str, bool]]
+) -> list[ConceptTerm]:
+    """The terms whose text contains a needle and is longer; with True only as whole words."""
+    folded = [term.text.casefold() for term in terms]
+    joined = "\n".join(folded)
+    starts = [0, *accumulate(len(text) + 1 for text in folded)]
+
+    def inside_a_word(at: int) -> bool:
+        return at > 0 and _TWO_WORD_CHARS.match(joined, at - 1) is not None
+
+    found: set[int] = set()
+    for needle, whole in {(_plain_term(text).casefold(), whole) for text, whole in needles}:
+        at = joined.find(needle) if needle else -1
+        while at != -1:
+            index = bisect_right(starts, at) - 1
+            if len(folded[index]) > len(needle) and not (
+                whole and (inside_a_word(at) or inside_a_word(at + len(needle)))
+            ):
+                found.add(index)
+            at = joined.find(needle, at + 1)
+    return [terms[index] for index in sorted(found)]
+
+
 class TerminologyChecker:
     def __init__(
         self,
@@ -750,49 +838,135 @@ class TerminologyChecker:
         *,
         owner_id: int,
         analysis: TextAnalysis | None = None,
-        fallbacks: dict[str, Finding] | None = None,
     ) -> list[Finding]:
+        (findings,) = self.check_domains(
+            text, language, [domain_id], owner_id=owner_id, analysis=analysis
+        )
+        return findings
+
+    def check_domains(
+        self,
+        text: str,
+        language: Language,
+        domain_ids: Sequence[int],
+        *,
+        owner_id: int,
+        analysis: TextAnalysis | None = None,
+    ) -> list[list[Finding]]:
+        """One list of findings per domain id. The approved terms of all of the
+        domains protect their text."""
         if analysis is None:
             analysis = TextAnalysis(self.nlp, text, language)
+        domains = [self._find(analysis, domain_id, owner_id) for domain_id in domain_ids]
+        addresses = address_spans(text)
+        self._drop_protected(analysis, domains, addresses)
+        around = None if language in CJK_LANGUAGES else Surroundings(text, addresses)
+        fallbacks: dict[str, Finding] = {}
+        per_domain = [self._findings(domain, around, fallbacks) for domain in domains]
+        return taken_back_across(per_domain, fallbacks)
+
+    def _find(self, analysis: TextAnalysis, domain_id: int, owner_id: int) -> _DomainHits:
+        text, language = analysis.text, analysis.language
         sections = self.store.list_sections(domain_id, owner_id=owner_id, language=language)
         if sections is None:
             # Invisible domain (foreign or deleted): no findings, through
             # the same store-level ownership check every other term read
             # goes through (spec §5.2).
-            return []
+            return _DomainHits()
         entries = sorted(
             (entry for entry in map(_entry, sections) if entry is not None),
             key=lambda entry: entry.order,
         )
-        status: list[_Pair]
+        hits = _DomainHits(
+            owner={
+                f"terminology.{term.uid}": (entry, term)
+                for entry in entries
+                for term in (*entry.reported, *entry.approved)
+            },
+            approved=[term for entry in entries for term in entry.approved],
+        )
         if language in CJK_LANGUAGES:
             groups = _term_groups(entries)
             matchers = self._cjk_matchers(analysis, groups)
-            status = [(f, None) for f in self._check_cjk(analysis, entries, groups, matchers)]
-            casing = self._casing_cjk(analysis, groups, matchers)
+            hits.status = [(f, None) for f in self._check_cjk(analysis, entries, groups, matchers)]
+            casing, hits.written = self._casing_cjk(analysis, groups, matchers)
         else:
-            status, casing = self._check_plain(text, language, entries)
-        base_forms = self._check_base_forms(analysis, entries, sections)
-        compounds = self._check_compounds(analysis, entries, sections)
-        if language not in CJK_LANGUAGES:
-            owner = {
-                f"terminology.{term.uid}": (entry, term)
-                for entry in entries
-                for term in (*entry.reported, *entry.cased)
-            }
-            around = Surroundings(text, address_spans(text))
-            status = _fitted(status, owner, around)
-            base_forms = _fitted(base_forms, owner, around)
-            casing = [c for c, _ in _fitted([(c, None) for c in casing], owner, around)]
-        kept = _taken_back(status + base_forms, [*compounds, *casing])
+            hits.status, casing, hits.written = self._check_plain(text, language, entries)
+        hits.casing = [(f, None) for f in casing]
+        hits.inflected = self._check_base_forms(analysis, entries, sections)
+        hits.compounds = [(f, None) for f in self._check_compounds(analysis, entries, sections)]
+        return hits
+
+    def _drop_protected(
+        self,
+        analysis: TextAnalysis,
+        domains: list[_DomainHits],
+        addresses: list[tuple[int, int]],
+    ) -> None:
+        starts = [start for start, _ in addresses]
+
+        def inside_an_address(position: int) -> bool:
+            index = bisect_left(starts, position) - 1
+            return index >= 0 and addresses[index][1] > position
+
+        written = _cover_test(span for domain in domains for span in domain.written)
+
+        def unprotected(finding: Finding, compound: bool) -> bool:
+            start, end = finding.span.start, finding.span.end
+            # A hit that covers the whole address stays.
+            if inside_an_address(start) or inside_an_address(end):
+                return False
+            return not written(start, end, compound)
+
+        for domain in domains:
+            domain.keep(unprotected)
+        inflected = _cover_test(self._inflected_occurrences(analysis, domains))
+        for domain in domains:
+            domain.keep(
+                lambda finding, compound: not inflected(
+                    finding.span.start, finding.span.end, compound
+                )
+            )
+
+    def _inflected_occurrences(
+        self, analysis: TextAnalysis, domains: list[_DomainHits]
+    ) -> list[tuple[int, int]]:
+        """Where approved terms stand in an inflected form, as far as that can
+        matter for the hits that are left."""
+        language, text = analysis.language, analysis.text
+        if self.nlp is None or language not in INFLECTION_LANGUAGES:
+            return []
+        approved = [term for domain in domains for term in domain.approved]
+        terms = _containing(approved, _needles(domains, language))
+        if not terms:
+            return []
+        doc = analysis.tokens() if language == Language.JA else analysis.analysed()
+        if doc is None:
+            return []
+        dictionary = stem_dictionary(language, self.dictionaries_dir)
+        return [
+            (hit.span.start_char, hit.span.end_char)
+            for hit in _base_form_hits(doc, language, terms, self.nlp, dictionary)
+            if _guard_ok(hit, text, language)
+        ]
+
+    def _findings(
+        self, domain: _DomainHits, around: Surroundings | None, fallbacks: dict[str, Finding]
+    ) -> list[Finding]:
+        status, inflected, compounds, casing = (
+            pairs if around is None else _fitted(pairs, domain.owner, around)
+            for pairs in (domain.status, domain.inflected, domain.compounds, domain.casing)
+        )
+        compound_findings = [f for f, _ in compounds]
+        casing_findings = [f for f, _ in casing]
+        kept = _taken_back(status + inflected, [*compound_findings, *casing_findings])
         findings = _resolve_overlaps(
             [(f, 0) for f, _ in kept[: len(status)]]
             + [(f, 1) for f, _ in kept[len(status) :]]
-            + [(f, 2) for f in compounds],
-            casing,
+            + [(f, 2) for f in compound_findings],
+            casing_findings,
         )
-        if fallbacks is not None:
-            fallbacks.update((f.id, fallback) for f, fallback in kept if fallback is not None)
+        fallbacks.update((f.id, fallback) for f, fallback in kept if fallback is not None)
         findings.sort(key=lambda f: (f.span.start, f.span.end))
         return findings
 
@@ -824,11 +998,7 @@ class TerminologyChecker:
             )
             for hit in hits
             if _case_ok(hit.term, analysis.text, hit.span)
-            and (
-                _dictionary_hit_ok(hit, analysis.text, language)
-                if hit.via_dictionary
-                else accepts_pos(hit.term.part_of_speech, head(hit.span, language).pos_, language)
-            )
+            and _guard_ok(hit, analysis.text, language)
             and not _is_accepted(hit.span.text, accepted)
         ]
 
@@ -860,10 +1030,10 @@ class TerminologyChecker:
 
     def _check_plain(
         self, text: str, language: Language, entries: list[_Entry]
-    ) -> tuple[list[_Pair], list[Finding]]:
+    ) -> tuple[list[_Pair], list[Finding], list[tuple[int, int]]]:
         groups = _term_groups(entries)
         if not any(groups):
-            return [], []
+            return [], [], []
         hits = _plain_matchers(language, groups).hits(text)
         rank = {id(term): n for n, term in enumerate(t for e in entries for t in e.reported)}
         reported = sorted(
@@ -882,10 +1052,14 @@ class TerminologyChecker:
             status.append(_article_finding(finding, text) if with_article else (finding, None))
         casing = _casing_findings(
             text,
-            ((*groups[2][index], text[start:end], start, end) for index, start, end in hits[2]),
+            (
+                (*groups[2][index], text[start:end], start, end)
+                for index, start, end in hits[2]
+                if groups[2][index][1].case_sensitive
+            ),
             plain=True,
         )
-        return status, casing
+        return status, casing, [(start, end) for _, start, end in hits[2]]
 
     def _cjk_matchers(
         self, analysis: TextAnalysis, groups: tuple[_Group, _Group, _Group]
@@ -912,40 +1086,38 @@ class TerminologyChecker:
         analysis: TextAnalysis,
         groups: tuple[_Group, _Group, _Group],
         matchers: TokenMatchers | None,
-    ) -> list[Finding]:
-        # Only meaningful for Latin terms embedded in CJK text: pure CJK
+    ) -> tuple[list[Finding], list[tuple[int, int]]]:
+        """The casing findings, and where the approved terms are written."""
+        # Casing is only meaningful for Latin terms embedded in CJK text: pure CJK
         # strings have no case, so lowercasing never changes them.
         if not groups[2]:
-            return []
+            return [], []
         text = analysis.text
         if matchers is None:
-            return self._casing_substring(text, groups[2])
-        doc = analysis.tokens()
-        matches = matchers.matches(2, doc)
-        spans = ((index, doc[start:end]) for index, start, end in matches)
-        return _casing_findings(
-            text,
-            (
+            found = self._substrings(text, groups[2])
+        else:
+            doc = analysis.tokens()
+            spans = ((index, doc[start:end]) for index, start, end in matchers.matches(2, doc))
+            found = [
                 (*groups[2][index], span.text, span.start_char, span.end_char)
                 for index, span in spans
-            ),
-        )
+            ]
+        casing = _casing_findings(text, (match for match in found if match[1].case_sensitive))
+        return casing, [(start, end) for *_, start, end in found]
 
-    def _casing_substring(
-        self, text: str, cased: list[tuple[_Entry, ConceptTerm]]
-    ) -> list[Finding]:
+    def _substrings(
+        self, text: str, approved: list[tuple[_Entry, ConceptTerm]]
+    ) -> list[tuple[_Entry, ConceptTerm, str, int, int]]:
         haystack = text.lower()
-
-        def matches() -> Iterator[tuple[_Entry, ConceptTerm, str, int, int]]:
-            for entry, term in cased:
-                needle = term.text.lower()
-                pos = haystack.find(needle)
-                while pos != -1:
-                    end = pos + len(needle)
-                    yield entry, term, text[pos:end], pos, end
-                    pos = haystack.find(needle, pos + 1)
-
-        return _casing_findings(text, matches())
+        found: list[tuple[_Entry, ConceptTerm, str, int, int]] = []
+        for entry, term in approved:
+            needle = term.text.lower()
+            pos = haystack.find(needle)
+            while pos != -1:
+                end = pos + len(needle)
+                found.append((entry, term, text[pos:end], pos, end))
+                pos = haystack.find(needle, pos + 1)
+        return found
 
     def _check_cjk(
         self,

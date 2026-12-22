@@ -231,10 +231,13 @@
         },
         {
           "id": "de-028",
-          "mark": "=",
+          "mark": "+",
           "note": "term before a period inside a name, and after @",
           "text": "Siehe web.de und info@web.de dort.",
           "finds": [
+            "web"
+          ],
+          "finds_today": [
             "web",
             "web"
           ]
@@ -717,10 +720,11 @@
         },
         {
           "id": "de-081",
-          "mark": "=",
+          "mark": "+",
           "note": "term inside a URL",
           "text": "Siehe https://example.org/login/start dort.",
-          "finds": [
+          "finds": [],
+          "finds_today": [
             "login"
           ]
         },
@@ -1572,10 +1576,11 @@
         },
         {
           "id": "en-079",
-          "mark": "=",
+          "mark": "+",
           "note": "term inside a URL",
           "text": "See https://example.org/app/start there.",
-          "finds": [
+          "finds": [],
+          "finds_today": [
             "app"
           ]
         },
