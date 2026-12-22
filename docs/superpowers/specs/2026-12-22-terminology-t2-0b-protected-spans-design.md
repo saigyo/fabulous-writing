@@ -95,7 +95,7 @@ For one request with the terminology checker on:
    per domain.
 2. Find the hits of every domain with the passes of today: exact, base
    form, compound, casing. A hit is a term and a character range.
-3. Drop the hits that a protected span covers (section 6 and 7).
+3. Drop the hits that a protected span covers (sections 6 and 7).
 4. Drop the hits that already are an approved term in capitals (8.3).
 5. Per domain, build the findings and apply `_taken_back` and
    `_resolve_overlaps` as today.
@@ -162,14 +162,15 @@ switch decides what is reported, and protection reports nothing.
 Only the terms that matter are analysed:
 
 1. After the address spans and the written forms have been applied, take
-   the reported terms of the hits that are left.
-2. The relevant approved terms are those that contain one of these
-   reported terms and are longer: as a run of whole words, or, for a
-   compound hit, as a part of a word, with the stems the compound pass
-   uses. In Japanese it is enough that the text of the approved term
-   contains the text of the reported one. Relevance only selects what is
-   analysed, so selecting too many terms costs time and changes no
-   result.
+   the hits that are left. For each, take the text of the reported term
+   and the text matched in the document ("sale" and "sales").
+2. The relevant approved terms are those that contain one of these texts
+   and are longer: as a run of whole words, or, for a compound hit, as a
+   part of a word, with the stems the compound pass uses. In Japanese it
+   is enough that the text of the approved term contains the other text.
+   Selecting too many terms only costs time. An approved term that
+   contains the reported term in a third form is not selected (section
+   11).
 3. Without a relevant term nothing further happens and no analysis is
    requested.
 4. Otherwise the base-form search of T2 (`_base_form_hits`, with
@@ -180,7 +181,7 @@ Only the terms that matter are analysed:
 5. The occurrences protect as in 6.1.
 
 A casing hit takes part like a reported one; the term it was found for
-is the term looked for in step 2.
+is the reported term of step 2.
 
 ## 7. Addresses
 
@@ -190,7 +191,10 @@ A hit that touches an address is dropped, also when it only partly
 overlaps. A replacement would damage the address either way.
 
 One exception: a hit that covers the whole address is kept. A domain can
-forbid an address itself, for example "info@alt.example.org".
+forbid an address itself, for example "info@alt.example.org". Addresses
+that overlap count as one, so the hit is dropped in
+`[Mail](mailto:info@alt.example.org)`, where it covers only a part of the
+link target.
 
 ### 7.2 What counts as an address
 
@@ -205,6 +209,10 @@ no tokenizer.
 | Email address | a local part, `@`, a host name with at least one dot | `login@example.org` |
 | Markdown link target | the target in `[text](target)`, `![alt](target)` and in a definition `[name]: target` at the start of a line; also in the form `<target>` | `/login/start.md` |
 
+- **A definition** counts only when nothing but an optional title in
+  quotation marks follows its target on the line, and when its name does
+  not start with `^`. So neither "[Hinweis]: Login ist nötig." nor a
+  footnote ("[^1]: Login") protects the word after the colon.
 - **A bare host name is not an address.** "web.de" and
   "support.example.org" in running text are checked as today, because
   they are often names. "Login/Logout" and "and/or" have no dot and are
@@ -252,8 +260,9 @@ or comparing two lengths, not by a bound in seconds (#242).
 
 ## 8. Suggestions fit their surroundings
 
-Both rules below apply to every suggestion of a status or casing finding,
-exact or inflected, in all languages except Japanese and Chinese.
+The rules of this section apply to every status and casing finding, exact
+or inflected, in all languages except Japanese and Chinese, which behave
+as today.
 The message of a finding does not change; it keeps naming the terms as
 they are stored. Suggestions that become equal are shown once.
 
@@ -295,7 +304,9 @@ since "STRAßE" is written that way. The hit's neighbours decide:
 
 All neighbours found must be in capitals. A neighbour is a word of the
 word split with at least two letters, on the same line, outside any
-address; other words are skipped. Fewer neighbours than the table names
+address. Other words are skipped, and so is a word with a fixed spelling
+such as "GitHub" (below), which is correct in a line of capitals and says
+nothing about the line. Fewer neighbours than the table names
 are enough, as long as there is one, or the last column says otherwise.
 
 The second row is needed because abbreviations often stand together. In
@@ -304,19 +315,21 @@ capitals, the next ones are not, so the sentence is not.
 
 | Line | Result |
 |---|---|
-| "LOGIN PRÜFEN", "# LOGIN" | capitals |
+| "LOGIN PRÜFEN", "# LOGIN", "GitHub LOGIN EINRICHTEN" | capitals |
 | "Bitte den LOGIN prüfen." | not |
 | "DIE STRASSE ist lang." | not, the word after it is not in capitals |
 | "PC PRÜFEN" | capitals |
 | "Der PC läuft.", "PC" alone on a line | not |
 | "MÜLLER & SÖHNE" | capitals: "UND" |
 
-**What happens to the suggestion.** For a hit in capitals, every word of
-the suggestion is put in capitals, except a word that has a capital after
-its first letter and also a lower-case letter: "iPhone", "GitHub",
-"macOS", "VMs" keep their spelling. "Anmeldung" becomes "ANMELDUNG",
-"Visual Studio Code" becomes "VISUAL STUDIO CODE", "Straße" becomes
-"STRASSE", "an archive" becomes "AN ARCHIVE". Whether the term is
+**What happens to the suggestion.** For a hit in capitals the suggestion is
+put in capitals, unless it has a fixed spelling. A word has a **fixed
+spelling** when it has a capital after its first letter and also a
+lower-case letter: "iPhone", "GitHub", "macOS", "VMs". A suggestion with
+such a word stays as it is as a whole, so "GitHub Actions" does not become
+"GitHub ACTIONS", which the next check would report. "Anmeldung" becomes
+"ANMELDUNG", "Visual Studio Code" becomes "VISUAL STUDIO CODE", "Straße"
+becomes "STRASSE", "an archive" becomes "AN ARCHIVE". Whether the term is
 case-sensitive plays no part. A name such as "Adidas" becomes "ADIDAS";
 this is accepted.
 
@@ -375,6 +388,9 @@ against the terms of the hits only, which is less.
 
 - An inflected approved term across a line break does not protect
   (#237), and neither does one in a language without an installed model.
+- An approved term that contains the forbidden term in another form than
+  the stored and the matched one does not protect when it is inflected
+  itself.
 - Host names in capitals with a path ("GitHub.com/login") and names of
   link definitions (`[text][login]`) are not recognised.
 - A Japanese or Chinese part of a URL is not recognised as part of it.
@@ -392,9 +408,8 @@ against the terms of the hits only, which is less.
   en-046 and en-054 (suggestion with spaces), de-083 (no finding), fr-031
   and it-026 (suggestion in capitals). The rules of 8.1 to 8.3 were run
   over all recorded findings in the western languages to get this list.
-  Any other
-  difference in `findings-expected.json` is a defect, or a decision that
-  goes to the author of the issue. `findings-today.json` keeps the
+  Any other difference in `findings-expected.json` is a defect, or a
+  decision that goes to the author of the issue. `findings-today.json` keeps the
   findings before T2.0 for these documents.
 - **New golden cases.** The appendix fixes texts and expected findings.
   They go into documents of their own with two new domains, so that the
@@ -435,7 +450,8 @@ Not discussed explicitly; each can be changed without affecting the rest.
    does not (7.2).
 6. A forbidden term that covers a whole address is still reported (7.1).
 7. How neighbours decide on capitals, including the lone word on a line
-   and abbreviations (8.2).
+   and abbreviations; a suggestion with one word of fixed spelling stays
+   unchanged as a whole (8.2).
 8. The mark "␣" on the finding card (8.1).
 9. A suppressed hit is not shown to the writer.
 
@@ -465,13 +481,14 @@ as text → suggestion.
 "Nachricht"; "Vertrag" (inflected forms and compounds) → "Abkommen";
 "%" → "Prozent"; "Apfeltelefon" → "iPhone" (case-sensitive);
 "support.beispiel.org" → "hilfe.beispiel.org"; "GitHub" preferred,
-case-sensitive. English: "user" → "customer" and "file" → "archive" (both
-inflected forms); "&" → "and". Japanese: "ログイン" → "サインイン";
+case-sensitive. English: "user" → "customer", "file" → "archive" and
+"sale" → "transaction" (all with inflected forms); "&" → "and". Japanese: "ログイン" → "サインイン";
 "GitHub" preferred, case-sensitive. Chinese: "登入" → "登录".
 
 **Domain 2**, approved terms only. German: "AT&T" (case-sensitive),
-"Mail-Server" (admitted), "Vertragspartner". English: "user account",
-"file format" (admitted), "AT&T" (case-sensitive). Japanese:
+"GitHub Actions" (case-sensitive), "Mail-Server" (admitted),
+"Vertragspartner". English: "user account", "sales report", "file format"
+(admitted), "AT&T" (case-sensitive). Japanese:
 "ログイン画面". Chinese: "登入器".
 
 | Text | Today | Expected |
@@ -497,6 +514,8 @@ inflected forms); "&" → "and". Japanese: "ログイン" → "サインイン";
 | Siehe [Login](/login/start.md). | Login, login → Anmeldung | the first only |
 | Siehe [Hilfe](/a "Login"). | Login → Anmeldung | unchanged |
 | [hilfe]: /login/start.md | login → Anmeldung | none |
+| [^1]: Login ist nötig. | Login → Anmeldung | unchanged |
+| [Hinweis]: Login ist nötig. | Login → Anmeldung | unchanged |
 | Unter support.beispiel.org gibt es Hilfe. | support.beispiel.org → hilfe.beispiel.org | unchanged |
 | Siehe https://support.beispiel.org/a dort. | support.beispiel.org → hilfe.beispiel.org | none |
 | LOGIN PRÜFEN | LOGIN → Anmeldung | LOGIN → ANMELDUNG |
@@ -511,10 +530,13 @@ inflected forms); "&" → "and". Japanese: "ログイン" → "サインイン";
 | ANMELDUNG PRÜFEN | ANMELDUNG → Anmeldung | none |
 | Bitte die ANMELDUNG prüfen. | ANMELDUNG → Anmeldung | unchanged |
 | GITHUB EINRICHTEN | GITHUB → GitHub | unchanged |
+| GITHUB ACTIONS EINRICHTEN | GITHUB → GitHub | GITHUB ACTIONS → GitHub Actions |
+| GitHub LOGIN EINRICHTEN | LOGIN → Anmeldung | LOGIN → ANMELDUNG |
 | DAS APFELTELEFON LADEN | APFELTELEFON → iPhone | unchanged |
 | The user account is new. | user → customer | none |
 | Two user accounts are new. | user → customer | none |
 | The users have an account. | users → customers | unchanged |
+| Two sales reports exist. | sales → transactions | none |
 | Many file formats exist. | file → archive | none |
 | OPEN A FILE NOW | A FILE → An archive | A FILE → AN ARCHIVE |
 | Our R&D team. | & → and | & → " and " |
@@ -529,3 +551,5 @@ In a composed document each case follows its label (`[de-083 =] …`), and
 the label is on the same line. It contains the lower-case word "de", so a
 case that depends on having no neighbour, or on the second neighbour
 (rows two and three of the first table in 8.2), must be a standalone text.
+So must the three cases that begin with a link definition or a footnote,
+which count only at the start of a line.
