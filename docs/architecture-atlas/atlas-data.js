@@ -721,7 +721,7 @@ window.ATLAS = (function () {
       summary: "Flags forbidden and deprecated wordings and wrong casing of preferred and admitted wordings, per selected domain.",
       body: [
         "All languages use spaCy's PhraseMatcher over words, with the matchers cached per set of terms. Latin-script text is split into words without a tokenizer, so terms such as \"C++\" or \"z.B.\" are found; Japanese and Chinese use their tokenizer (substring search without a model).",
-        "Only active wordings count; candidates are ignored. Case-sensitive wordings also flag wrong casing, except a capital at a sentence start and a wording written in capitals. A finding inside a longer approved wording, a URL, an email address or a link target is dropped.",
+        "Only active wordings count; candidates are ignored. Case-sensitive wordings also flag wrong casing, except a capital at a sentence start and, outside Japanese and Chinese, an approved wording written in capitals whose neighbouring words are in capitals too, or that has none. A finding inside a longer approved wording, a URL, an email address or a link target is dropped.",
         "A forbidden wording is an error, a deprecated one a warning; the preferred wording (else the admitted ones) is the one-click suggestion. Duplicates across domains are removed (first domain wins).",
       ],
       files: ["backend/app/checkers/terminology.py"],
