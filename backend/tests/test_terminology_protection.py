@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.checkers import term_forms
-from app.checkers.terminology import TerminologyChecker
+from app.checkers.terminology import TerminologyChecker, find_term
 from app.core.models import Finding, Language
 from app.nlp.analysis import TextAnalysis
 from app.nlp.registry import NlpRegistry
@@ -230,6 +230,36 @@ def test_an_inflected_japanese_term_need_not_contain_a_whole_word(store, nlp_reg
     assert hits(store, ids, "確認しました。", JA, nlp_registry) == []
 
 
+def test_the_range_of_the_hit_counts_not_the_grown_span(store, nlp_registry) -> None:
+    created = store.create_domain("Forbidden", owner_id=None).id
+    add_concept(
+        store,
+        created,
+        language=EN,
+        terms=[term("user", match_inflections=True), term("employee", P)],
+    )
+    ids = [created, approving(store, "user account", language=EN)]
+    # both hits grow over their article
+    assert hits(store, ids, "A user accounts and a user.", EN, nlp_registry) == ["a user"]
+
+
+def test_the_stored_text_selects_approved_terms(store, nlp_registry) -> None:
+    ids = [
+        forbidding(store, term("Vertrag", match_inflections=True)),
+        approving(store, "Vertrag mit Kunden"),
+    ]
+    assert hits(store, ids, "Die Verträge mit Kunden gelten.", nlp=nlp_registry) == []
+
+
+def test_casing_hits_select_approved_terms(store, nlp_registry) -> None:
+    ids = [
+        domain(store, term("GitHub", P, case_sensitive=True), language=EN),
+        approving(store, "GitHub Action", language=EN),
+    ]
+    assert hits(store, ids[:1], "We use github actions.", EN, nlp_registry) == ["github"]
+    assert hits(store, ids, "We use github actions.", EN, nlp_registry) == []
+
+
 @pytest.fixture
 def analysed(monkeypatch, nlp_registry) -> tuple[list[str], list[str]]:
     """The terms whose forms were computed and the texts that were analysed."""
@@ -334,6 +364,23 @@ def test_japanese(store, nlp_registry, model) -> None:
 def test_japanese_casing_is_for_case_sensitive_terms_only(store, nlp_registry, model) -> None:
     approved = approving(store, "GitHub", language=JA)
     assert hits(store, [approved], "githubを使う。", JA, nlp_registry if model else None) == []
+
+
+def test_a_capital_dotted_i_does_not_shift_approved_terms(store) -> None:
+    ids = [
+        forbidding(store, term("x", case_sensitive=True), language=JA),
+        approving(store, "ログイン画面", language=JA),
+    ]
+    (finding,) = findings(store, ids, "İログイン画面x", JA)
+    assert (finding.span.text, finding.span.start) == ("x", 7)
+
+
+def test_a_capital_dotted_i_does_not_shift_hits(store) -> None:
+    ids = [forbidding(store, term("x"), language=JA)]
+    (finding,) = findings(store, ids, "İX", JA)
+    assert (finding.span.text, finding.span.start) == ("X", 1)
+    (hit,) = find_term("İX", JA, term("x"), nlp=None, dictionaries_dir=None)
+    assert (hit.text, hit.start) == ("X", 1)
 
 
 def test_chinese(store, nlp_registry) -> None:
