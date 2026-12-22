@@ -396,7 +396,7 @@ The sidebar (`sidebar/Sidebar.tsx` + `findings/` helpers) renders severity and s
 counter chips (both are independent, combinable filters), groups findings by category,
 and shows the detail card with built-in suggestions, fetched suggestions, and rewrite
 options. A suggestion that starts or ends with a space (a terminology finding adds one where
-a word replaces a symbol between letters) shows "␣" in that place (`SuggestionText`). The
+a word replaces a symbol that stands directly beside a letter or digit) shows "␣" in that place (`SuggestionText`). The
 mark is hidden from screen readers, so the button's accessible name is the word alone, and a
 click inserts the suggestion with its space.
 
