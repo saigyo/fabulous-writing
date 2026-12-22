@@ -2,10 +2,16 @@
 
 Golden test data for
 `docs/superpowers/specs/2026-11-29-terminology-t2-0-exact-matching-design.md`
-(issue #230), section 9. A test termbase and 291 cases that cover the
-regular and the boundary cases of exact and casing matching. The tests
-read these files, so they must not be deleted or moved. They were fixed
-with the design and are changed only together with a decision on it.
+(issue #230), section 9, and the appendix of
+`docs/superpowers/specs/2026-12-22-terminology-t2-0b-protected-spans-design.md`
+(issue #241). A test termbase and 344 cases: 291 on the regular and the
+boundary cases of exact and casing matching, 53 on protected spans and
+fitted suggestions. The tests read these files, so they must not be
+deleted or moved. They were fixed with the designs and are changed only
+together with a decision on them.
+
+"Today" in these files means the checker before #241 for the documents
+with `own_line` and before #230 for the other nine.
 
 ## Files
 
@@ -31,7 +37,7 @@ names the term whose text was matched.
 
 ## Termbase
 
-`termbase.json` holds two domains. Each has a name, a description and a
+`termbase.json` holds four domains. Each has a name, a description and a
 list of concepts. A concept is the body of
 `POST /api/domains/{id}/concepts`.
 
@@ -39,11 +45,14 @@ list of concepts. A concept is the body of
 |---|---|---|
 | T2.0 test: exact and casing | 81 | No term has a switch on. German, English, French, Spanish, Italian, Japanese, Chinese |
 | T2.0 test: inflections and compounds | 7 | Terms with "Also match inflected forms" and "Also match inside compounds", German and English. Shows how the exact pass and the passes of T2 meet |
+| T2.0b test: forbidden terms | 17 | Terms reported for #241. German, English, Japanese, Chinese |
+| T2.0b test: approved terms | 10 | Approved terms only, which protect the text they cover. German, English, Japanese, Chinese |
 
 ## Cases
 
-`cases.json` holds nine documents. A document names its language and
-the one domain it is checked with.
+`cases.json` holds fifteen documents. A document names its language and
+the domain it is checked with (`domain`), or several (`domains`, sent in
+that order).
 
 | Document | Language | Cases | `=` | `+` | `-` | Standalone | Needs |
 |---|---|---|---|---|---|---|---|
@@ -56,6 +65,18 @@ the one domain it is checked with.
 | `zh` | Chinese | 4 | 2 | 0 | 2 | 0 | model |
 | `de-switches` | German | 11 | 9 | 1 | 1 | 0 | model and dictionary |
 | `en-switches` | English | 10 | 7 | 1 | 2 | 0 | model and dictionary |
+| `de-suggestions` | German | 17 | 8 | 9 | 0 | 0 | model and dictionary |
+| `en-suggestions` | English | 2 | 0 | 2 | 0 | 0 | model and dictionary |
+| `de-protection` | German | 23 | 7 | 16 | 0 | 0 | model and dictionary |
+| `en-protection` | English | 5 | 1 | 4 | 0 | 0 | model and dictionary |
+| `ja-protection` | Japanese | 4 | 2 | 2 | 0 | 0 | model |
+| `zh-protection` | Chinese | 2 | 1 | 0 | 1 | 0 | model |
+
+The `suggestions` documents use the forbidden terms only, the
+`protection` documents both #241 domains. Until the checker implements
+#241, `findings-expected.json` holds today's findings for these six, and
+the tests compare only their hit texts, with `finds_today` (the tuple
+`PENDING` in `test_terminology_golden.py`).
 
 A case has these fields:
 
@@ -66,11 +87,14 @@ A case has these fields:
 | `text` | The text of the case. It can contain line breaks |
 | `finds` | The texts of the findings expected after the change, in the order of their position |
 | `finds_today` | The same for today's checker. Present only when it differs from `finds` |
-| `differs` | Present when the hits are the same but another field of a finding changes; says which |
+| `differs` | Present when the hits are the same but another field of a finding changes; says which (`suggestions` in the #241 documents) |
 | `mark` | `=` same findings before and after in every field; `+` they differ; `-` no finding before or after |
 
 **The text of a document** is built from its cases: each case becomes
-`[<id> <mark>] <text>`, and the cases are joined by one empty line.
+`[<id> <mark>] <text>`, and the cases are joined by one empty line. In a
+document with `"own_line": true` the label stands on a line of its own,
+so that it is no neighbour of the text and a case can begin with a link
+definition.
 The positions in the two findings files refer to this text. `compose`
 in `seed.py` is the reference, and `seed.py` checks on every run that
 every expected finding lies where the text has it.
@@ -81,6 +105,12 @@ term at the very start or end of a text. They have `note`, `text`,
 `finds` and, where it differs, `finds_today`.
 
 ## How the expectations were checked
+
+For #241 the "today" results were recorded on 2026-12-22, before any
+change to the checker. `findings-today.json` holds them for the six new
+documents, and no test writes that file.
+
+The rest of this section is about #230.
 
 On 2026-11-29, on the branch of the design:
 
@@ -109,7 +139,7 @@ decision that changes expected findings, run from `backend/`:
 FW_UPDATE_TERMINOLOGY_GOLDEN=1 uv run pytest tests/test_terminology_golden.py::test_regenerate_expected
 ```
 
-The test checks all nine documents and rewrites the file, with the
+The test checks all documents and rewrites the file, with the
 escapes listed under Files; without the variable it is skipped. Update
 `finds` of the affected cases to match, then review the diff of both
 files.
@@ -125,9 +155,9 @@ python3 backend/tests/data/terminology_t2_0/seed.py
 
 It signs in with the account of the scratch recipe (other account:
 `FW_SEED_EMAIL`, `FW_SEED_PASSWORD`; other server: `--url`), creates the
-two domains and 29 documents: one per document above, named
-"T2.0 test: de" and so on, and one per standalone text. Each document
-has its domain selected. The script stops without changing anything
+four domains and 35 documents: one per document above, named
+"T2.0 test: de" or "T2.0b test: de-protection" and so on, and one per
+standalone text. Each document has its domains selected. The script stops without changing anything
 when a domain of that name exists. The seeded domains and documents
 are copies; deleting them on a server does not affect the tests.
 

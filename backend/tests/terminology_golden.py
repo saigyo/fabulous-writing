@@ -30,6 +30,10 @@ def recorded(name: str) -> dict[str, list[dict]]:
     return _load(f"{name}.json")
 
 
+def domains_of(document: dict) -> list[str]:
+    return _seed.domains_of(document)
+
+
 def compose(document: dict) -> tuple[str, list[tuple[int, int]]]:
     text = _seed.compose(document)
     ranges: list[tuple[int, int]] = []
@@ -38,7 +42,9 @@ def compose(document: dict) -> tuple[str, list[tuple[int, int]]]:
         start = position + len(f"[{case['id']} {case['mark']}] ")
         ranges.append((start, start + len(case["text"])))
         position = start + len(case["text"]) + len("\n\n")
-    assert all(text[a:b] == case["text"] for (a, b), case in zip(ranges, document["cases"]))
+    after_label = "\n" if document.get("own_line") else " "
+    for (a, b), case in zip(ranges, document["cases"]):
+        assert text[a - 1] == after_label and text[a:b] == case["text"], case["id"]
     return text, ranges
 
 
@@ -69,13 +75,21 @@ def golden_client(
     return client, ids
 
 
-def check(client: TestClient, ids: dict[str, int], document: dict, text: str) -> list[dict]:
+def check(
+    client: TestClient,
+    ids: dict[str, int],
+    document: dict,
+    text: str,
+    *,
+    reverse: bool = False,
+) -> list[dict]:
+    domain_ids = [ids[name] for name in domains_of(document)]
     response = client.post(
         "/api/checks",
         json={
             "text": text,
             "language": document["language"],
-            "domain_ids": [ids[document["domain"]]],
+            "domain_ids": domain_ids[::-1] if reverse else domain_ids,
             "checkers": ["terminology"],
         },
     )
