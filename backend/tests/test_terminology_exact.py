@@ -23,6 +23,7 @@ from tests.terminology_helpers import add_concept, add_term
 
 ADMIN = Actor(user_id=1, is_admin=True)
 F, P = UsageStatus.FORBIDDEN, UsageStatus.PREFERRED
+A, D = UsageStatus.ADMITTED, UsageStatus.DEPRECATED
 ACTIVE, CANDIDATE = ProcessStatus.ACTIVE, ProcessStatus.CANDIDATE
 
 
@@ -319,3 +320,73 @@ def test_the_model_name_is_part_of_the_japanese_cache_key(store, nlp_registry, m
         registry = _Renamed(nlp_registry, name)
         assert _cjk_found(store, text, Language.JA, d, registry) == ["サインイン"]
     assert len(built) == 2
+
+
+def test_replacements_that_are_equal_in_capitals_are_one_suggestion(store) -> None:
+    d = _domain(store)
+    add_concept(
+        store,
+        d,
+        language=Language.DE,
+        terms=[("E-Mail", A, ACTIVE), ("e-mail", A, ACTIVE), ("Mail", F, ACTIVE)],
+    )
+    (finding,) = TerminologyChecker(store).check("MAIL PRÜFEN", Language.DE, d, owner_id=1)
+    assert finding.suggestions == ["E-MAIL"]
+
+
+def test_a_dropped_hit_does_not_displace_a_warning(store) -> None:
+    d = _domain(store)
+    add_concept(
+        store,
+        d,
+        language=Language.DE,
+        terms=[("Straße", P, ACTIVE), ("Strasse", F, ACTIVE)],
+    )
+    add_concept(
+        store,
+        d,
+        language=Language.DE,
+        terms=[("Weg", P, ACTIVE), ("die Strasse", D, ACTIVE)],
+    )
+    assert _found(store, "DIE STRASSE IST LANG.", Language.DE, d) == [
+        ("DIE STRASSE", Severity.WARNING)
+    ]
+
+
+def test_a_span_grown_by_an_article_and_its_base_form_stand_in_capitals(
+    store, nlp_registry
+) -> None:
+    d = _domain(store)
+    add_concept(
+        store,
+        d,
+        language=Language.EN,
+        terms=[
+            TermInput(text="archive", usage_status=P),
+            TermInput(text="file", usage_status=F, match_inflections=True),
+        ],
+    )
+    checker = TerminologyChecker(store, nlp=nlp_registry)
+    text = "OPEN A FILE NOW"
+
+    def found() -> list[tuple[str, list[str]]]:
+        findings = checker.check(text, Language.EN, d, owner_id=1)
+        return [(f.span.text, f.suggestions) for f in findings]
+
+    assert found() == [("A FILE", ["AN ARCHIVE"])]
+    # Capitals are decided on the hit, not on the span grown by the article.
+    text = "OPEN a FILE NOW"
+    assert found() == [("a FILE", ["AN ARCHIVE"])]
+    text = "TWO FILES ARE OPEN"
+    assert found() == [("FILES", ["ARCHIVES"])]
+    text = "OPEN A FILE NOW"
+    add_concept(store, d, language=Language.EN, terms=[("a", F, ACTIVE)])
+    assert found() == [("A", []), ("FILE", ["ARCHIVE"])]
+
+
+@pytest.mark.parametrize("language", [Language.JA, Language.ZH])
+def test_japanese_and_chinese_suggestions_are_not_fitted(store, language: Language) -> None:
+    d = _domain(store)
+    add_concept(store, d, language=language, terms=[("和", P, ACTIVE), ("&", F, ACTIVE)])
+    (finding,) = TerminologyChecker(store).check("AB&CD", language, d, owner_id=1)
+    assert finding.suggestions == ["和"]

@@ -24,8 +24,6 @@ BY_KEY = {document["key"]: document for document in documents()}
 ESCAPED = "\u00a0\u202f\u00ad\u200b\u0308"
 # Documents for #241 whose findings-expected.json entry is still today's checker.
 PENDING = (
-    "de-suggestions",
-    "en-suggestions",
     "de-protection",
     "en-protection",
     "ja-protection",

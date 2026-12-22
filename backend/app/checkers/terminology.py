@@ -1,12 +1,14 @@
 import re
 from bisect import bisect_right
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from app.checkers.addresses import address_spans
 from app.checkers.compounds import is_compound_of, is_word
 from app.checkers.replacement_forms import Generated, article_adjusted, generate
+from app.checkers.surroundings import Surroundings, equal_in_capitals, in_capital_letters
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
     TERM_FORMS,
@@ -332,6 +334,34 @@ def _base_form_finding(
         form is None or (form.start, form.end) != own for form in forms
     )
     return _one_span(finding, forms, text)
+
+
+def _fitted(
+    pairs: list[_Pair], owner: Mapping[str, tuple[_Entry, ConceptTerm]], around: Surroundings
+) -> list[_Pair]:
+    """Fits the suggestions to the surrounding text and drops the hits that
+    are an approved term written in capitals."""
+    kept: list[_Pair] = []
+    for finding, fallback in pairs:
+        entry, term = owner[finding.rule_id]
+        hit = (fallback or finding).span
+        capitals = around.in_capitals(hit.start, hit.end, term.text)
+        if capitals and any(
+            equal_in_capitals(_one_space(hit.text), in_capital_letters(_plain_term(accepted)))
+            for accepted in entry.accepted
+        ):
+            continue
+        for found in filter(None, (finding, fallback)):
+            suggestions = found.suggestions
+            if capitals:
+                suggestions = map(in_capital_letters, suggestions)
+            found.suggestions = list(
+                dict.fromkeys(
+                    around.spaced(found.span.start, found.span.end, s) for s in suggestions
+                )
+            )
+        kept.append((finding, fallback))
+    return kept
 
 
 def _taken_back(pairs: list[_Pair], others: Sequence[Finding]) -> list[_Pair]:
@@ -744,6 +774,16 @@ class TerminologyChecker:
             status, casing = self._check_plain(text, language, entries)
         base_forms = self._check_base_forms(analysis, entries, sections)
         compounds = self._check_compounds(analysis, entries, sections)
+        if language not in CJK_LANGUAGES:
+            owner = {
+                f"terminology.{term.uid}": (entry, term)
+                for entry in entries
+                for term in (*entry.reported, *entry.cased)
+            }
+            around = Surroundings(text, address_spans(text))
+            status = _fitted(status, owner, around)
+            base_forms = _fitted(base_forms, owner, around)
+            casing = [c for c, _ in _fitted([(c, None) for c in casing], owner, around)]
         kept = _taken_back(status + base_forms, [*compounds, *casing])
         findings = _resolve_overlaps(
             [(f, 0) for f, _ in kept[: len(status)]]

@@ -56,11 +56,11 @@ that order).
 
 | Document | Language | Cases | `=` | `+` | `-` | Standalone | Needs |
 |---|---|---|---|---|---|---|---|
-| `de` | German | 95 | 44 | 21 | 30 | 6 | nothing |
-| `en` | English | 80 | 33 | 20 | 27 | 5 | nothing |
-| `fr` | French | 34 | 19 | 6 | 9 | 3 | nothing |
+| `de` | German | 95 | 42 | 23 | 30 | 6 | nothing |
+| `en` | English | 80 | 31 | 22 | 27 | 5 | nothing |
+| `fr` | French | 34 | 18 | 7 | 9 | 3 | nothing |
 | `es` | Spanish | 25 | 11 | 8 | 6 | 3 | nothing |
-| `it` | Italian | 27 | 12 | 6 | 9 | 3 | nothing |
+| `it` | Italian | 27 | 11 | 7 | 9 | 3 | nothing |
 | `ja` | Japanese | 5 | 3 | 0 | 2 | 0 | model |
 | `zh` | Chinese | 4 | 2 | 0 | 2 | 0 | model |
 | `de-switches` | German | 11 | 9 | 1 | 1 | 0 | model and dictionary |
@@ -73,10 +73,10 @@ that order).
 | `zh-protection` | Chinese | 2 | 1 | 0 | 1 | 0 | model |
 
 The `suggestions` documents use the forbidden terms only, the
-`protection` documents both #241 domains. Until the checker implements
-#241, `findings-expected.json` holds today's findings for these six, and
-the tests compare only their hit texts, with `finds_today` (the tuple
-`PENDING` in `test_terminology_golden.py`).
+`protection` documents both #241 domains. Until the checker protects the
+text of approved terms (#241), the tests compare only the hit texts of
+the four `protection` documents, with `finds_today` (the tuple `PENDING`
+in `test_terminology_golden.py`).
 
 A case has these fields:
 
