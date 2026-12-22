@@ -547,9 +547,7 @@ case-sensitive. English: "user" → "customer", "file" → "archive" and
 | 请使用登入器。 | none | unchanged |
 | 不要使用登入功能。 | 登入 → 登录 | unchanged |
 
-In a composed document each case follows its label (`[de-083 =] …`), and
-the label is on the same line. It contains the lower-case word "de", so a
-case that depends on having no neighbour, or on the second neighbour
-(rows two and three of the first table in 8.2), must be a standalone text.
-So must the three cases that begin with a link definition or a footnote,
-which count only at the start of a line.
+In the new documents the label of a case (`[de-suggestions-001 +]`) stands
+on a line of its own. On the same line it would be a neighbour in the
+sense of 8.2, and a link definition would no longer be at the start of its
+line.
