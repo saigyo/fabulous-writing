@@ -39,7 +39,9 @@ backend/
 │   │   └── admin.py             # /api/admin/users list/create/patch, /api/admin/tiers list (require_admin)
 │   ├── checkers/
 │   │   ├── pipeline.py          # duplicate-diagnosis dedup between checkers
-│   │   ├── terminology.py       # terminology checker (exact, base-form and compound passes, casing)
+│   │   ├── terminology.py       # terminology checker (exact, base-form and compound passes, casing, protected spans)
+│   │   ├── addresses.py         # the URLs, email addresses and link targets of a text
+│   │   ├── surroundings.py      # capitals and spaces around a range of text, for suggestions
 │   │   ├── term_forms.py        # base forms of a term, the cache of them, part-of-speech tables
 │   │   ├── compounds.py         # the German compound rule
 │   │   ├── token_matching.py    # word split, cached phrase matchers of the exact and casing passes, `phrase_matches`
@@ -242,7 +244,7 @@ POST /api/checks {text, language, domain_ids, checkers, rule_config,
   │
   ├─ analysis     : one TextAnalysis(text, language) for the whole request
   ├─ rules        : analysis.analysed() → RuleEngine.check(doc, rule_config)     (inline)
-  ├─ terminology  : TerminologyChecker.check(analysis=…) per domain, deduped across domains (inline)
+  ├─ terminology  : TerminologyChecker.check_domains(analysis=…), deduped across domains (inline)
   │
   └─ llm          : asyncio.create_task(_run_llm(...))                        (background)
                       └─ provider.generate() → parse → anchor → vet
@@ -841,9 +843,11 @@ more likely finding.
 
 ### The checker
 
-`TerminologyChecker.check(text, language, domain_id, owner_id=…)` reads
-`store.list_sections(domain_id, owner_id=…, language=…)`, so visibility goes through the
-same store check as every other read; an invisible domain gives no findings. The store
+`TerminologyChecker.check_domains(text, language, domain_ids, owner_id=…)` returns one list
+of findings per domain; `check(text, language, domain_id, …)` is the same for one domain.
+Each domain is read with `store.list_sections(domain_id, owner_id=…, language=…)`, so
+visibility goes through the same store check as every other read; an invisible domain gives
+no findings and its terms protect nothing. The store
 filters by language in SQL (`load_domain_sections` selects only the sections of that
 language, and only their terms), so a document in one language does not load the other
 languages of its concepts. The checker then keeps the enforced terms of each section;
@@ -853,12 +857,27 @@ candidates are not matched, not checked for casing and never offered as a replac
 |---|---|
 | `forbidden` | error |
 | `deprecated` | warning |
-| `preferred`, `admitted` | none, except a casing finding (below) |
+| `preferred`, `admitted` | none, except a casing finding (below); they protect their text (below) |
+
+**Order of a check.**
+
+1. Load the sections of every domain.
+2. Find the hits of every domain: exact and casing, base form, compound. A hit is a term and
+   a character range.
+3. Drop the hits that touch an address, and those that an approved term of any of the
+   domains covers.
+4. Per domain, fit the suggestions to the surrounding text, dropping the hits that are an
+   approved term written in capitals; then take back grown spans and resolve the overlaps.
+5. Across the domains, take back grown spans once more (below); `create_check` then drops
+   duplicates.
+
+A hit that is dropped in step 3 or 4 therefore displaces no other finding. Both steps judge
+the range of the hit itself, not a range that has grown by an article or a particle.
 
 **Replacements** of a section are the texts of its enforced preferred terms; if there is
 none, the texts of its enforced admitted terms; otherwise none. Each list is sorted by
 `(text.casefold(), text)`. A deprecated or forbidden term is never a replacement. The
-replacements are the `suggestions` of the finding. A section with forbidden or deprecated
+replacements are the `suggestions` of the finding, fitted to the surrounding text (below). A section with forbidden or deprecated
 terms but no preferred term is therefore reported, with the admitted terms as replacements
 or, without any, with none.
 
@@ -891,8 +910,10 @@ Matching:
   rule makes every word compare equal; Japanese and Chinese keep `str.lower`), built per check and dropped with the document.
   The terms of a domain and language go into **three groups**, each with its own matcher: 0
   reported (forbidden, deprecated) and case-sensitive, compared by `ORTH`; 1 reported and not
-  case-sensitive, compared by `LOWER`; 2 casing terms, compared by `LOWER`. Which terms take
-  part is decided by `_entry` as before. Two rules then drop hits (`PlainMatchers.hits`),
+  case-sensitive, compared by `LOWER`; 2 approved (every enforced preferred and admitted
+  term), compared by `LOWER`. The hits of group 2 are the places where an approved term is
+  written; those of case-sensitive terms are also checked for casing. Which terms take part is
+  decided by `_entry`; a section with approved terms only takes part. Two rules then drop hits (`PlainMatchers.hits`),
   in this order: the **whitespace rule** (between two neighbouring words of a hit the text has
   whitespace if and only if the term has whitespace there, so "in Betrieb" matches across a
   double space or a line break and "z.B." does not match "z. B.") and the **same-term
@@ -902,23 +923,27 @@ Matching:
   **Japanese and Chinese** use the same groups and matchers, with the token texts of
   `make_doc(term.text)` as the term's words and `analysis.tokens()` as the haystack. Neither
   the whitespace rule nor the same-term overlap applies to them, so they report overlapping
-  hits of the same term as before, and their findings are unchanged. Two findings of different
-  terms on the same span now come out in the order of the terms.
+  hits of the same term as before. Two findings of different terms on the same span now come
+  out in the order of the terms. Without a tokenizer, approved terms are searched as
+  substrings, ignoring case. A substring search lowercases with `_lower`, which keeps every
+  position ("İ" would otherwise become two characters).
 - **Casing findings**: for each case-sensitive enforced preferred or admitted term (group 2),
   an occurrence in another casing (found by matching without regard to case, on the same
   paths as status findings) is an error, except an initial capital at a conventional
   sentence start (text start, after `.!?…` + closing quotes, after a newline with optional
   markdown structure characters). The message is `Use 'T' instead of 'M'.` followed by the
   definition, with the term's own text as the only suggestion, also for an admitted term. It
-  carries no status reason, because the reason explains a status, not a spelling. Three
+  carries no status reason, because the reason explains a status, not a spelling. Four
   limits keep it from reporting correct text:
   - An occurrence whose text equals an enforced preferred or admitted term of the same
     section is not a finding. The store allows two terms that differ only in case, so a
     correctly written admitted variant is not reported as wrong casing of the preferred term.
-  - An occurrence that any cased term of the section accepts, the sentence-start exception
+  - An occurrence that any case-sensitive approved term of the section accepts, the sentence-start exception
     included, is not a finding.
-  - Otherwise there is one finding per section and span, for the first cased term in the
-    order preferred terms, then admitted terms, each sorted by `(text.casefold(), text)`.
+  - Otherwise there is one finding per section and span, for the first case-sensitive term in
+    the order preferred terms, then admitted terms, each sorted by `(text.casefold(), text)`.
+  - In the western languages, an approved term written in capitals is not a finding (see
+    "Suggestions fit their surroundings").
 - **Overlaps within one domain**: every status finding has the rank of its pass: exact 0,
   base form 1, compound 2 (see [Inflected forms and compounds](#inflected-forms-and-compounds)).
   `_resolve_overlaps` applies, in this order: a finding is dropped when it overlaps a finding
@@ -939,8 +964,68 @@ can follow that grouping instead. On SQLite this is the finding order of the old
 Postgres the old checker's order followed the database collation, so the two can differ,
 but only in the order of two findings on the same span.
 
-**Several domains.** `app/api/checks.py` runs the checker once per domain and passes the
-findings through `drop_duplicates`, which drops a later domain's finding that overlaps an
+**Approved terms protect their text.** An approved term is an enforced preferred or admitted
+term in the language of the check, in any of the domains, the concept of the hit included. A
+hit is dropped when it lies inside an occurrence of an approved term that is longer than the
+hit (`_drop_protected`, `_cover_test`); a partial overlap protects nothing, and a term of
+equal length neither, so a wording that one concept prefers and another forbids is still
+reported. A compound hit covers the whole word although the forbidden term is only a part of
+it, so there an occurrence of equal length protects too ("Vertragspartner" approved against
+"Vertrag"). Case is ignored, also for a case-sensitive approved term: in "at&t" the "&" is
+not reported, and "at&t" gets the casing finding for "AT&T".
+
+An approved term also protects where it stands in an inflected form ("user accounts" for
+"user account"). This needs a model, applies to the languages of the base-form pass and does
+not depend on `match_inflections`. Only the approved terms that matter for the hits left
+over are analysed (`_needles`, `_containing`): those that contain the stored or the matched
+text of such a hit and are longer, as a run of whole words; for a compound hit as a part of
+a word, with the stems of the compound pass; for Japanese anywhere in the approved term. The
+selection is a text search over the joined, case-folded term texts. Without a selected term
+no analysis is requested. Otherwise `_base_form_hits` looks for the selected terms, and an
+occurrence counts under the part-of-speech and dictionary guards of the base-form pass,
+without its test for case.
+
+**Addresses.** `address_spans` (`addresses.py`) returns the ranges of the addresses in a
+text, merged where they overlap. It uses no model, runs once per request and takes time
+linear in the length of the text. A hit that starts or ends inside an address is dropped; a
+hit that covers the whole address is kept, so a domain can forbid an address itself.
+
+| Kind | Recognised by |
+|---|---|
+| URL | a scheme followed by `://` |
+| Web address without scheme | `www.` at the start of a word, followed by a letter or digit |
+| Host with path | a lower-case host name with a dot and a last part of two or more letters, directly followed by `/` |
+| Email address | a local part, `@`, a host name with a dot |
+| Markdown link target | the target in `[text](target)` and in `[name]: target` at the start of a line, also as `<target>`; a definition only with nothing but a title after its target and a name that does not start with `^` |
+
+A bare host name ("web.de") is not an address, and the text and title of a link are checked.
+A URL, web address or host with path ends at whitespace, at `<`, `>`, `"`, `` ` ``, `|` or a
+typographic quotation mark, at a Japanese or Chinese character, and at a closing bracket
+without its opening bracket; trailing `.,;:!?…'*_~` are cut off.
+
+**Suggestions fit their surroundings** (`_fitted`, `surroundings.py`). This applies to
+status and casing findings in every language but Japanese and Chinese. The message keeps
+naming the terms as stored, and suggestions that become equal are shown once.
+
+- A hit is **in capitals** when its text has a letter with case and no lower-case letter
+  ("ß" does not count), or no letter at all, and its neighbours are in capitals too. A
+  neighbour is a word of at least two letters on the same line, outside any address, without
+  a fixed spelling. For a hit with letters whose term is not stored in capitals, the nearest
+  word on each side decides, and a hit without any neighbour counts as capitals. Otherwise
+  (an abbreviation such as "PC", or a symbol) the nearest two words on each side decide, and
+  without a neighbour it does not count.
+- For a hit in capitals the suggestions are put in capitals, unless one of its words has a
+  fixed spelling: a capital after the first letter and also a lower-case letter ("iPhone",
+  "GitHub"). Such a suggestion stays as it is as a whole.
+- A hit in capitals that equals an approved term of the same section, that term put in
+  capitals by the same rule, is dropped ("ß", "ẞ" and "SS" count as equal): "DIE STRASSE IST
+  LANG." is not reported against "Straße".
+- A suggestion gets a space on a side where it has a word character at that end, the text
+  beside the replaced range has one too, and the replaced text has none at that end
+  ("Müller&Söhne" gives " und ").
+
+**Several domains.** `app/api/checks.py` calls `check_domains` once for all of the domains and
+passes the findings of each through `drop_duplicates`, which drops a later domain's finding that overlaps an
 earlier domain's finding, whatever their severities. A concept shared by two domains is
 therefore reported once. Since warnings exist, an error of a later domain can be hidden by an
 overlapping warning of an earlier one. This is left as it is and belongs to issue #211.
@@ -962,7 +1047,7 @@ from forbidden to preferred keeps its text and flag but moves to another group. 
 computed from the terms the checker has loaded anyway (about 1.5 ms for 10,000 terms), so a
 changed term gives another key and the store has no hook to invalidate anything; two domains
 with the same terms share an entry. The cache is bounded by the number of terms over all
-entries (50,000), not by the number of entries: the matchers for 10,000 two-word terms hold
+entries (50,000, approved terms included), not by the number of entries: the matchers for 10,000 two-word terms hold
 about 22 to 33 MB (22 to 29 MB measured as growth of resident memory on the finished code, 33 MB in the plan review), and every edit of a large domain leaves its old entry behind. The least recently
 used entries are dropped first and the newest entry stays whatever its size. The cache is
 guarded by a lock, `PhraseMatcher.__call__` only reads the matcher, and each check builds its
@@ -981,6 +1066,20 @@ builds a matcher for its one draft term and does not use the cache.
 - A typographic apostrophe is another character than the typewriter apostrophe: "don't" is not
   found in "don’t".
 - A term that ends in a symbol has no boundary on that side: "C++" is also found in "C+++".
+- An inflected approved term does not protect across a line break (#237) or in a language
+  without an installed model, nor when it contains the reported term in a third form, other
+  than the stored and the matched one.
+- A short forbidden term that occurs in very many approved terms ("of") makes all of them
+  relevant; each costs about 1 ms of analysis once per process.
+- Host names in capitals with a path ("GitHub.com/login"), names of link definitions
+  (`[text][login]`) and a Japanese or Chinese part of a URL are not recognised as addresses.
+  Neither is the target of a link or definition whose title contains an escaped quote.
+- A lower-case file or package name followed by a slash ("node.js/login") is taken for a
+  host with path.
+- A replaced symbol in a hyphenated word gets spaces: "F&E-Abteilung" becomes "F und
+  E-Abteilung".
+- A line that mixes capitals and normal text next to the hit counts as normal: "HINWEIS ZUM
+  LOGIN: Bitte warten" suggests "Anmeldung".
 - The first check of a domain state builds its matchers on the server's event loop (the first
   check of 10,000 terms takes about 125 ms against about 50 ms for a following one, so it adds
   about 80 ms), during which no other request is served. The old path
@@ -990,16 +1089,21 @@ builds a matcher for its one draft term and does not use the cache.
   modules of Python (`_sre`, `re._casefix`). A test compares it with `re.IGNORECASE` for
   every character, so a Python release that changes them fails the suite.
 
-**Golden data.** `backend/tests/data/terminology_t2_0/` holds a test termbase (88 concepts,
-seven languages) and 291 cases in nine documents. `test_terminology_golden.py` checks each
+**Golden data.** `backend/tests/data/terminology_t2_0/` holds a test termbase (115 concepts,
+seven languages) and 344 cases in fifteen documents, six of them for protected spans and
+fitted suggestions. `test_terminology_golden.py` checks each
 document against `findings-expected.json` and the hits stated in `cases.json`, checks, for the seven documents on the exact domain,
 that every finding names the term whose text it matched, and runs the five documents that need no
-model in an app without models. The old pattern (`\b` + escaped term + `\b`) stays in the
+model in an app without models. It also checks the `protection` documents with their domains
+in either order, and that applying a suggestion of a fitted or protected case leaves nothing
+reported at that place. The old pattern (`\b` + escaped term + `\b`) stays in the
 tests as a reference. The files are not edited by hand: after a decision that changes the
 expected findings, run from `backend/`
 `FW_UPDATE_TERMINOLOGY_GOLDEN=1 uv run pytest tests/test_terminology_golden.py::test_regenerate_expected`
 (its `README.md` has the format). Design:
-`docs/superpowers/specs/2026-11-29-terminology-t2-0-exact-matching-design.md`.
+`docs/superpowers/specs/2026-11-29-terminology-t2-0-exact-matching-design.md`, and for
+protected spans and fitted suggestions
+`docs/superpowers/specs/2026-12-22-terminology-t2-0b-protected-spans-design.md`.
 
 ### Inflected forms and compounds
 
@@ -1013,9 +1117,10 @@ did not set (`model_fields_set`) on an existing term, so a client that does not 
 cannot switch them off; an explicit false switches off and is logged, and a new term gets false.
 Other term fields are replaced as before.
 
-**The passes and their order.** For one domain and language, `TerminologyChecker.check` runs
+**The passes and their order.** For one domain and language, the checker runs
 the exact pass and the casing pass (as above), then the base-form pass, then the compound
-pass, and gives the findings of all three, with their pass rank, to `_resolve_overlaps`. A
+pass. After the hits of all domains are protected and fitted (above), it gives the findings
+of the three passes of a domain, with their pass rank, to `_resolve_overlaps`. A
 term takes part in a pass when it is enforced, its usage status is `forbidden` or
 `deprecated`, and the switch of the pass is on. `_entry` sorts a section's terms into the
 lists `reported`, `inflected` and `compounded` once per check. A pass without a qualifying
@@ -1028,15 +1133,17 @@ A missing pipeline or dictionary skips the pass silently and adds nothing to
 text and language: `tokens()` (tokenizer only), `analysed()` (the full pipeline, built on
 the first call and never twice, also when the answer is `None`) and `analysed_if_ready()`
 (what exists, never builds). `create_check` makes one and hands it to the rules checker and
-to every `TerminologyChecker.check` call. The rules checker asks for the full analysis for
-every language, as before. The terminology checker asks for it only in the base-form pass,
-for the western languages, and only when a section of the selected domain has a term in
-`inflected`. For Japanese the pass uses `tokens()`, whose tokenizer already reports base
-forms; for Chinese no pass exists. The compound pass never asks: it uses the analysis only
-if one exists. A check without switched-on terms therefore requests no analysis and runs no
-extra pass; tests assert both (`test_no_analysis_without_qualifying_term`,
+to `check_domains`. The rules checker asks for the full analysis for
+every language, as before. The terminology checker asks for it, for the western languages, in
+the base-form pass when a section of the selected domains has a term in
+`inflected`, and in the protection step when an approved term is relevant for a hit. For
+Japanese both use `tokens()`, whose tokenizer already reports base
+forms; for Chinese neither exists. The compound pass never asks: it uses the analysis only
+if one exists. A check without switched-on terms and without a relevant approved term
+therefore requests no analysis and runs no extra pass; tests assert this (`test_no_analysis_without_qualifying_term`,
 `test_japanese_requests_no_analysis`, `test_compound_pass_requests_no_analysis` and
-`test_terminology_alone_requests_no_analysis` in `test_check_api.py`).
+`test_terminology_alone_requests_no_analysis` in `test_check_api.py`, and
+`test_irrelevant_approved_terms_are_not_analysed` in `test_terminology_protection.py`).
 
 **Base-form pass** (`_check_base_forms`, `_base_form_hits`, `term_forms.py`).
 - The pipeline's base form of a token is its `lemma_`, or its text when the lemma is empty or
@@ -1283,12 +1390,11 @@ and all of them need the same grown span. Otherwise no span grows, each replacem
 have needed the growth stays a base form, and the flag is true.
 
 **A grown span is taken back** when the word added to it overlaps another finding. Within one
-`check`, `_taken_back` runs after all passes and before `_resolve_overlaps`, against the exact,
+domain, `_taken_back` runs after all passes and before `_resolve_overlaps`, against the exact,
 base-form, compound and casing findings; a finding of a term without the switch never
-disappears because another one grew. Across the domains of one request, `create_check`
-(`app/api/checks.py`) passes a `fallbacks` map to every `check` call, in which `check` records
-the original finding of each grown one, and calls `taken_back_across` after all domains were
-checked and before duplicates are dropped, whatever the order of the domains. Taking back
+disappears because another one grew. Across the domains of one request, `check_domains`
+records the original finding of each grown one and calls `taken_back_across` after all
+domains were checked, whatever the order of the domains; duplicates are dropped after that. Taking back
 restores the original span, base-form suggestions for the replacements that needed the growth,
 and the flag.
 
@@ -1439,9 +1545,18 @@ median of 20 runs, in milliseconds, on an Apple-silicon laptop with a load avera
   0.8 ms per form on the first check of a process (this includes analysing each replacement
   alone). The library is imported and its data loaded on the first generated form, which costs
   about 0.3 s once per process. Run 2 met rising load from other processes at its end.
-- **A check without switched-on terms costs what it cost before.** That rests on the tests
-  above (no analysis is requested, no pass runs), not on a run on `main`, where the script
-  does not exist.
+- **A check without switched-on terms and without a relevant approved term requests no
+  analysis** and runs no extra pass (the tests above).
+- **Approved terms** (2026-12-23, `--exact-only`: the terminology checker alone, two-word
+  terms without switches, an analysis that was run before; median of three runs of 9 samples,
+  compared with the same script on `main` before protected spans). A following check of
+  10,000 terms, every second one approved and one of those relevant, took 56 ms in German and
+  English against 51 to 52 ms; without a prepared analysis 111 to 114 ms. Selecting the
+  relevant terms among 10,000 approved ones grows with the number of different reported
+  texts: about 4 ms for 50, 66 ms for 1,000 and 300 ms for 5,000.
+  A domain of 10,000 concepts with one approved term each and nothing relevant costs more,
+  because each such section gets an entry: a check of it together with a domain of one
+  forbidden term took 115 ms against 76 ms (English, one run of 9 samples per side, twice).
 
 ### Known limits
 
@@ -3651,6 +3766,8 @@ each API router, anchoring, vetting, providers, profiles, seeding, …). Convent
   [Locks and their order](#locks-and-their-order)). `test_terminology_checker_statuses.py`
   covers the checker's status, replacement, message, casing and overlap rules.
   `test_terminology_inflections.py` and `test_terminology_compounds.py` cover the two passes,
+  `test_addresses.py`, `test_surroundings.py` and `test_terminology_protection.py` the
+  address recogniser, the capitals and spaces of suggestions and protected spans,
   `test_term_check.py` the term check, `test_text_analysis.py` the one-analysis-per-request
   holder; they use the language pipelines from one session-scoped fixture in `conftest.py`.
   Guard tests
