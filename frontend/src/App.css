@@ -720,6 +720,10 @@
   cursor: default;
 }
 
+.space-mark {
+  opacity: 0.6;
+}
+
 .suggest-status {
   margin: 0.3rem 0 0;
   font-size: 0.8rem;

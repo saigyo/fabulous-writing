@@ -332,7 +332,7 @@ function SuggestionArea({
         apply(suggestion)
       }}
     >
-      {suggestion}
+      <SuggestionText text={suggestion} />
     </button>
   ))
   const errorNote = error && (
@@ -393,6 +393,21 @@ function SuggestionArea({
       )}
       <AdviceNotes notes={advice} />
     </div>
+  )
+}
+
+function SuggestionText({ text }: { text: string }) {
+  const mark = (
+    <span className="space-mark" aria-hidden="true">
+      ␣
+    </span>
+  )
+  return (
+    <>
+      {text.startsWith(' ') && mark}
+      {text.trim()}
+      {text.endsWith(' ') && mark}
+    </>
   )
 }
 
