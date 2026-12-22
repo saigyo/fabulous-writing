@@ -12,8 +12,9 @@ together with a decision on them.
 
 "Today" in these files means the checker before #241 for the documents
 with `own_line` and before #230 for the other nine. The cases de-028,
-de-081 and en-079 changed with #241: their `finds_today` is the result
-both before #230 and before #241.
+de-081, de-083 and en-079 changed with #241: their `finds_today` is the
+result both before #230 and before #241. The suggestions of de-063,
+en-046, en-054, fr-031 and it-026 changed with #241.
 
 ## Files
 

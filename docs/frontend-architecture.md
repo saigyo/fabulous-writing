@@ -395,7 +395,10 @@ match wins; the mapping is injective). This single definition powers both
 The sidebar (`sidebar/Sidebar.tsx` + `findings/` helpers) renders severity and source
 counter chips (both are independent, combinable filters), groups findings by category,
 and shows the detail card with built-in suggestions, fetched suggestions, and rewrite
-options.
+options. A suggestion that starts or ends with a space (a terminology finding adds one where
+a word replaces a symbol between letters) shows "␣" in that place (`SuggestionText`). The
+mark is hidden from screen readers, so the button's accessible name is the word alone, and a
+click inserts the suggestion with its space.
 
 ## Embed surface (B43 C1)
 

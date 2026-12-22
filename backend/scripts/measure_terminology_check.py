@@ -1,6 +1,7 @@
 """Measures what switched-on terms add to the rules and terminology steps of a check.
 
 Run by hand from backend/:  uv run python scripts/measure_terminology_check.py [--runs N]
+[--exact-only]
 
 For German and English it times the same steps as `create_check` (the rules
 checker, then the terminology checker on one shared `TextAnalysis`) on a text
@@ -14,7 +15,12 @@ hits, each with its own replacement) with cold and warm form caches, and the imp
 time of LemmInflect on the first use. A third table, "exact terms", times the terminology
 checker alone with 100, 1,000 and 10,000 forbidden two-word terms without switches: the first
 check (matcher cache cleared before each sample), a following check, the store read
-(`list_sections`) and the matcher key on their own, and the memory the cached entry adds. It uses a temporary database and
+(`list_sections`) and the matcher key on their own, and the memory the cached entry adds. All of
+these checks get an analysis that was run before the timer started, as the rules checker's run
+is in a normal check. A variant with 1,000 and 10,000 terms makes every second term an approved
+(admitted) two-word term, one of which contains a term that occurs in the text, so that check
+searches it in the analysed text; the row "not analysed" gives the same check the text to
+analyse itself. `--exact-only` prints the third table alone. It uses a temporary database and
 touches neither backend/data/fabulous.db nor backend/config.yaml.
 """
 
@@ -23,6 +29,7 @@ import statistics
 import sys
 import tempfile
 import time
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -123,20 +130,28 @@ def term_texts(language: Language, count: int, dictionaries_dir: Path) -> list[s
 
 
 def fill_store(
-    store: TerminologyStore, language: Language, texts: list[str], inflections: bool
+    store: TerminologyStore,
+    language: Language,
+    texts: list[str],
+    inflections: bool,
+    every_second_approved: bool = False,
 ) -> int:
     domain = store.create_domain(
-        f"Measure {language.value} {len(texts)} {inflections}", owner_id=None
+        f"Measure {language.value} {len(texts)} {inflections} {every_second_approved}",
+        owner_id=None,
     )
     for start in range(0, len(texts), 20):
         terms = [
             TermInput(
                 text=text,
-                usage_status=UsageStatus.FORBIDDEN,
+                # admitted: a concept takes one active preferred term per language
+                usage_status=UsageStatus.ADMITTED
+                if every_second_approved and index % 2
+                else UsageStatus.FORBIDDEN,
                 process_status=ProcessStatus.ACTIVE,
                 match_inflections=inflections,
             )
-            for text in texts[start : start + 20]
+            for index, text in enumerate(texts[start : start + 20], start)
         ]
         terms.append(
             TermInput(
@@ -267,57 +282,101 @@ def measure_generation(
 
 
 EXACT_COUNTS = (100, 1000, 10000)
+APPROVED_COUNTS = (1000, 10000)
+# A term that the text contains as written, and a longer approved term around it.
+EXACT_HIT = {
+    Language.DE: ("Server", "Server Konfiguration"),
+    Language.EN: ("server", "server configuration"),
+}
 
 
 def measure_exact_terms(store: TerminologyStore, nlp: NlpRegistry, runs: int) -> list[tuple]:
-    """Forbidden two-word terms without switches: first and following check, store read, key."""
+    """Two-word terms without switches: first and following check, store read, key."""
     checker = TerminologyChecker(store, nlp=nlp)
     rows = []
     for language in (Language.DE, Language.EN):
         text = build_text(language)
         nlp.analyze("warm up", language.value)
-        for count in EXACT_COUNTS:
-            texts = [TEXT_TERMS[language][0]] + [
-                f"Begriff{i} Wort{i}" for i in range(count - 1)
-            ]
-            domain_id = fill_store(store, language, texts, False)
+        prepared = TextAnalysis(nlp, text, language)
+        prepared.analysed()
+        for variant, counts in (("forbidden", EXACT_COUNTS), ("approved", APPROVED_COUNTS)):
+            for count in counts:
+                approved = variant == "approved"
+                first_terms = list(EXACT_HIT[language]) if approved else [TEXT_TERMS[language][0]]
+                texts = first_terms + [
+                    f"Begriff{i} Wort{i}" for i in range(count - len(first_terms))
+                ]
+                domain_id = fill_store(store, language, texts, False, approved)
 
-            def check(language=language, text=text, domain_id=domain_id) -> None:
-                analysis = TextAnalysis(nlp, text, language)
-                checker.check(text, language, domain_id, owner_id=1, analysis=analysis)
+                def check(language=language, text=text, domain_id=domain_id,
+                          analysis=prepared) -> None:
+                    checker.check(
+                        text,
+                        language,
+                        domain_id,
+                        owner_id=1,
+                        analysis=analysis or TextAnalysis(nlp, text, language),
+                    )
 
-            def read(language=language, domain_id=domain_id) -> None:
-                store.list_sections(domain_id, owner_id=1, language=language)
+                def read(language=language, domain_id=domain_id) -> None:
+                    store.list_sections(domain_id, owner_id=1, language=language)
 
-            sections = store.list_sections(domain_id, owner_id=1, language=language)
-            entries = [e for e in map(_entry, sections) if e is not None]
+                sections = store.list_sections(domain_id, owner_id=1, language=language)
+                entries = [e for e in map(_entry, sections) if e is not None]
 
-            def key(entries=entries, language=language) -> None:
-                _matcher_key(language, "plain", _term_groups(entries))
+                def key(entries=entries, language=language) -> None:
+                    _matcher_key(language, "plain", _term_groups(entries))
 
-            MATCHERS.clear()
-            before = resident_mb()
-            check()
-            memory = resident_mb() - before
-            rows.append(
-                (
-                    language.value,
-                    count,
-                    median_ms(check, runs, before=MATCHERS.clear),
-                    median_ms(check, runs),
-                    median_ms(read, runs),
-                    median_ms(key, runs),
-                    memory,
-                )
-            )
+                MATCHERS.clear()
+                before = resident_mb()
+                check()
+                memory = resident_mb() - before
+                analyses = [(variant, prepared)]
+                if approved:
+                    analyses.append(("approved, not analysed", None))
+                for name, analysis in analyses:
+                    run = partial(check, analysis=analysis)
+                    rows.append(
+                        (
+                            language.value,
+                            count,
+                            name,
+                            median_ms(run, runs, before=MATCHERS.clear),
+                            median_ms(run, runs),
+                            median_ms(read, runs),
+                            median_ms(key, runs),
+                            memory,
+                        )
+                    )
     return rows
+
+
+def print_exact_terms(rows: list[tuple], runs: int) -> None:
+    print(f"exact terms: no switches, text {TEXT_CHARS} chars, median of {runs} runs, ms")
+    print(
+        f"{'lang':<5}{'terms':>7}  {'variant':<24}{'first ms':>10}{'following ms':>14}"
+        f"{'store read ms':>15}{'key ms':>8}{'added MB':>10}"
+    )
+    for language, count, variant, first_ms, following_ms, read_ms, key_ms, memory in rows:
+        print(
+            f"{language:<5}{count:>7}  {variant:<24}{first_ms:>10.1f}{following_ms:>14.1f}"
+            f"{read_ms:>15.1f}{key_ms:>8.1f}{memory:>10.1f}"
+        )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=20)
     parser.add_argument("--cold-runs-large", type=int, default=20)
+    parser.add_argument("--exact-only", action="store_true")
     args = parser.parse_args()
+
+    if args.exact_only:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TerminologyStore(SqliteDatabase(Path(tmp) / "exact.db"))
+            nlp = NlpRegistry(NlpSettings().models)
+            print_exact_terms(measure_exact_terms(store, nlp, args.runs), args.runs)
+        return
 
     first_use_ms = import_time_ms()
     settings = Settings()
@@ -395,16 +454,7 @@ def main() -> None:
     print(f"first use of LemmInflect (import and data load): {first_use_ms:.0f} ms")
 
     print()
-    print(f"exact terms: forbidden, no switches, text {TEXT_CHARS} chars, median of {args.runs} runs, ms")
-    print(
-        f"{'lang':<5}{'terms':>7}{'first ms':>10}{'following ms':>14}"
-        f"{'store read ms':>15}{'key ms':>8}{'added MB':>10}"
-    )
-    for language, count, first_ms, following_ms, read_ms, key_ms, memory in exact_rows:
-        print(
-            f"{language:<5}{count:>7}{first_ms:>10.1f}{following_ms:>14.1f}"
-            f"{read_ms:>15.1f}{key_ms:>8.1f}{memory:>10.1f}"
-        )
+    print_exact_terms(exact_rows, args.runs)
 
 
 if __name__ == "__main__":

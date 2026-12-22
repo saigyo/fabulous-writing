@@ -365,7 +365,32 @@ One pull request against `main`, closing #241, with the counts per mark and docu
 
 ## Measurements
 
-(empty)
+2026-12-23, Apple-silicon laptop, `measure_terminology_check.py --exact-only --runs 9`,
+three runs per side, alternating; "before" is the same script on `main` (009d94d). The
+terminology checker alone, 5,000 characters, two-word terms without switches. Median and
+range of the three runs, in milliseconds. In the variant "approved" every second term is
+approved and one of those is relevant for a hit.
+
+| Terms, variant | Check | German before | German after | English before | English after |
+|---|---|---|---|---|---|
+| 1,000 approved | first | 8.9 (8.8–9.2) | 13.7 (13.7–13.8) | 8.8 (8.7–8.8) | 13.7 (13.6–13.7) |
+| 1,000 approved | following | 5.2 (5.2–5.3) | 6.6 (6.6–6.7) | 5.2 (5.2–5.3) | 6.7 (6.6–6.8) |
+| 1,000 approved, not analysed | first | 8.7 (8.7–8.8) | 72.1 (71.9–72.1) | 8.7 (8.7–8.9) | 66.3 (66.3–66.5) |
+| 1,000 approved, not analysed | following | 5.2 (5.1–5.2) | 65.7 (65.1–65.8) | 5.2 (5.2–5.3) | 59.4 (59.3–59.5) |
+| 10,000 approved | first | 89.8 (89.3–91.0) | 153.2 (153.2–154.3) | 89.3 (89.0–90.0) | 133.1 (132.3–133.5) |
+| 10,000 approved | following | 51.9 (51.8–52.7) | 55.9 (54.6–56.9) | 51.1 (51.1–51.8) | 56.1 (55.4–56.6) |
+| 10,000 approved, not analysed | first | 89.4 (88.8–89.7) | 210.1 (209.3–210.7) | 89.7 (89.4–90.0) | 185.1 (182.7–188.9) |
+| 10,000 approved, not analysed | following | 52.0 (51.8–52.3) | 114.0 (114.0–114.3) | 52.1 (52.0–52.1) | 110.9 (108.2–111.1) |
+| 10,000 forbidden | first | 145.8 (145.3–146.1) | 131.7 (130.7–138.8) | 127.7 (125.7–128.4) | 150.1 (148.4–151.2) |
+| 10,000 forbidden | following | 50.6 (50.5–52.0) | 52.9 (52.4–53.0) | 50.9 (50.6–51.1) | 53.6 (53.2–54.9) |
+
+- **Bound** (a following check of 10,000 terms at most 10 ms above `main`, prepared
+  analysis): met, +4 ms in German and +5 ms in English.
+- **Selection of relevant terms** among 10,000 approved ones, by the number of different
+  reported texts: 4.2 ms for 50, 66 ms for 1,000, 303 ms for 5,000.
+- **Not covered by the bound:** 10,000 concepts with one approved term each and nothing
+  relevant, checked together with a domain of one forbidden term (English): 76 ms on `main`,
+  115 to 117 ms after. `_entry` now builds an entry for each of these sections.
 
 ## Reviews
 
