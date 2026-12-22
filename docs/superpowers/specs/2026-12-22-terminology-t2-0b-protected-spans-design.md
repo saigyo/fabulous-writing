@@ -387,9 +387,12 @@ against the terms of the hits only, which is less.
 
 ## 12. Tests
 
-- **Golden data.** Six existing cases change: de-028 (the hit in the
-  email address goes), de-063 and en-046 (suggestion with spaces),
-  de-081 and en-079 (no finding), de-083 (no finding). Any other
+- **Golden data.** Nine existing cases change: de-028 (the hit in the
+  email address goes), de-081 and en-079 (no finding in the URL), de-063,
+  en-046 and en-054 (suggestion with spaces), de-083 (no finding), fr-031
+  and it-026 (suggestion in capitals). The rules of 8.1 to 8.3 were run
+  over all recorded findings in the western languages to get this list.
+  Any other
   difference in `findings-expected.json` is a defect, or a decision that
   goes to the author of the issue. `findings-today.json` keeps the
   findings before T2.0 for these documents.
