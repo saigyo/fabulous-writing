@@ -75,9 +75,9 @@ Conditions the spec implies but does not spell out as tests. Each has its test i
 - [ ] **Step 3: Cases.** Add the six documents of Reading 7 with every row of the appendix, `standalone: []`, ids `<key>-001` and so on. Rows of section 8 (spaces, capitals, "Müller & Söhne", "10%", "OPEN A FILE NOW", "Our R&D team.") go to the two `-suggestions` documents with domain 1 only; every other row, among them "GITHUB ACTIONS EINRICHTEN" and "Bei AT&T anrufen.", goes to the `-protection` documents with both domains, forbidden first. `finds` is the expected column, `finds_today` the today column where it differs, `differs: "suggestions"` where only the suggestion changes. The mark follows the rule of `test_data_is_consistent`.
 - [ ] **Step 4: Composition.** `compose` in `seed.py` joins label and text with `"\n"` for `own_line`, otherwise with a space. `seed.py` sends all domains of a document and names the new documents "T2.0b test: <key>".
 - [ ] **Step 5: Tests.** `test_data_is_consistent` states the new counts. With `PENDING = ("de-suggestions", "en-suggestions", "de-protection", "en-protection", "ja-protection", "zh-protection")`:
-  - `test_document(key)` compares a pending document with `findings-today` and each case's `finds_today` (or `finds`), every other one as before. The rule-id check stays limited to `EXACT_DOMAIN`.
+  - `test_document(key)` compares for a pending document only the hit texts with each case's `finds_today` (or `finds`), because Task 3 already changes suggestions in pending documents; every other document as before. The rule-id check stays limited to `EXACT_DOMAIN`.
   - `test_document_without_models` keeps its five keys.
-  - The new documents' entries in both findings files are written by the checker as it is now. Extend `test_regenerate_expected` for this and leave the entries of the nine old documents byte-identical (`git diff` shows additions only).
+  - `test_regenerate_expected` writes `findings-expected.json` as before, now with the new documents. Their entries in `findings-today.json` are the same findings, copied once by a throwaway script in the scratchpad. No test ever writes `findings-today.json`: it is the record from before the change. In both files the entries of the nine old documents stay byte-identical (`git diff` shows additions only).
 - [ ] **Step 6: Run** `tests/test_terminology_golden.py`. Expected: all pass. A case whose today column is wrong is reported, not adapted: the column was recorded on this code.
 - [ ] **Step 7: README.** The new domains and documents, the two new fields, and that "today" means "before #241" for the new documents and "before #230" for the old ones.
 - [ ] **Step 8: Backend gate, commit** `test(terminology): golden cases for protected spans and fitted suggestions`.
@@ -103,6 +103,7 @@ Conditions the spec implies but does not spell out as tests. Each has its test i
 | `**https://example.org/a**:` | `https://example.org/a` |
 | `„https://example.org“`, `` `https://example.org` ``, `<https://example.org>`, `"https://example.org"`, `\|https://example.org\|` | `https://example.org` |
 | `https://example.org/ログイン` | `https://example.org/` |
+| `https://a.org/x]`; `{https://a.org/x}`; `https://a.org/x。`; `https://a.org/x?…;'_~` | `https://a.org/x` |
 | `ftp://x/y`; `HTTPS://EXAMPLE.ORG` | the text itself |
 | `http:// und`; `https://. x` | none |
 | `https://a.org/?u=https://b.org/x y` | `https://a.org/?u=https://b.org/x` |
@@ -112,27 +113,30 @@ Conditions the spec implies but does not spell out as tests. Each has its test i
 | `GitHub.com/login`; `web.de`; `Login/Logout and/or usw./etc. Node.js` | none |
 | `web.de und info@web.de.`; `info@müller.de` | `info@web.de`; `info@müller.de` |
 | `メールlogin@example.orgへ` | `login@example.org` |
+| `詳細はgithub.com/loginを参照。`; `详见www.example.org/login页面` | `github.com/login`; `www.example.org/login` |
 | `a@b`; `@login` | none |
 | `[Login](/login "Zum Login")` | `/login` |
 | `![a](img/login.png)`; `([Login](/login))`; `[a](b(c)d) Login` | `img/login.png`; `/login`; `b(c)d` |
 | `[a](</my login>)` | `/my login` |
-| `[a](Login und so)`; `[a](Login`; `[a](Login\nb)` | none |
+| `[a](Login und so)`; `[a](Login`; `[a](Login\nb)`; `[a](/login "offen`; `[a](/login "offen\n)` | none |
 | `[hilfe]: /login/start.md`; `[h]: /login "Der Login"`; `[h]: </my login>` | `/login/start.md`; `/login`; `</my login>` |
-| `[^1]: Login ist nötig.`; `[Hinweis]: Login ist nötig.`; `x [h]: /login` | none |
+| `[^1]: Login`; `[^1]: Login ist nötig.`; `[Hinweis]: Login ist nötig.`; `x [h]: /login` | none |
 | `[https://a.org/x](https://a.org/login)` | `https://a.org/x`, `https://a.org/login` |
 | `[Mail](mailto:info@alt.example.org)` | `mailto:info@alt.example.org` |
 | empty text; `🙂 https://a.org 🙂` | none; `https://a.org` |
 
 - [ ] **Step 2: Write the cost test** `test_cost_grows_linearly(unit)` for the units `a`, `@`, `a@`, `](`, `](a `, `(`, `www.a/`, `a.`, `a.aa/`, `://`, `a://`, `[`, `[a]:`, `"(`, `](<`, `](("`, `[a]: b \n`: no bound in seconds. Compare the best of three runs at 50,000 and at 200,000 characters and assert a ratio below 10 (linear gives 4, quadratic 16).
 - [ ] **Step 3: Run both.** Expected: import error.
-- [ ] **Step 4: Implement.** This code passed the table and the cost test as a prototype (200,000 characters: 1 to 57 ms); type annotations and names of helpers are the implementer's:
+- [ ] **Step 4: Implement.** This code passed the table and the cost test as a prototype (200,000 characters: 1 to 60 ms); type annotations and names of helpers are the implementer's:
 
 ```python
 _CJK = "\u3000-\u30ff\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef\U00020000-\U0003ffff"
 _RUN = re.compile(rf'[^\s<>"`|„“”‚‘’«»‹›{_CJK}]+')
 _SCHEME_CHAR = re.compile(r"[a-z0-9+.-]", re.IGNORECASE)
-_WWW = re.compile(r"(?<!\w)www\.(?=[^\W_])", re.IGNORECASE)
-_HOST_WITH_PATH = re.compile(r"(?<![\w.-])(?:[a-z0-9ß-öø-ÿ-]++\.)++[a-z]{2,}+/")
+_WWW = re.compile(rf"(?<![^\W{_CJK}])www\.(?=[^\W_])", re.IGNORECASE)
+_HOST_WITH_PATH = re.compile(
+    rf"(?<![.-])(?<![^\W{_CJK}])(?:[a-z0-9ß-öø-ÿ-]++\.)++[a-z]{{2,}}+/"
+)
 _LOCAL_CHAR = re.compile(r"[\w.%+'-]")
 _MAIL_HOST = re.compile(r"[\w-]++(?:\.[\w-]++)++")
 _TRAILING = ".,;:!?…'*_~"
@@ -196,7 +200,12 @@ def _link_targets(text):
         yield from (match.span(1) for match in pattern.finditer(text))
     if "](" not in text:
         return
+    line_end = last_close = -1
     for run in _WORD_RUN.finditer(text):       # one pass per run, brackets on a stack
+        if run.start() > line_end:
+            line_end = text.find("\n", run.start())
+            line_end = len(text) if line_end == -1 else line_end
+            last_close = text.rfind(")", run.start(), line_end)
         opened = []                            # (position of "(", it follows a "]")
         for at in range(run.start(), run.end()):
             if text[at] == "(":
@@ -208,12 +217,12 @@ def _link_targets(text):
         after = run.end()                      # the target ended at whitespace: a title must follow
         while after < len(text) and text[after] in " \t":
             after += 1
-        if after < len(text) and text[after] in "\"'()":
+        if after <= last_close and text[after] in "\"'()":
             yield from ((begin + 1, run.end()) for begin, link in opened if link)
 ```
 
   `address_spans` collects the results of `_in_run` for every match of `_RUN` and of `_link_targets`, drops empty ranges, sorts, and merges ranges that overlap (touching ranges stay separate).
-- [ ] **Step 5: Run the tests.** Expected: pass. Mutations: the bracket count in `_end`, the trimming, the CJK class, `(?!\^)`, the end anchor of `_DEFINITION`, `if first >= done` (the cost test for `www.a/` must fail).
+- [ ] **Step 5: Run the tests.** Expected: pass. Mutations: the bracket count in `_end`, the trimming, the CJK class, `(?!\^)`, the end anchor of `_DEFINITION`, `if first >= done` (the cost test for `www.a/` must fail; run that mutation with 10,000 and 40,000 characters, since the full size takes minutes).
 - [ ] **Step 6: Commit** `feat(checkers): recognise addresses in plain text`.
 
 ---
@@ -246,9 +255,9 @@ def equal_in_capitals(a: str, b: str) -> bool   # with ẞ and ß written as SS
   - `test_spaced`: the four rows of 8.1; "ASP.Net" with ".NET" unchanged; "c++11" with "CPP" → "CPP "; a hit at the start and at the end of the text without error; "Müller&Söhne" with "" → "".
   - `test_neighbours_are_read_once` (Review Focus 2): for a text of one line `"& " * 20_000` the word pattern of the module runs over the text once, however many hits are asked (count the calls or the steps; no bound in seconds). The words are collected once per text with their line, and a hit finds its neighbours by bisection.
 - [ ] **Step 2: Run.** Expected: import error. **Step 3: Implement** the module. "ß" is removed before every test for upper and lower case, also in the test for a fixed spelling, so that "GROßE" is a word in capitals.
-- [ ] **Step 4: Golden data.** Take `de-suggestions` and `en-suggestions` out of `PENDING`. In `cases.json` change: de-063, en-046, en-054, fr-031, it-026 get `differs: "suggestions"` and the mark `+`; de-083 gets `finds: []`, `finds_today: ["STRASSE"]` and `+`. Run the golden test. Expected: these cases fail.
+- [ ] **Step 4: Golden data.** Take `de-suggestions` and `en-suggestions` out of `PENDING`. In `cases.json` change: de-063, en-046, en-054, fr-031, it-026 get `differs: "suggestions"` and the mark `+`; de-083 gets `finds: []`, `finds_today: ["STRASSE"]` and `+`. Write the expected suggestions of these cases and of the two documents into `findings-expected.json` by hand, from the appendix (en-054: "United States ", fr-031: "ÉVÈNEMENT", it-026: "PERCHÉ"), and remove the findings that go. Run the golden test. Expected: `de`, `en`, `fr`, `it`, `de-suggestions` and `en-suggestions` fail.
 - [ ] **Step 5: Wire it into `check`** for all languages except Japanese and Chinese: after the four passes and before `_taken_back`, `_fitted` runs over the status pairs, the base-form pairs and the casing findings (as pairs without fallback). For a hit in capitals: drop it if its text, with `_one_space`, equals in capitals the `in_capital_letters` form of an approved term of its entry; otherwise put the suggestions in capitals. Then `spaced`, on the finding with its span and on the fallback with its own. Equal suggestions once, in order. `suggestions_base_form` stays.
-- [ ] **Step 6: Regenerate** `findings-expected.json` with the command in the README and read the diff: only the six old cases and cases of the two documents may differ. Compare every changed suggestion with the appendix.
+- [ ] **Step 6: Regenerate** `findings-expected.json` with the command in the README and compare with the entries written by hand in Step 4: the only further differences are "Bei AT&T anrufen." and "Bei at&t anrufen." in `de-protection`, whose suggestion is " und " until Task 4. `findings-today.json` has no diff.
 - [ ] **Step 7: Checker tests** in `test_terminology_exact.py`: two admitted replacements "E-Mail" and "e-mail" for a hit in capitals give one suggestion "E-MAIL"; an English inflected hit whose span grew by the article gets "AN ARCHIVE", and when the growth is taken back its base form is in capitals too; a dropped hit of 8.3 does not displace an overlapping warning.
 - [ ] **Step 8: Mutations** for each row of both tables, 8.1 left and right, 8.3. **Backend gate. Commit** `feat(terminology): suggestions fit spaces and capitals of the text`.
 
@@ -281,9 +290,9 @@ class TerminologyChecker:
   - *Who protects (Review Focus 3):* a candidate term, a term of another user's domain and a term of a domain not in `domain_ids` do not.
   - *Compounds:* "Vertragspartner" and "Vertragspartners" with the approval in another domain are not reported; "Handyvertrag" is.
   - *Inflected (6.3), `nlp_registry`:* "Two user accounts" and "Two sales reports" are not reported with "user" and "sale" forbidden; without a model the first still is; the approved term's own switch makes no difference.
-  - *Only what matters is analysed:* with "Datenbank Server" and "Handbuch der Einrichtung" approved and a hit for the forbidden "in" (exact), `TERM_FORMS.get` is not called for either and `nlp.analyze` is not called; with "user account" approved and a hit for "user", it is called for that term only. Count with `monkeypatch`.
+  - *Only what matters is analysed:* with "Datenbank Server" and "Handbuch der Einrichtung" approved and a hit for the forbidden "in" (exact), `compute_term_forms` is not called for either and `nlp.analyze` is not called; with "user account" approved and a hit for "user" (switch off), it is called for that term only. Count with a `monkeypatch` of `app.checkers.term_forms.compute_term_forms` after emptying the cache (`TERM_FORMS._entries.clear()`). Patching `TERM_FORMS.get` counts nothing, because it is a default argument of `_base_form_hits`.
   - *Addresses (7.1):* a base-form hit, a compound hit and a casing hit inside a URL are dropped; the forbidden term "info@alt.example.org" is reported in running text and not in `[Mail](mailto:info@alt.example.org)`; a two-word hit that reaches into an address ("siehe www" forbidden, text "siehe www.example.org") is dropped.
-  - *Displaces nothing:* an error inside an approved term that overlaps a warning outside of it leaves the warning.
+  - *Displaces nothing:* with "B C" approved, "B" forbidden and "A B" deprecated, the text "A B C" gives the warning on "A B". Today the error on "B" displaces it.
   - *Japanese and Chinese* with the tokenizer and, for Japanese, without a model.
   - *Cache (Review Focus 4):* after a check, the approved term becomes a candidate, or its text changes: the next check reports the hit.
   - *Odd texts (Review Focus 5):* "", " \n", "&&&", "🙂 & 🙂", and `domain_ids=[]`.
@@ -313,8 +322,8 @@ def _cover_test(ranges: Iterable[tuple[int, int]]) -> Callable[[int, int, bool],
     # before `start` and ends after `end`
 ```
 
-- [ ] **Step 5: Run** the new tests, then the golden tests; regenerate `findings-expected.json` and read the diff: only de-028, de-081, en-079 and cases of the four `-protection` documents.
-- [ ] **Step 6: Applied suggestions** (Review Focus 1): `test_applied_suggestion_is_not_reported(key)` in the golden suite for the six new documents: for each case with a suggestion, replace the span of its first finding by its first suggestion inside the case text, check again with the same domains: no finding with the same `rule_id` overlaps the replaced range.
+- [ ] **Step 5: Run** the new tests, then the golden tests; regenerate `findings-expected.json` and read the diff: only de-028, de-081, en-079 and cases of the four `-protection` documents. `findings-today.json` has no diff.
+- [ ] **Step 6: Applied suggestions** (Review Focus 1): `test_applied_suggestion_is_not_reported(key)` in the golden suite for the six new documents: for each case with a suggestion, replace the span of its first finding by its first suggestion inside the case text, check again with the same domains: no finding at all overlaps the replaced range (a casing finding for the inserted term would have another `rule_id`).
 - [ ] **Step 7: Mutations:** strictly longer; the equal range for compounds; ignoring case; candidates; occurrences only from the own domain; the inflected step; the guard; the whole address; filter after instead of before `_resolve_overlaps`; the approved group in the cache key. **Backend gate. Commit** `feat(terminology): approved terms and addresses protect their text`.
 
 ---
@@ -334,7 +343,7 @@ def _cover_test(ranges: Iterable[tuple[int, int]]) -> Callable[[int, int, bool],
 
 ### Task 6: Measurements and documentation
 
-- [ ] **Step 1: Measure.** Extend the table "exact terms" of `measure_terminology_check.py` by a variant in which every second term is an approved two-word term, one of which contains a term that occurs in the text. Report first and following check for 1,000 and 10,000 terms before (`main`) and after. Bound (spec 10): a following check of 10,000 terms at most 10 ms above `main`. If it is exceeded, report before changing anything. Run only this table.
+- [ ] **Step 1: Measure.** Extend the table "exact terms" of `measure_terminology_check.py` by a variant in which every second term is an approved two-word term, one of which contains a term that occurs in the text. The approved terms are admitted, because a concept takes one active preferred term per language. Report first and following check for 1,000 and 10,000 terms before and after; "before" is the changed script run in a temporary worktree of `main` (`_entry` and `_term_groups` exist there too), which is removed afterwards. Bound (spec 10): a following check of 10,000 terms at most 10 ms above `main`. If it is exceeded, report before changing anything. Run only this table.
 - [ ] **Step 2: Suite time** on both backends against Task 1.
 - [ ] **Step 3: Documents.**
   - `docs/backend-architecture.md`: the file list, "The checker" (order of a check, approved terms, addresses, fitted suggestions, the approved group in the cache, `check_domains`), "Several domains", the known limits of spec section 11, the golden data.
@@ -357,6 +366,10 @@ One pull request against `main`, closing #241, with the counts per mark and docu
 ## Measurements
 
 (empty)
+
+## Reviews
+
+- **Plan review** (opus, 2026-12-22): built the plan as a prototype. All appendix rows and all rows of the unit tables come out as stated, exactly the nine named golden cases change, and no other existing test changes its expectation. Eleven findings, five of them important (a pending document that Task 3 would break, the record of today's findings at risk of being overwritten, addresses directly after Japanese or Chinese text, a call count that counted nothing, a test for Review Focus 1 that could not fail). All fixed above.
 
 ## Self-review
 
