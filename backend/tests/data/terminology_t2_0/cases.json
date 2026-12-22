@@ -545,12 +545,13 @@
         },
         {
           "id": "de-063",
-          "mark": "=",
+          "mark": "+",
           "note": "term is a single symbol, letters around",
           "text": "Bei AT&T anrufen.",
           "finds": [
             "&"
-          ]
+          ],
+          "differs": "suggestions"
         },
         {
           "id": "de-064",
@@ -734,10 +735,11 @@
         },
         {
           "id": "de-083",
-          "mark": "=",
+          "mark": "+",
           "note": "ss spelling in capitals",
           "text": "DIE STRASSE IST LANG.",
-          "finds": [
+          "finds": [],
+          "finds_today": [
             "STRASSE"
           ]
         },
@@ -1284,12 +1286,13 @@
         },
         {
           "id": "en-046",
-          "mark": "=",
+          "mark": "+",
           "note": "term is a single symbol, letters around",
           "text": "Our R&D team.",
           "finds": [
             "&"
-          ]
+          ],
+          "differs": "suggestions"
         },
         {
           "id": "en-047",
@@ -1351,12 +1354,13 @@
         },
         {
           "id": "en-054",
-          "mark": "=",
+          "mark": "+",
           "note": "abbreviation with periods, letter follows",
           "text": "In the U.S.A. it works.",
           "finds": [
             "U.S."
-          ]
+          ],
+          "differs": "suggestions"
         },
         {
           "id": "en-055",
@@ -1894,12 +1898,13 @@
         },
         {
           "id": "fr-031",
-          "mark": "=",
+          "mark": "+",
           "note": "accented term in capitals",
           "text": "UN ÉVÉNEMENT RARE.",
           "finds": [
             "ÉVÉNEMENT"
-          ]
+          ],
+          "differs": "suggestions"
         },
         {
           "id": "fr-032",
@@ -2433,12 +2438,13 @@
         },
         {
           "id": "it-026",
-          "mark": "=",
+          "mark": "+",
           "note": "grave accent in capitals",
           "text": "DIMMI PERCHÈ NO.",
           "finds": [
             "PERCHÈ"
-          ]
+          ],
+          "differs": "suggestions"
         },
         {
           "id": "it-027",

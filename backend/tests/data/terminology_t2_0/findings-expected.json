@@ -679,7 +679,7 @@
       "source": "terminology",
       "message": "Use 'und' instead of '&'.",
       "suggestions": [
-        "und"
+        " und "
       ],
       "suggestions_base_form": false,
       "span": {
@@ -1091,21 +1091,6 @@
         "start": 3189,
         "end": 3196,
         "text": "Strasse"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Straße' instead of 'STRASSE'.",
-      "suggestions": [
-        "Straße"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 3223,
-        "end": 3230,
-        "text": "STRASSE"
       }
     },
     {
@@ -1671,7 +1656,7 @@
       "source": "terminology",
       "message": "Use 'and' instead of '&'.",
       "suggestions": [
-        "and"
+        " and "
       ],
       "suggestions_base_form": false,
       "span": {
@@ -1746,7 +1731,7 @@
       "source": "terminology",
       "message": "Use 'United States' instead of 'U.S.'.",
       "suggestions": [
-        "United States"
+        "United States "
       ],
       "suggestions_base_form": false,
       "span": {
@@ -2436,7 +2421,7 @@
       "source": "terminology",
       "message": "Use 'évènement' instead of 'ÉVÉNEMENT'.",
       "suggestions": [
-        "évènement"
+        "ÉVÈNEMENT"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3085,7 +3070,7 @@
       "source": "terminology",
       "message": "Use 'perché' instead of 'PERCHÈ'.",
       "suggestions": [
-        "perché"
+        "PERCHÉ"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3468,7 +3453,7 @@
       "source": "terminology",
       "message": "Use 'und' instead of '&'.",
       "suggestions": [
-        "und"
+        " und "
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3498,7 +3483,7 @@
       "source": "terminology",
       "message": "Use 'Prozent' instead of '%'.",
       "suggestions": [
-        "Prozent"
+        " Prozent"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3513,7 +3498,7 @@
       "source": "terminology",
       "message": "Use 'Anmeldung' instead of 'LOGIN'.",
       "suggestions": [
-        "Anmeldung"
+        "ANMELDUNG"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3528,7 +3513,7 @@
       "source": "terminology",
       "message": "Use 'Anmeldung' instead of 'LOGIN'.",
       "suggestions": [
-        "Anmeldung"
+        "ANMELDUNG"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3562,21 +3547,6 @@
       ],
       "suggestions_base_form": false,
       "span": {
-        "start": 284,
-        "end": 291,
-        "text": "STRASSE"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Straße' instead of 'STRASSE'.",
-      "suggestions": [
-        "Straße"
-      ],
-      "suggestions_base_form": false,
-      "span": {
         "start": 330,
         "end": 337,
         "text": "STRASSE"
@@ -3588,7 +3558,7 @@
       "source": "terminology",
       "message": "Use 'und' instead of '&'.",
       "suggestions": [
-        "und"
+        "UND"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3618,7 +3588,7 @@
       "source": "terminology",
       "message": "Use 'Rechner' instead of 'PC'.",
       "suggestions": [
-        "Rechner"
+        "RECHNER"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3640,21 +3610,6 @@
         "start": 480,
         "end": 482,
         "text": "PC"
-      }
-    },
-    {
-      "severity": "error",
-      "category": "terminology",
-      "source": "terminology",
-      "message": "Use 'Anmeldung' instead of 'ANMELDUNG'.",
-      "suggestions": [
-        "Anmeldung"
-      ],
-      "suggestions_base_form": false,
-      "span": {
-        "start": 523,
-        "end": 532,
-        "text": "ANMELDUNG"
       }
     },
     {
@@ -3693,7 +3648,7 @@
       "source": "terminology",
       "message": "Use 'Anmeldung' instead of 'LOGIN'.",
       "suggestions": [
-        "Anmeldung"
+        "ANMELDUNG"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3725,7 +3680,7 @@
       "source": "terminology",
       "message": "Use 'archive' instead of 'FILE'.",
       "suggestions": [
-        "An archive"
+        "AN ARCHIVE"
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3740,7 +3695,7 @@
       "source": "terminology",
       "message": "Use 'and' instead of '&'.",
       "suggestions": [
-        "and"
+        " and "
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3757,7 +3712,7 @@
       "source": "terminology",
       "message": "Use 'und' instead of '&'.",
       "suggestions": [
-        "und"
+        " und "
       ],
       "suggestions_base_form": false,
       "span": {
@@ -3772,7 +3727,7 @@
       "source": "terminology",
       "message": "Use 'und' instead of '&'.",
       "suggestions": [
-        "und"
+        " und "
       ],
       "suggestions_base_form": false,
       "span": {
