@@ -199,6 +199,11 @@ def _is_single_word(text: str) -> bool:
     return not any(char.isspace() for char in text) and "-" not in text
 
 
+def _lower(text: str) -> str:
+    """`lower` that keeps every position: only "İ" would become two characters."""
+    return text.replace("İ", "i").lower()
+
+
 def _entry(section: LanguageSection) -> _Entry | None:
     enforced = [t for t in section.terms if is_enforced(t.process_status)]
     preferred = [t for t in enforced if t.usage_status == UsageStatus.PREFERRED]
@@ -611,7 +616,7 @@ def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
         ]
     pipeline = analysis.pipeline()
     if pipeline is None:
-        haystack, needle = text.lower(), term.text.lower()
+        haystack, needle = _lower(text), _lower(term.text)
         starts = [m.start() for m in re.finditer(f"(?={re.escape(needle)})", haystack)]
         return [
             TermHit(text[start : start + len(needle)], start, start + len(needle), None, "")
@@ -1108,10 +1113,10 @@ class TerminologyChecker:
     def _substrings(
         self, text: str, approved: list[tuple[_Entry, ConceptTerm]]
     ) -> list[tuple[_Entry, ConceptTerm, str, int, int]]:
-        haystack = text.lower()
+        haystack = _lower(text)
         found: list[tuple[_Entry, ConceptTerm, str, int, int]] = []
         for entry, term in approved:
-            needle = term.text.lower()
+            needle = _lower(term.text)
             pos = haystack.find(needle)
             while pos != -1:
                 end = pos + len(needle)
@@ -1154,8 +1159,8 @@ class TerminologyChecker:
         findings: list[Finding] = []
         for entry in entries:
             for term in entry.reported:
-                haystack = text if term.case_sensitive else text.lower()
-                needle = term.text if term.case_sensitive else term.text.lower()
+                haystack = text if term.case_sensitive else _lower(text)
+                needle = term.text if term.case_sensitive else _lower(term.text)
                 pos = haystack.find(needle)
                 while pos != -1:
                     end = pos + len(needle)
