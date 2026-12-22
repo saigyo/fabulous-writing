@@ -2545,5 +2545,836 @@
         "text": "logged in"
       }
     }
+  ],
+  "de-suggestions": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'und' instead of '&'.",
+      "suggestions": [
+        "und"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 29,
+        "end": 30,
+        "text": "&"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'und' instead of '&'.",
+      "suggestions": [
+        "und"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 76,
+        "end": 77,
+        "text": "&"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Prozent' instead of '%'.",
+      "suggestions": [
+        "Prozent"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 138,
+        "end": 139,
+        "text": "%"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'LOGIN'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 165,
+        "end": 170,
+        "text": "LOGIN"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'LOGIN'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 202,
+        "end": 207,
+        "text": "LOGIN"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'LOGIN'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 242,
+        "end": 247,
+        "text": "LOGIN"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Straße' instead of 'STRASSE'.",
+      "suggestions": [
+        "Straße"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 284,
+        "end": 291,
+        "text": "STRASSE"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Straße' instead of 'STRASSE'.",
+      "suggestions": [
+        "Straße"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 330,
+        "end": 337,
+        "text": "STRASSE"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'und' instead of '&'.",
+      "suggestions": [
+        "und"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 379,
+        "end": 380,
+        "text": "&"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Rechner' instead of 'PC'.",
+      "suggestions": [
+        "Rechner"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 411,
+        "end": 413,
+        "text": "PC"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Rechner' instead of 'PC'.",
+      "suggestions": [
+        "Rechner"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 438,
+        "end": 440,
+        "text": "PC"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Rechner' instead of 'PC'.",
+      "suggestions": [
+        "Rechner"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 480,
+        "end": 482,
+        "text": "PC"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'ANMELDUNG'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 523,
+        "end": 532,
+        "text": "ANMELDUNG"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'ANMELDUNG'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 574,
+        "end": 583,
+        "text": "ANMELDUNG"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'GITHUB'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 616,
+        "end": 622,
+        "text": "GITHUB"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'LOGIN'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 665,
+        "end": 670,
+        "text": "LOGIN"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'iPhone' instead of 'APFELTELEFON'.",
+      "suggestions": [
+        "iPhone"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 710,
+        "end": 722,
+        "text": "APFELTELEFON"
+      }
+    }
+  ],
+  "en-suggestions": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'archive' instead of 'FILE'.",
+      "suggestions": [
+        "An archive"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 28,
+        "end": 34,
+        "text": "A FILE"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'and' instead of '&'.",
+      "suggestions": [
+        "and"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 68,
+        "end": 69,
+        "text": "&"
+      }
+    }
+  ],
+  "de-protection": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'und' instead of '&'.",
+      "suggestions": [
+        "und"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 28,
+        "end": 29,
+        "text": "&"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'und' instead of '&'.",
+      "suggestions": [
+        "und"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 69,
+        "end": 70,
+        "text": "&"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nachricht' instead of 'Mail'.",
+      "suggestions": [
+        "Nachricht"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 110,
+        "end": 114,
+        "text": "Mail"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nachricht' instead of 'Mail'.",
+      "suggestions": [
+        "Nachricht"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 160,
+        "end": 164,
+        "text": "Mail"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nachricht' instead of 'Mail'.",
+      "suggestions": [
+        "Nachricht"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 206,
+        "end": 210,
+        "text": "Mail"
+      }
+    },
+    {
+      "severity": "warning",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Nachricht' instead of 'Mail'.",
+      "suggestions": [
+        "Nachricht"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 218,
+        "end": 222,
+        "text": "Mail"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "'Vertragspartner' contains 'Vertrag'. Use 'Abkommen' instead.",
+      "suggestions": [],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 260,
+        "end": 275,
+        "text": "Vertragspartner"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "'Vertragspartners' contains 'Vertrag'. Use 'Abkommen' instead.",
+      "suggestions": [],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 321,
+        "end": 337,
+        "text": "Vertragspartners"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "'Handyvertrag' contains 'Vertrag'. Use 'Abkommen' instead.",
+      "suggestions": [],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 373,
+        "end": 385,
+        "text": "Handyvertrag"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 442,
+        "end": 447,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 510,
+        "end": 515,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 568,
+        "end": 573,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 626,
+        "end": 631,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 667,
+        "end": 673,
+        "text": "github"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 678,
+        "end": 683,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 717,
+        "end": 722,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 764,
+        "end": 769,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 820,
+        "end": 825,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 828,
+        "end": 833,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 886,
+        "end": 891,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 928,
+        "end": 933,
+        "text": "login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 972,
+        "end": 977,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'Anmeldung' instead of 'Login'.",
+      "suggestions": [
+        "Anmeldung"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 1023,
+        "end": 1028,
+        "text": "Login"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'hilfe.beispiel.org' instead of 'support.beispiel.org'.",
+      "suggestions": [
+        "hilfe.beispiel.org"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 1069,
+        "end": 1089,
+        "text": "support.beispiel.org"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'hilfe.beispiel.org' instead of 'support.beispiel.org'.",
+      "suggestions": [
+        "hilfe.beispiel.org"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 1142,
+        "end": 1162,
+        "text": "support.beispiel.org"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'GITHUB'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 1194,
+        "end": 1200,
+        "text": "GITHUB"
+      }
+    }
+  ],
+  "en-protection": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'customer' instead of 'user'.",
+      "suggestions": [
+        "customer"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 26,
+        "end": 30,
+        "text": "user"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'customer' instead of 'user'.",
+      "suggestions": [
+        "customer"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 74,
+        "end": 78,
+        "text": "user"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'customer' instead of 'users'.",
+      "suggestions": [
+        "customers"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 124,
+        "end": 129,
+        "text": "users"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'transaction' instead of 'sales'.",
+      "suggestions": [
+        "transactions"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 174,
+        "end": 179,
+        "text": "sales"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'archive' instead of 'file'.",
+      "suggestions": [
+        "archive"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 223,
+        "end": 227,
+        "text": "file"
+      }
+    }
+  ],
+  "ja-protection": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'サインイン' instead of 'ログイン'.",
+      "suggestions": [
+        "サインイン"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 22,
+        "end": 26,
+        "text": "ログイン"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'サインイン' instead of 'ログイン'.",
+      "suggestions": [
+        "サインイン"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 56,
+        "end": 60,
+        "text": "ログイン"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'サインイン' instead of 'ログイン'.",
+      "suggestions": [
+        "サインイン"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 111,
+        "end": 115,
+        "text": "ログイン"
+      }
+    },
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use 'GitHub' instead of 'github'.",
+      "suggestions": [
+        "GitHub"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 151,
+        "end": 157,
+        "text": "github"
+      }
+    }
+  ],
+  "zh-protection": [
+    {
+      "severity": "error",
+      "category": "terminology",
+      "source": "terminology",
+      "message": "Use '登录' instead of '登入'.",
+      "suggestions": [
+        "登录"
+      ],
+      "suggestions_base_form": false,
+      "span": {
+        "start": 57,
+        "end": 59,
+        "text": "登入"
+      }
+    }
   ]
 }

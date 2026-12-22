@@ -2767,6 +2767,591 @@
         }
       ],
       "standalone": []
+    },
+    {
+      "key": "de-suggestions",
+      "language": "de",
+      "domain": "T2.0b test: forbidden terms",
+      "own_line": true,
+      "cases": [
+        {
+          "id": "de-suggestions-001",
+          "mark": "+",
+          "note": "space added on both sides",
+          "text": "Müller&Söhne liefern.",
+          "finds": [
+            "&"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "de-suggestions-002",
+          "mark": "=",
+          "note": "spaces there already",
+          "text": "Müller & Söhne liefern.",
+          "finds": [
+            "&"
+          ]
+        },
+        {
+          "id": "de-suggestions-003",
+          "mark": "+",
+          "note": "space added on one side",
+          "text": "Der Rabatt beträgt 10%.",
+          "finds": [
+            "%"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "de-suggestions-004",
+          "mark": "+",
+          "note": "line in capitals",
+          "text": "LOGIN PRÜFEN",
+          "finds": [
+            "LOGIN"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "de-suggestions-005",
+          "mark": "+",
+          "note": "in capitals without a neighbour",
+          "text": "LOGIN",
+          "finds": [
+            "LOGIN"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "de-suggestions-006",
+          "mark": "=",
+          "note": "one word in capitals in a sentence",
+          "text": "Bitte den LOGIN prüfen.",
+          "finds": [
+            "LOGIN"
+          ]
+        },
+        {
+          "id": "de-suggestions-007",
+          "mark": "+",
+          "note": "approved term in capitals, ß written SS",
+          "text": "DIE STRASSE IST LANG.",
+          "finds": [],
+          "finds_today": [
+            "STRASSE"
+          ]
+        },
+        {
+          "id": "de-suggestions-008",
+          "mark": "=",
+          "note": "next word not in capitals",
+          "text": "DIE STRASSE ist lang.",
+          "finds": [
+            "STRASSE"
+          ]
+        },
+        {
+          "id": "de-suggestions-009",
+          "mark": "+",
+          "note": "hit without a letter in capitals",
+          "text": "MÜLLER & SÖHNE",
+          "finds": [
+            "&"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "de-suggestions-010",
+          "mark": "=",
+          "note": "term stored in capitals, no neighbour",
+          "text": "PC",
+          "finds": [
+            "PC"
+          ]
+        },
+        {
+          "id": "de-suggestions-011",
+          "mark": "+",
+          "note": "term stored in capitals, line in capitals",
+          "text": "PC PRÜFEN",
+          "finds": [
+            "PC"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "de-suggestions-012",
+          "mark": "=",
+          "note": "abbreviations next to each other",
+          "text": "Mit TV, PC, USB und Radio.",
+          "finds": [
+            "PC"
+          ]
+        },
+        {
+          "id": "de-suggestions-013",
+          "mark": "+",
+          "note": "casing: preferred term in capitals",
+          "text": "ANMELDUNG PRÜFEN",
+          "finds": [],
+          "finds_today": [
+            "ANMELDUNG"
+          ]
+        },
+        {
+          "id": "de-suggestions-014",
+          "mark": "=",
+          "note": "casing: one word in capitals",
+          "text": "Bitte die ANMELDUNG prüfen.",
+          "finds": [
+            "ANMELDUNG"
+          ]
+        },
+        {
+          "id": "de-suggestions-015",
+          "mark": "=",
+          "note": "casing: fixed spelling stays an error",
+          "text": "GITHUB EINRICHTEN",
+          "finds": [
+            "GITHUB"
+          ]
+        },
+        {
+          "id": "de-suggestions-016",
+          "mark": "+",
+          "note": "fixed spelling is no neighbour",
+          "text": "GitHub LOGIN EINRICHTEN",
+          "finds": [
+            "LOGIN"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "de-suggestions-017",
+          "mark": "=",
+          "note": "suggestion with a fixed spelling",
+          "text": "DAS APFELTELEFON LADEN",
+          "finds": [
+            "APFELTELEFON"
+          ]
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "en-suggestions",
+      "language": "en",
+      "domain": "T2.0b test: forbidden terms",
+      "own_line": true,
+      "cases": [
+        {
+          "id": "en-suggestions-001",
+          "mark": "+",
+          "note": "article and term in capitals",
+          "text": "OPEN A FILE NOW",
+          "finds": [
+            "A FILE"
+          ],
+          "differs": "suggestions"
+        },
+        {
+          "id": "en-suggestions-002",
+          "mark": "+",
+          "note": "space added inside an abbreviation",
+          "text": "Our R&D team.",
+          "finds": [
+            "&"
+          ],
+          "differs": "suggestions"
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "de-protection",
+      "language": "de",
+      "domains": [
+        "T2.0b test: forbidden terms",
+        "T2.0b test: approved terms"
+      ],
+      "own_line": true,
+      "cases": [
+        {
+          "id": "de-protection-001",
+          "mark": "+",
+          "note": "inside a longer approved term",
+          "text": "Bei AT&T anrufen.",
+          "finds": [],
+          "finds_today": [
+            "&"
+          ]
+        },
+        {
+          "id": "de-protection-002",
+          "mark": "+",
+          "note": "approved term in another case",
+          "text": "Bei at&t anrufen.",
+          "finds": [
+            "at&t"
+          ],
+          "finds_today": [
+            "&"
+          ]
+        },
+        {
+          "id": "de-protection-003",
+          "mark": "+",
+          "note": "admitted term",
+          "text": "Unser Mail-Server steht.",
+          "finds": [],
+          "finds_today": [
+            "Mail"
+          ]
+        },
+        {
+          "id": "de-protection-004",
+          "mark": "+",
+          "note": "approved term, inflected, hyphenated",
+          "text": "Auf den Mail-Servern läuft es.",
+          "finds": [],
+          "finds_today": [
+            "Mail"
+          ]
+        },
+        {
+          "id": "de-protection-005",
+          "mark": "+",
+          "note": "inside and outside the approved term",
+          "text": "Mail an den Mail-Server.",
+          "finds": [
+            "Mail"
+          ],
+          "finds_today": [
+            "Mail",
+            "Mail"
+          ]
+        },
+        {
+          "id": "de-protection-006",
+          "mark": "+",
+          "note": "compound that is approved",
+          "text": "Unser Vertragspartner zahlt.",
+          "finds": [],
+          "finds_today": [
+            "Vertragspartner"
+          ]
+        },
+        {
+          "id": "de-protection-007",
+          "mark": "+",
+          "note": "compound that is approved, inflected",
+          "text": "Die Rechte des Vertragspartners gelten.",
+          "finds": [],
+          "finds_today": [
+            "Vertragspartners"
+          ]
+        },
+        {
+          "id": "de-protection-008",
+          "mark": "=",
+          "note": "compound that is not approved",
+          "text": "Der Handyvertrag endet.",
+          "finds": [
+            "Handyvertrag"
+          ]
+        },
+        {
+          "id": "de-protection-009",
+          "mark": "+",
+          "note": "URL",
+          "text": "Siehe https://example.org/login/start dort.",
+          "finds": [],
+          "finds_today": [
+            "login"
+          ]
+        },
+        {
+          "id": "de-protection-010",
+          "mark": "+",
+          "note": "URL in brackets",
+          "text": "Siehe (https://example.org/login).",
+          "finds": [],
+          "finds_today": [
+            "login"
+          ]
+        },
+        {
+          "id": "de-protection-011",
+          "mark": "=",
+          "note": "after a URL",
+          "text": "Siehe https://example.org. Login folgt.",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "id": "de-protection-012",
+          "mark": "+",
+          "note": "web address without scheme",
+          "text": "Siehe www.example.org/login dort.",
+          "finds": [],
+          "finds_today": [
+            "login"
+          ]
+        },
+        {
+          "id": "de-protection-013",
+          "mark": "+",
+          "note": "host with path",
+          "text": "Siehe github.com/login dort.",
+          "finds": [],
+          "finds_today": [
+            "github",
+            "login"
+          ]
+        },
+        {
+          "id": "de-protection-014",
+          "mark": "=",
+          "note": "slash without a dot",
+          "text": "Der Login/Logout klappt.",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "id": "de-protection-015",
+          "mark": "+",
+          "note": "email address",
+          "text": "An login@example.org senden.",
+          "finds": [],
+          "finds_today": [
+            "login"
+          ]
+        },
+        {
+          "id": "de-protection-016",
+          "mark": "+",
+          "note": "link text checked, target protected",
+          "text": "Siehe [Login](/login/start.md).",
+          "finds": [
+            "Login"
+          ],
+          "finds_today": [
+            "Login",
+            "login"
+          ]
+        },
+        {
+          "id": "de-protection-017",
+          "mark": "=",
+          "note": "link title is checked",
+          "text": "Siehe [Hilfe](/a \"Login\").",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "id": "de-protection-018",
+          "mark": "+",
+          "note": "link definition",
+          "text": "[hilfe]: /login/start.md",
+          "finds": [],
+          "finds_today": [
+            "login"
+          ]
+        },
+        {
+          "id": "de-protection-019",
+          "mark": "=",
+          "note": "footnote is no definition",
+          "text": "[^1]: Login ist nötig.",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "id": "de-protection-020",
+          "mark": "=",
+          "note": "words after the colon, no definition",
+          "text": "[Hinweis]: Login ist nötig.",
+          "finds": [
+            "Login"
+          ]
+        },
+        {
+          "id": "de-protection-021",
+          "mark": "=",
+          "note": "hit covers the whole address",
+          "text": "Unter support.beispiel.org gibt es Hilfe.",
+          "finds": [
+            "support.beispiel.org"
+          ]
+        },
+        {
+          "id": "de-protection-022",
+          "mark": "+",
+          "note": "hit covers a part of the address",
+          "text": "Siehe https://support.beispiel.org/a dort.",
+          "finds": [],
+          "finds_today": [
+            "support.beispiel.org"
+          ]
+        },
+        {
+          "id": "de-protection-023",
+          "mark": "+",
+          "note": "casing inside a longer approved term",
+          "text": "GITHUB ACTIONS EINRICHTEN",
+          "finds": [
+            "GITHUB ACTIONS"
+          ],
+          "finds_today": [
+            "GITHUB"
+          ]
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "en-protection",
+      "language": "en",
+      "domains": [
+        "T2.0b test: forbidden terms",
+        "T2.0b test: approved terms"
+      ],
+      "own_line": true,
+      "cases": [
+        {
+          "id": "en-protection-001",
+          "mark": "+",
+          "note": "inside a longer approved term",
+          "text": "The user account is new.",
+          "finds": [],
+          "finds_today": [
+            "user"
+          ]
+        },
+        {
+          "id": "en-protection-002",
+          "mark": "+",
+          "note": "approved term, inflected",
+          "text": "Two user accounts are new.",
+          "finds": [],
+          "finds_today": [
+            "user"
+          ]
+        },
+        {
+          "id": "en-protection-003",
+          "mark": "=",
+          "note": "outside the approved term",
+          "text": "The users have an account.",
+          "finds": [
+            "users"
+          ]
+        },
+        {
+          "id": "en-protection-004",
+          "mark": "+",
+          "note": "hit and approved term inflected",
+          "text": "Two sales reports exist.",
+          "finds": [],
+          "finds_today": [
+            "sales"
+          ]
+        },
+        {
+          "id": "en-protection-005",
+          "mark": "+",
+          "note": "admitted term, inflected",
+          "text": "Many file formats exist.",
+          "finds": [],
+          "finds_today": [
+            "file"
+          ]
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "ja-protection",
+      "language": "ja",
+      "domains": [
+        "T2.0b test: forbidden terms",
+        "T2.0b test: approved terms"
+      ],
+      "own_line": true,
+      "cases": [
+        {
+          "id": "ja-protection-001",
+          "mark": "+",
+          "note": "inside a longer approved term",
+          "text": "ログイン画面を開く。",
+          "finds": [],
+          "finds_today": [
+            "ログイン"
+          ]
+        },
+        {
+          "id": "ja-protection-002",
+          "mark": "=",
+          "note": "outside the approved term",
+          "text": "ログインしてください。",
+          "finds": [
+            "ログイン"
+          ]
+        },
+        {
+          "id": "ja-protection-003",
+          "mark": "=",
+          "note": "Japanese text ends the address",
+          "text": "https://example.org/ログインを開く。",
+          "finds": [
+            "ログイン"
+          ]
+        },
+        {
+          "id": "ja-protection-004",
+          "mark": "+",
+          "note": "URL followed by Japanese text",
+          "text": "https://github.comを開く。",
+          "finds": [],
+          "finds_today": [
+            "github"
+          ]
+        }
+      ],
+      "standalone": []
+    },
+    {
+      "key": "zh-protection",
+      "language": "zh",
+      "domains": [
+        "T2.0b test: forbidden terms",
+        "T2.0b test: approved terms"
+      ],
+      "own_line": true,
+      "cases": [
+        {
+          "id": "zh-protection-001",
+          "mark": "-",
+          "note": "approved term without a hit inside",
+          "text": "请使用登入器。",
+          "finds": []
+        },
+        {
+          "id": "zh-protection-002",
+          "mark": "=",
+          "note": "outside the approved term",
+          "text": "不要使用登入功能。",
+          "finds": [
+            "登入"
+          ]
+        }
+      ],
+      "standalone": []
     }
   ]
 }

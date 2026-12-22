@@ -1580,6 +1580,441 @@
           ]
         }
       ]
+    },
+    {
+      "name": "T2.0b test: forbidden terms",
+      "description": "Seeded from the golden test data for issue #241 (backend/tests/data/terminology_t2_0). Deleting this domain on a server does not affect the tests.",
+      "concepts": [
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "und",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "&",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Anmeldung",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "Login",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Straße",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Strasse",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Rechner",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "PC",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Nachricht",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Mail",
+                  "usage_status": "deprecated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Abkommen",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "Vertrag",
+                  "usage_status": "forbidden",
+                  "match_inflections": true,
+                  "match_compounds": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Prozent",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "%",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "iPhone",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                },
+                {
+                  "text": "Apfeltelefon",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "hilfe.beispiel.org",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "support.beispiel.org",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "GitHub",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "customer",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "user",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "archive",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "file",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "transaction",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "sale",
+                  "usage_status": "forbidden",
+                  "match_inflections": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "and",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "&",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "ja",
+              "terms": [
+                {
+                  "text": "サインイン",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "ログイン",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "ja",
+              "terms": [
+                {
+                  "text": "GitHub",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "zh",
+              "terms": [
+                {
+                  "text": "登录",
+                  "usage_status": "preferred"
+                },
+                {
+                  "text": "登入",
+                  "usage_status": "forbidden"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "T2.0b test: approved terms",
+      "description": "Seeded from the golden test data for issue #241 (backend/tests/data/terminology_t2_0). Deleting this domain on a server does not affect the tests.",
+      "concepts": [
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "AT&T",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "GitHub Actions",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Mail-Server",
+                  "usage_status": "admitted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "de",
+              "terms": [
+                {
+                  "text": "Vertragspartner",
+                  "usage_status": "preferred"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "user account",
+                  "usage_status": "preferred"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "sales report",
+                  "usage_status": "preferred"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "file format",
+                  "usage_status": "admitted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "en",
+              "terms": [
+                {
+                  "text": "AT&T",
+                  "usage_status": "preferred",
+                  "case_sensitive": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "ja",
+              "terms": [
+                {
+                  "text": "ログイン画面",
+                  "usage_status": "preferred"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "language": "zh",
+              "terms": [
+                {
+                  "text": "登入器",
+                  "usage_status": "preferred"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

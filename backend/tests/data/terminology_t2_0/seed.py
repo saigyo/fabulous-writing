@@ -20,7 +20,14 @@ HERE = Path(__file__).parent
 
 def compose(document: dict) -> str:
     """The text of a document: every case behind its label, one blank line between."""
-    return "\n\n".join(f"[{case['id']} {case['mark']}] {case['text']}" for case in document["cases"])
+    after_label = "\n" if document.get("own_line") else " "
+    return "\n\n".join(
+        f"[{case['id']} {case['mark']}]{after_label}{case['text']}" for case in document["cases"]
+    )
+
+
+def domains_of(document: dict) -> list[str]:
+    return document["domains"] if "domains" in document else [document["domain"]]
 
 
 def load() -> tuple[dict, list[dict]]:
@@ -85,17 +92,18 @@ def main() -> int:
                 "name_source": "user",
                 "language": document["language"],
                 "text": text,
-                "domain_ids": [ids[document["domain"]]],
+                "domain_ids": [ids[domain] for domain in domains_of(document)],
                 "llm_auto": False,
             },
         )
 
     for document in documents:
-        add(f"T2.0 test: {document['key']}", document, compose(document))
+        name = f"{'T2.0b' if document.get('own_line') else 'T2.0'} test: {document['key']}"
+        add(name, document, compose(document))
         for number, case in enumerate(document["standalone"], start=1):
-            add(f"T2.0 test: {document['key']}, standalone {number}", document, case["text"])
+            add(f"{name}, standalone {number}", document, case["text"])
         print(
-            f"document T2.0 test: {document['key']}: {len(document['cases'])} cases,"
+            f"document {name}: {len(document['cases'])} cases,"
             f" {len(document['standalone'])} standalone"
         )
     return 0
