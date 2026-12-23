@@ -6043,3 +6043,40 @@ Both problems were reproduced in headless Chromium on a scratch server
 first, and the same script passes after the fix. It also covered the open
 entry of #252, which had not been tried in a browser: the text stays, the
 notice shows, leaving asks first and then selects the next domain.
+
+## 2026-12-23 — Terminology: maximum lengths for the texts of a concept (PR #256)
+
+A term could be saved that the term check then refused, and nothing stopped
+a text of several megabytes (#249). Limits now: term 200 characters, example
+sentence 1,000, definition, source, status reason and change comment 2,000
+each.
+
+- **Server.** The store checks every text of a saved section
+  (`text_too_long`, 409); the request models limit the comment (422).
+- **Editor.** One line per field that is too long, in seven languages, and
+  no save until it is shortened. Pasted text is not cut off, except in the
+  comment field.
+- **Stored longer texts** stay and are still searched. They have to be
+  shortened when their language section is saved again.
+
+**Observations**
+
+The limits could not go on `TermInput`, the obvious place: the migration of
+old terms builds the same objects, so one long old row would have stopped
+the server from starting.
+
+The first proposal left definition, source and status reason without a
+limit, because no matching depends on their length. The owner asked for one,
+and the code gave the reason: the definition and the status reason are
+copied into every finding, and the change comment into every entry of the
+change log. What can still grow without a limit (domain texts, terms per
+concept, findings per check) is #255. The decision for the import is on
+#208.
+
+**Verification**
+
+Backend 2845 passed (Postgres variants in CI), frontend 1472 passed. Rules
+were removed or changed one at a time to see their tests fail. The branch
+review and Copilot found no defects. Tried in a real browser on a scratch
+server: every field at its limit and one character over, emoji, all seven
+languages, and a stored term over the limit.
