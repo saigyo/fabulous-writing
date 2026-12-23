@@ -28,7 +28,7 @@
 1. **The interface language is switched while an entry has unsaved changes:** the entry stays open with its text. Task 3.
 2. **Every domain disappears while an entry is open, and one comes back later:** the entry stays; after leaving, the returning domain is selected. Task 4.
 3. **A shared domain disappears while a reader without admin rights has an entry open:** the entry stays read-only. Task 4.
-4. **A save succeeds in an entry whose domain is gone** (concept also in another domain), and the list reload answers 404: the entry stays open and shows no error. Task 4.
+4. **A save succeeds in an entry whose domain is gone** (concept also in another domain): the entry stays open and says it was saved. Task 4.
 5. **The writer opens an entry while the deletion of its domain is under way:** the view ends on the next domain, not on a held entry. Task 4.
 
 ---
@@ -72,20 +72,7 @@
 - Consumes: `run(action, formatFailure)` from Task 1.
 - Produces: `export function refreshDomains(): Promise<void>`; message `couldNotLoadDomains: (error: string) => string`.
 
-- [ ] **Step 1: Write the failing unit tests** in `refreshDomains.test.ts` (`vi.mock('../api/client')` for `getDomains`, answers resolved by hand, two domains `A` and `B`):
-  - `applies only the answer to the latest request`: request 1, request 2; 2 answers `[B]`, then 1 answers `[A]`; the store holds `[B]`.
-  - `settles an older request with the latest one`: 1 answers first; its promise is still pending until 2 answers; then it resolves and the store holds 2's list.
-  - `does not report the failure of an older request`: 1 rejects, 2 answers `[B]`; both promises resolve.
-  - `rejects and leaves the list alone when the latest request fails`: store `[A]`, the request rejects `'offline'`; the promise rejects with `'offline'`, the store holds `[A]`.
-  - `drops an answer and a failure from an earlier session`: raise the session generation with `logout()` between request and answer; the promise resolves in both cases and the store is not written. Mock `../documents/documents` and `postLogout` as `TerminologyView.ownership.test.tsx` does.
-- [ ] **Step 2: Write the failing view and header tests:**
-  - In `App.domains-guard.test.tsx`, `keeps the domains when the refetch after a same-user re-login fails`: the first fetch answers `[{ id: 3, name: 'Fresh', … }]`, the second rejects; after `login()` as the same user and the rejection, the store still holds `Fresh`. Drain with a `setTimeout(0)` before asserting, as the neighbouring tests do.
-  - In the block `TerminologyView domain actions and late answers`, `says that the domains could not be loaded`: `getDomains` rejects `new Error('offline')`; expect the text `en.couldNotLoadDomains('offline')`.
-  - Same block, `clears the message about the domains once a rename has refreshed them`: as above, then `getDomains` answers and a rename succeeds; the text is gone.
-- [ ] **Step 3: Run the three files.** Expected: the new tests fail (missing module, emptied list, missing message), the existing ones pass.
-- [ ] **Step 4: Implement `refreshDomains`.** Move the view's function into the module: request number and latest promise become module variables. In both the success and the failure branch, first return if `sessionGeneration()` has changed, then return the latest promise if the request is not the latest; only then write the store or rethrow.
-- [ ] **Step 5: Use it.** The header calls `refreshDomains().catch(() => {})`. The view's effect calls `void run(refreshDomains, m.couldNotLoadDomains)` with `[run, m, authGeneration]` as dependencies; a switch of the interface language therefore fetches once more, as `RulesView` does. The view's own function and its two refs go away. The comments in `useHeaderData.ts` about the guard stay true or are corrected.
-- [ ] **Step 6: Add the message** next to `changeFailed`, with the punctuation of `couldNotLoadRules` in the same file:
+- [ ] **Step 1: Add the message** next to `changeFailed`, with the punctuation of `couldNotLoadRules` in the same file:
 
 | | `couldNotLoadDomains` |
 |---|---|
@@ -97,8 +84,22 @@
 | ja | `ドメインを読み込めませんでした: ${error}` |
 | zh | `无法加载领域:${error}` |
 
+- [ ] **Step 2: Write the failing unit tests** in `refreshDomains.test.ts` (`vi.mock('../api/client')` for `getDomains`, answers resolved by hand, two domains `A` and `B`):
+  - `applies only the answer to the latest request`: request 1, request 2; 2 answers `[B]`, then 1 answers `[A]`; the store holds `[B]`.
+  - `settles an older request with the latest one`: 1 answers first; its promise is still pending until 2 answers; then it resolves and the store holds 2's list.
+  - `does not report the failure of an older request`: 1 rejects, 2 answers `[B]`; both promises resolve.
+  - `rejects and leaves the list alone when the latest request fails`: store `[A]`, the request rejects `'offline'`; the promise rejects with `'offline'`, the store holds `[A]`.
+  - `drops an answer and a failure from an earlier session`: raise the session generation with `logout()` between request and answer; the promise resolves in both cases and the store is not written. Mock `../documents/documents` and `postLogout` as `TerminologyView.ownership.test.tsx` does.
+- [ ] **Step 3: Write the failing view and header tests:**
+  - In `App.domains-guard.test.tsx`, `keeps the domains when the refetch after a same-user re-login fails`: the first fetch answers `[{ id: 3, name: 'Fresh', … }]`, the second rejects; after `login()` as the same user and the rejection, the store still holds `Fresh`. Drain with a `setTimeout(0)` before asserting, as the neighbouring tests do.
+  - In the block `TerminologyView domain actions and late answers`, `says that the domains could not be loaded`: `getDomains` rejects `new Error('offline')`; expect the text `en.couldNotLoadDomains('offline')`.
+  - Same block, `keeps a failure message when the interface language changes`: a rename rejects `new Error('nope')`, then `act(() => useStore.setState({ uiLocale: 'de' }))` and a `tick()`; `en.changeFailed('nope')` is still shown and `getDomains` was not called again. This one passes before the change and guards Step 6: verify it with `m` in the dependencies.
+  - Same block, `clears the message about the domains once a rename has refreshed them`: as above, then `getDomains` answers and a rename succeeds; the text is gone.
+- [ ] **Step 4: Run the three files.** Expected: the new tests fail (missing module, emptied list, missing message), the existing ones pass.
+- [ ] **Step 5: Implement `refreshDomains`.** Move the view's function into the module: request number and latest promise become module variables. In both the success and the failure branch, first return if `sessionGeneration()` has changed, then return the latest promise if the request is not the latest; only then write the store or rethrow.
+- [ ] **Step 6: Use it.** The header calls `refreshDomains().catch(() => {})`. The view's effect calls `void run(refreshDomains, (e) => currentMessages().couldNotLoadDomains(e))` with `[run, authGeneration]` as dependencies. So that `run` stays the same when the interface language changes, the view passes `useCrudError` a function defined at module level, `(e) => currentMessages().changeFailed(e)` (`currentMessages` from `../i18n`). A switch of the language must not fetch the domains: its success would clear an unrelated message. The view's own function and its two refs go away. The comments in `useHeaderData.ts` about the guard stay true or are corrected.
 - [ ] **Step 7: Run the gate and the embed check.** Expected: all pass.
-- [ ] **Step 8: Correct the architecture document:** the module in the file tree, and the two passages that describe two separate fetches with different error handling.
+- [ ] **Step 8: Correct the architecture document:** the module in the file tree, and the two passages that describe two separate fetches with different error handling, including "two `getDomains` call sites" (about line 1137): there is one now.
 - [ ] **Step 9: Commit** `fix(terminology): header and view share one ordered domain fetch`
 
 ### Task 3: A failed concept list load says so
@@ -111,16 +112,7 @@
 **Interfaces:**
 - Produces: `ConceptList` prop `loadError?: string | null`, an already formatted message; message `couldNotLoadConcepts: (error: string) => string`.
 
-- [ ] **Step 1: Write the failing tests** in the block `TerminologyView domain actions and late answers`. `failed` is `en.couldNotLoadConcepts('GET failed')`, the rejection is `new HttpError(500, 'GET failed')`:
-  - `says that the concept list could not be loaded`: `getConcepts` rejects; `failed` is shown. This replaces `does not leave a failed list fetch unhandled`, which goes away.
-  - `keeps the rows when a reload fails`: `alpha` is listed; open it, delete it with `deleteConcept` resolved while `getConcepts` now rejects; `failed` and the row `alpha` are both shown.
-  - `clears the load message when another domain is selected`: Private A rejects, Private B answers; after a click on Private B `beta` is shown and `failed` is not.
-  - `keeps the load message when a rename succeeds`: A rejects; after a successful rename of Private B `failed` is still shown.
-  - `ignores the failure of an older list request`: two loads of the same domain are under way (as in the existing tests for late list answers); the second answers, then the first rejects; `failed` is not shown.
-  - `keeps an unsaved entry open when the interface language changes`: open `alpha`, type a definition, `act(() => useStore.setState({ uiLocale: 'de' }))`; the field with the label `de.definitionLabel` still holds the text.
-- [ ] **Step 2: Run the file.** Expected: tests 1 to 4 fail; 5 and 6 pass now and must fail under their mutations (dropping the check for the latest request; formatting inside `loadConcepts` with `m` as a dependency).
-- [ ] **Step 3: Implement.** The view keeps the raw error text in a state `conceptsError: string | null` and formats it when rendering. Do not make `loadConcepts` depend on `m`: the effect that closes the entry depends on `loadConcepts`. The failure branch has the same condition as the success branch. A success and a change of the active domain reset the state to `null`. `ConceptList` shows the message as `<p className="crud-error" role="alert">` between its controls and the table.
-- [ ] **Step 4: Add the message** below `couldNotLoadDomains`:
+- [ ] **Step 1: Add the message** below `couldNotLoadDomains`:
 
 | | `couldNotLoadConcepts` |
 |---|---|
@@ -132,6 +124,15 @@
 | ja | `概念を読み込めませんでした: ${error}` |
 | zh | `无法加载概念:${error}` |
 
+- [ ] **Step 2: Write the failing tests** in the block `TerminologyView domain actions and late answers`. `failed` is `en.couldNotLoadConcepts('GET failed')`, the rejection is `new HttpError(500, 'GET failed')`:
+  - `says that the concept list could not be loaded`: `getConcepts` rejects; `failed` is shown. This replaces `does not leave a failed list fetch unhandled`, which goes away.
+  - `keeps the rows when a reload fails`: `alpha` is listed; open it, delete it with `deleteConcept` resolved while `getConcepts` now rejects; `failed` and the row `alpha` are both shown.
+  - `clears the load message when another domain is selected`: Private A rejects, Private B answers; after a click on Private B `beta` is shown and `failed` is not.
+  - `keeps the load message when a rename succeeds`: A rejects; after a successful rename of Private B `failed` is still shown.
+  - `ignores the failure of an older list request`: two loads of the same domain are under way (as in the existing tests for late list answers); the second answers, then the first rejects; `failed` is not shown.
+  - `keeps an unsaved entry open when the interface language changes`: open `alpha`, type a definition, `act(() => useStore.setState({ uiLocale: 'de' }))`; the field with the label `de.definitionLabel` still holds the text.
+- [ ] **Step 3: Run the file.** Expected: tests 1 to 4 fail; 5 and 6 pass now and must fail under their mutations (dropping the check for the latest request; formatting inside `loadConcepts` with `m` as a dependency).
+- [ ] **Step 4: Implement.** The view keeps the raw error text in a state `conceptsError: string | null` and formats it when rendering. Do not make `loadConcepts` depend on `m`: the effect that closes the entry depends on `loadConcepts`. The failure branch has the same condition as the success branch. A success and a change of the active domain reset the state to `null`. `ConceptList` shows the message as `<p className="crud-error" role="alert">` between its controls and the table.
 - [ ] **Step 5: Run the gate.** Expected: all pass.
 - [ ] **Step 6: Commit** `fix(terminology): a failed load of the concept list shows a message`
 
@@ -146,22 +147,7 @@
 **Interfaces:**
 - Produces: `OpenConcept` gains `domain: Domain`, set when the entry is opened; `ConceptEntry` prop `domainGone?: boolean`; message `domainGone: string`.
 
-- [ ] **Step 1: Write the failing tests** in the block `TerminologyView domain actions and late answers`. "A disappears" is `act(() => useStore.getState().setDomains([privateB]))`:
-  - `keeps an unsaved entry when its domain leaves the list`: open `alpha`, type a definition, A disappears; the text is still in the field, `en.domainGone` is shown, the row of Private B is not selected. Click Back: the question `en.leaveUnsavedConfirm` appears; confirm with `en.leaveUnsaved`; `beta` is shown and Private B is selected.
-  - `keeps an unchanged entry when its domain leaves the list`: the same without typing; Back leads to `beta` without a question.
-  - `asks before leaving a held entry for another domain`: unsaved, A disappears, click Private B; the question appears and the entry is still there.
-  - `drops the notice when the domain comes back`: A disappears, then `setDomains([privateA, privateB])`; the notice is gone, the entry and its text are there.
-  - `selects a returning domain after a held entry was left`: `setDomains([])` while the entry is open; the entry stays; Back; then `setDomains([privateB])`; `beta` is shown.
-  - `keeps a held entry read-only for a reader`: user without admin rights, entry open in `globalDomain`, the domain disappears; no save button `en.saveLanguage('English')` and no `en.deleteConcept`.
-  - `keeps a held entry after a successful save`: `alpha` is in domains 2 and 3; A disappears, `getConcepts(2)` rejects with 404, `saveConceptLanguage` answers the concept in domain 3 only; after saving, the entry is still open, `✓ ${en.sectionSaved}` is shown, and no text `en.couldNotLoadConcepts(…)`.
-  - `moves on after deleting a domain although an entry was opened meanwhile`: start the deletion of Private A with `deleteDomain` pending, open `alpha`, then resolve it with `getDomains` answering `[privateB]`; `beta` is shown.
-- [ ] **Step 2: Run the file.** Expected: all but the last fail. The last passes now and guards the implementation: verify it by removing the `showEntry(null)` from the effect on `activeDomainId`.
-- [ ] **Step 3: Implement in the view.**
-  - The effect that selects the first remaining domain does nothing while an entry is open, and depends on `open`.
-  - The entry renders whenever one is open and `activeDomainId` is not `null`, with the listed domain or else `open.domain`; `readOnly` and the domain passed to `conceptGone` come from the same value. `domainGone` is true if the active domain is not listed.
-  - The list still needs a listed domain. Places that already spread the open entry (`{ ...entry, … }`) keep its domain.
-- [ ] **Step 4: Implement in the entry:** with `domainGone`, `<p className="entry-error" role="alert">{m.domainGone}</p>` below the header row, above the header's own error.
-- [ ] **Step 5: Add the message** below `leaveUnsaved`:
+- [ ] **Step 1: Add the message** below `leaveUnsaved`:
 
 | | `domainGone` |
 |---|---|
@@ -173,6 +159,23 @@
 | ja | `このドメインは利用できなくなりました。変更を保存できない可能性があります。必要な内容をコピーしてください。` |
 | zh | `此领域已不可用。更改可能无法保存，请复制你需要的内容。` |
 
-- [ ] **Step 6: Run the gate.** Expected: all pass, including `selects the first remaining domain when the active one vanishes from the list`.
-- [ ] **Step 7: Document** in the architecture document: the list load message and the held entry, two or three sentences.
-- [ ] **Step 8: Commit** `fix(terminology): an open entry stays when its domain leaves the list`
+- [ ] **Step 2: Adapt two existing tests** that close the entry with `setDomains([privateB])`, which no longer closes it: `only reloads the list of the domain then active when the entry was closed meanwhile` and `only reloads the list of the domain then active when the entry was closed while the merge ran`. In both, replace that line with a click on the row of Private B. They pass before and after the change.
+- [ ] **Step 3: Write the failing tests** in the block `TerminologyView domain actions and late answers`. "A disappears" is `act(() => useStore.getState().setDomains([privateB]))`:
+  - `keeps an unsaved entry when its domain leaves the list`: open `alpha`, type a definition, A disappears; the text is still in the field, `en.domainGone` is shown, the row of Private B is not selected. Click Back: the question `en.leaveUnsavedConfirm` appears; confirm with `en.leaveUnsaved`; `beta` is shown and Private B is selected.
+  - `keeps an unchanged entry when its domain leaves the list`: the same without typing; Back leads to `beta` without a question.
+  - `asks before leaving a held entry for another domain`: unsaved, A disappears, click Private B; the question appears and the entry is still there.
+  - `drops the notice when the domain comes back`: A disappears, then `setDomains([privateA, privateB])`; the notice is gone, the entry and its text are there.
+  - `selects a returning domain after a held entry was left`: `setDomains([])` while the entry is open; the entry stays; Back; then `setDomains([privateB])`; `beta` is shown.
+  - `keeps a held entry read-only for a reader`: user without admin rights, entry open in `globalDomain`, the domain disappears; the button `← Global Domain` and `en.domainGone` are shown, and there is no save button `en.saveLanguage('English')` and no `en.deleteConcept`.
+  - `keeps a held entry after a successful save`: `alpha` is in domains 2 and 3; A disappears, `saveConceptLanguage` answers the concept in domain 3 only; after saving, the entry is still open, `✓ ${en.sectionSaved}` is shown.
+  - `moves on after deleting a domain although an entry was opened meanwhile`: start the deletion of Private A with `deleteDomain` pending, open `alpha`, then resolve it with `getDomains` answering `[privateB]`; `beta` is shown.
+- [ ] **Step 4: Run the file.** Expected: all but the last fail. The last passes now and guards the implementation: verify it by removing the `showEntry(null)` from the effect on `activeDomainId`.
+- [ ] **Step 5: Implement in the view.**
+  - The effect that selects the first remaining domain does nothing while an entry is open, and depends on `open`.
+  - The entry renders whenever one is open and `activeDomainId` is not `null`, with the listed domain or else `open.domain`; `readOnly` and the domain passed to `conceptGone` come from the same value. `domainGone` is true if the active domain is not listed.
+  - The list still needs a listed domain. Places that already spread the open entry (`{ ...entry, … }`) keep its domain.
+  - `conceptTransferred` and `conceptReloaded` stay as they are: after a merge, a move or "Load current version" in a dialog, a held entry closes, because its concept no longer belongs to the domain. The spec accepts this.
+- [ ] **Step 6: Implement in the entry:** with `domainGone`, `<p className="entry-error" role="alert">{m.domainGone}</p>` below the header row, above the header's own error.
+- [ ] **Step 7: Run the gate.** Expected: all pass, including `selects the first remaining domain when the active one vanishes from the list`.
+- [ ] **Step 8: Document** in the architecture document: the list load message and the held entry, two or three sentences. Correct the passage at about line 1012: the view selects the first remaining domain only when no entry is open.
+- [ ] **Step 9: Commit** `fix(terminology): an open entry stays when its domain leaves the list`

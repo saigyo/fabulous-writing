@@ -28,7 +28,7 @@ A later failure still replaces an earlier one; there is one message slot. The ru
 
 **A failed fetch leaves the list alone.** The header no longer empties it. Logout, session expiry and a login as another user already empty it before the next fetch starts.
 
-**An open entry stays open.** When the active domain is no longer in the list, an open entry stays, with or without unsaved changes, under the last known data of its domain. The view selects the first remaining domain once the writer has left the entry. Leaving asks the usual question if something is unsaved. With no entry open, the view selects the first remaining domain at once, as today. Deleting a domain in this view closes its entry, as today.
+**An open entry stays open.** When the active domain is no longer in the list, an open entry stays, with or without unsaved changes, under the name its domain had when the entry was opened. The view selects the first remaining domain once the writer has left the entry. Leaving asks the usual question if something is unsaved. With no entry open, the view selects the first remaining domain at once, as today. Deleting a domain in this view closes its entry, as today. A merge, a move or loading the current version from their dialogs closes an entry held this way, because its concept no longer belongs to the domain; nothing is lost, since merge and move are only offered without unsaved changes.
 
 **The entry says what happened.** While its domain is missing from the list, the entry shows: "This domain is no longer available. Changes may not be saved; copy what you need." It disappears if the domain comes back.
 
