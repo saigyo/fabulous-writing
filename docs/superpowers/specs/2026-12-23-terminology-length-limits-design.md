@@ -49,7 +49,7 @@ The two length checks in `term_forms.py` stay, because such terms can still be s
 
 - A section with a text that is too long shows one line per affected field, for example "Term: at most 200 characters.", and cannot be saved. The line uses the label the field already has, in all seven interface languages. Like the other problems of a section, it appears only once the section has unsaved changes.
 - The fields accept longer text, so a pasted text is not cut off without notice.
-- The comment is the exception: its input stops at the limit. It is one line, and saving, merging and moving all use it.
+- The comment is the exception: its input stops at the limit (the browser counts UTF-16 units here, so it can stop earlier than the server would, never later). It is one line, and saving, merging and moving all use it.
 - The term check is not called while the term or its example sentence is too long.
 
 ## 5. Import (#208)
