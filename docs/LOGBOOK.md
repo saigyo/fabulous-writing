@@ -5940,3 +5940,18 @@ without a language model. Host names without a path ("web.de") are no
 addresses. The rules checker and the model checks still look inside
 addresses. A termbase that forbids an old host name no longer catches it
 inside a full URL.
+
+## 2026-12-23 — Dependabot round and ws security bump (PR #250)
+
+Two Dependabot PRs: #245 (the extension group, 6 updates) and #246 (the
+frontend group, 11 updates, among them vite 8.4.2 and `@codemirror/view`
+6.44.2). #246 failed the licenses drift gate. The diff in the CI log was
+three version headings, so they were edited by hand instead of running the
+Linux container; the file has the same blob hash as the one CI generated.
+
+`npm audit` also reported ws (high, GHSA-37g9-w4hg-h9qr, memory exhaustion
+through automatic pong responses) in both projects, for which Dependabot
+had opened neither a PR nor an alert. This PR moves ws to 8.23.4 in both
+lockfiles. It is a development dependency of happy-dom, so no release is
+needed for it. Frontend 1421 and extension 261 tests pass, and `npm audit`
+is clean in both projects.
