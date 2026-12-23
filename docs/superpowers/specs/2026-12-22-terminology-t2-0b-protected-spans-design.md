@@ -142,11 +142,29 @@ Japanese and Chinese it is found on the tokens, so "ログイン画面" protects
 "ログイン". Without a model for these two, the substring fallback of today
 applies to approved terms as well.
 
-**Case is ignored**, also for a case-sensitive approved term. In
-"at&t" the "&" is not reported; the text gets the casing finding for
-"AT&T" instead, which today the "&" finding displaces. For the same
-reason "visual studio code" gets one casing finding, not a second one
-for a shorter approved "Visual Studio".
+**Case is ignored** when the occurrence is searched, also for a
+case-sensitive approved term. In "at&t" the "&" is not reported; the
+text gets the casing finding for "AT&T" instead, which today the "&"
+finding displaces. For the same reason "visual studio code" gets one
+casing finding, not a second one for a shorter approved "Visual Studio".
+
+**Spelling hits are the exception.** A casing hit, and an exact or
+base-form hit of a case-sensitive term, is about how a word is spelled; a
+compound hit never is. An occurrence covers such a hit only in one of two
+cases:
+
+- the approved term is case-sensitive and the occurrence is a written one:
+  its own casing check then judges the text;
+- the approved term does not have the word only in another case. "Only in
+  another case" means that its text contains the matched text of the hit,
+  or the stored text of the hit's term, when case is ignored but not when
+  case counts (whitespace made single).
+
+For an occurrence in an inflected form only the second applies, since it
+never gets a casing finding. One occurrence that qualifies is enough.
+Without this rule a finding would be lost with nothing in its place: with
+"E-Mail" preferred, "e-mail" forbidden and "E-Mail-Adresse" approved
+without case sensitivity, "e-mail-Adresse" would not be reported at all.
 
 A section without reported and without case-sensitive terms is skipped
 today (`_entry` returns nothing). Its approved terms must take part here.
@@ -275,7 +293,10 @@ when all three hold:
 - the neighbouring character of the text is a word character,
 - the replaced text has no word character at that end.
 
-A word character is what `\w` matches, as in the word split of T2.0.
+A word character is what `\w` matches except "_", which is markup
+there ("Müller _&_ Söhne" gets no spaces), and also a combining mark, which
+belongs to the letter before it ("Café&Bar" typed with a combining accent
+gets " und ").
 
 | Text | Forbidden, preferred | Suggestion |
 |---|---|---|
@@ -339,7 +360,10 @@ Capitals are applied before spaces.
 
 When a hit stands in capitals (8.2) and its text equals an approved term
 of the same section after that term has been put in capitals by the same
-rule, the hit is dropped. "ẞ", "ß" and "SS" count as equal here.
+rule, the hit is dropped. The same holds when the reported term itself,
+put in capitals, equals such an approved term: an inflected or compound
+hit ("ALL WEBSITES" with "Website" forbidden and "website" preferred) does
+not equal it with its own text. "ẞ", "ß" and "SS" count as equal here.
 
 - "DIE STRASSE IST LANG." is not reported against "Straße".
 - "ANMELDUNG PRÜFEN" is no longer a casing error for "Anmeldung".
@@ -386,6 +410,11 @@ against the terms of the hits only, which is less.
 
 ## 11. Known limits
 
+- A case-sensitive term that starts in lower case and has inflection
+  matching on is reported at a sentence start although an approved term
+  that starts in lower case covers it: with "user" forbidden and "user
+  account" approved, "User" is reported in "User accounts are new." The
+  capital of the sentence start counts as another case (6.2).
 - An inflected approved term across a line break does not protect
   (#237), and neither does one in a language without an installed model.
 - An approved term that contains the forbidden term in another form than
@@ -440,7 +469,8 @@ against the terms of the hits only, which is less.
 Not discussed explicitly; each can be changed without affecting the rest.
 
 1. Admitted terms protect like preferred ones (6.1).
-2. A wrongly cased occurrence protects (6.2).
+2. A wrongly cased occurrence protects, except against spelling hits
+   (6.2).
 3. Protection applies to casing findings too, not only to forbidden and
    deprecated terms (6.1).
 4. Protection by an inflected form is always on, not opt-in per term. The
