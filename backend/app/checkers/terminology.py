@@ -211,6 +211,14 @@ def _plain_term(text: str) -> str:
     return _one_space(text.strip())
 
 
+def _spelled(text: str, finding: Finding, term_text: str) -> str:
+    """The matched text of a hit, without a capital that only the sentence start gave it."""
+    matched = finding.span.text
+    if term_text[0].islower() and _sentence_start(text, finding.span.start):
+        matched = matched[0].lower() + matched[1:]
+    return _one_space(matched)
+
+
 def _protector(spellings: tuple[str, ...]) -> Callable[[_Occurrence], bool]:
     """Whether an occurrence protects a hit that is about how these are spelled."""
 
@@ -803,7 +811,7 @@ class _DomainHits:
     casing: list[_Pair] = field(default_factory=list)
     written: list[_Occurrence] = field(default_factory=list)
 
-    def keep(self, kept: Callable[[Finding, bool, tuple[str, ...]], bool]) -> None:
+    def keep(self, text: str, kept: Callable[[Finding, bool, tuple[str, ...]], bool]) -> None:
         """Keeps the hits for which `kept` is true, given the hit's own finding, the
         compound flag and, for a hit about spelling, the matched and the stored text."""
         for pairs, compound in (
@@ -818,9 +826,10 @@ class _DomainHits:
                 term = self.owner[finding.rule_id][1]
                 # casing hits are found for case-sensitive terms only
                 spelling = not compound and term.case_sensitive
-                words = (
-                    (_one_space(finding.span.text), _plain_term(term.text)) if spelling else ()
-                )
+                words: tuple[str, ...] = ()
+                if spelling:
+                    stored = _plain_term(term.text)
+                    words = (_spelled(text, finding, stored), stored)
                 if kept(finding, compound, words):
                     left.append(pair)
             pairs[:] = left
@@ -966,13 +975,14 @@ class TerminologyChecker:
             covered = _cover_test(occurrences)
             for domain in domains:
                 domain.keep(
+                    analysis.text,
                     lambda finding, compound, words: not covered(
                         finding.span.start, finding.span.end, compound, _protector(words)
                     )
                 )
 
         for domain in domains:
-            domain.keep(outside_addresses)
+            domain.keep(analysis.text, outside_addresses)
         drop_covered(o for domain in domains for o in domain.written)
         drop_covered(self._inflected_occurrences(analysis, domains))
 
