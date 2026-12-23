@@ -190,6 +190,11 @@ class TestFlyToml:
         assert checks[0]["method"] == "GET"
         assert checks[0]["path"] == "/api/health"
 
+    def test_only_tls_1_3_on_a_single_service(self, fly_toml):
+        assert fly_toml["http_service"]["tls_options"]["versions"] == ["TLSv1.3"]
+        # A [[services.ports]] block would add a second service on port 443.
+        assert "services" not in fly_toml
+
     def test_vm_sizing(self, fly_toml):
         # [[vm]] parses as a list.
         assert fly_toml["vm"][0]["size"] == "shared-cpu-2x"

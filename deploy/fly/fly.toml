@@ -62,6 +62,10 @@ primary_region = "fra"
     # by follow-up commit if needed.
     grace_period = "60s"
 
+  [http_service.tls_options]
+    alpn = ["h2", "http/1.1"]
+    versions = ["TLSv1.3"]
+
 [[vm]]
   size = "shared-cpu-2x"
   memory = "2gb"
