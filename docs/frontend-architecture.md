@@ -841,7 +841,11 @@ no wording in the chosen one), `otherWordings`, `matchesQuery`, `sortByLabel` an
 (`EntryState`), the count of changes per section, which parts are unsaved, the problems
 that block a save (`sectionProblems`), the request bodies (`toSectionInput`,
 `saveAllBody`, `createBody`), the discard functions, and `applySaved` and `reloadPart`,
-which merge a server answer into the state. `ConceptList`, `ConceptEntry` and
+which merge a server answer into the state. It also has the frontend's copy of the server's
+maximum lengths (`TEXT_LIMITS`, `COMMENT_LIMIT`): a text over its limit is a problem of its
+section (`text_too_long`, `definition_too_long` and so on), counted by `isTooLong` in
+characters as the server counts, not in UTF-16 units. The fields themselves have no
+`maxLength`, so a pasted text is not cut off without notice. `ConceptList`, `ConceptEntry` and
 `LanguageSectionEditor` only call them and render the result; a rule such as "this
 section cannot be saved" or "this link is unsaved" must not be re-implemented in a
 component.
@@ -874,7 +878,8 @@ keystroke), and a late answer for older input is never applied. The hook returns
 now. While it is false the notes carry `aria-busy="true"` and the class
 `term-check-notes-stale` (dimmed) and their part-of-speech buttons are disabled, so an old
 answer cannot be acted on for a new text. The answer is cleared when
-the hook is disabled (details closed or text blank) and when a request fails. The check is advice: it never
+the hook is disabled (details closed, text blank, or the term or its example sentence over
+its limit) and when a request fails. The check is advice: it never
 blocks a save and never changes a draft by itself.
 
 `termCheckNotes(term, language, result)` in `termCheck.ts` decides which notes to show and
@@ -919,7 +924,8 @@ whole concept; `applySaved` decides what it replaces. Every section that was sen
 every section without unsaved changes, takes the server's state. An unsaved section that
 was not sent keeps its draft and the version it read, so its own later save is still
 refused if someone else changed it. The comment field is sent with the next save and
-cleared when it succeeds. The rules for the domain links, which keep a pending link change from being refused
+cleared when it succeeds. Its `maxLength` counts UTF-16 units, so it can stop before the
+server's limit, never after it. The rules for the domain links, which keep a pending link change from being refused
 after the writer's own language save, are in `applySaved` and `linksAfter` in
 `conceptDraft.ts`.
 
@@ -929,7 +935,8 @@ reads the `HttpError`: `code: "conflict"` names the part (`part`, a language cod
 `reloadPart` with a fresh `GET /api/concepts/{id}`. For a language this replaces that
 section, edits included, and also brings every section without unsaved changes up to
 the fetched version, while unsaved other sections stay untouched; `duplicate_text`
-and `second_preferred` have translated messages; anything else shows the generic
+and `second_preferred` have translated messages; anything else, also `text_too_long`, which
+the editor blocks before a save, shows the generic
 "change failed" text with the server's `message` (`detailMessage`). The message appears
 beside the button that was used. A failed reload is shown the same way.
 

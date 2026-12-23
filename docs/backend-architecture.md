@@ -1289,9 +1289,8 @@ alone, only the sequence as written is kept; a stored example sentence over 1,00
 characters (`MAX_TERM_CONTEXT`) is not analysed at all. The term check accepts at most the
 same lengths (`TermCheckRequest.text` and `.context`). Only texts from before the
 [limits of the store](#what-the-store-enforces) can be longer; the constants are the same,
-from `app/services/terminology/model.py`. A stored example longer than 1,000
-characters therefore makes the editor's term check answer 422, and the editor shows no
-notes for that term.
+from `app/services/terminology/model.py`. The editor does not
+send a term check for a term or example over its limit, and shows no notes for it.
 
 **Compound pass** (`_check_compounds`, `compounds.py`; German). A candidate is a maximal run
 of letters in the text (`[^\W\d_]+`), so the parts of a hyphenated word are separate

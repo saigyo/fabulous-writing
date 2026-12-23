@@ -8,6 +8,7 @@ import {
   newTerm,
   sectionChanges,
   sectionProblems,
+  TEXT_LIMITS,
   type SectionProblem,
   type SectionState,
   type TermDraft,
@@ -42,6 +43,11 @@ function problemText(problem: SectionProblem, m: Messages): string {
     duplicate_text: m.problemDuplicateText,
     second_preferred: m.problemSecondPreferred,
     no_terms: m.problemNoTerms,
+    text_too_long: m.problemTooLong(m.termLabel, TEXT_LIMITS.text),
+    context_too_long: m.problemTooLong(m.contextLabel, TEXT_LIMITS.context),
+    source_too_long: m.problemTooLong(m.sourceLabel, TEXT_LIMITS.source),
+    status_reason_too_long: m.problemTooLong(m.reasonLabel, TEXT_LIMITS.status_reason),
+    definition_too_long: m.problemTooLong(m.definitionLabel, TEXT_LIMITS.definition),
   }[problem]
 }
 

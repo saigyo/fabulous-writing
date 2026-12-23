@@ -262,6 +262,7 @@ export const ja: Messages = {
   problemDuplicateText: 'この言語に同じ用語が2回あります。',
   problemSecondPreferred: '推奨にできる有効な用語は言語ごとに1つだけです。',
   problemNoTerms: '言語には用語が1つ以上必要です。言語ごと削除するには「言語を削除」を使います。',
+  problemTooLong: (field, limit) => `${field}: 最大 ${limit} 文字です。`,
   changeReason: 'この変更の理由（任意、次の保存で使われます）',
   unsavedList: (parts) => `未保存：${parts}`,
   unsavedLinks: 'ドメイン',

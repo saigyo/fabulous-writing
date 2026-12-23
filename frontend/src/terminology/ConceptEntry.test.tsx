@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { MeResponse } from '../api/client'
@@ -335,6 +335,48 @@ describe('ConceptEntry checks before sending', () => {
     await user.type(definition(enSection()), 'Step')
     expect(button(en.saveLanguage('English')).disabled).toBe(false)
   })
+
+  it.each([
+    [en.termLabel, 200],
+    [en.contextLabel, 1000],
+    [en.sourceLabel, 2000],
+    [en.reasonLabel, 2000],
+    [en.definitionLabel, 2000],
+  ])('disables both save buttons and names the field for a text that is too long: %s', async (label, limit) => {
+    const user = userEvent.setup()
+    renderEntry()
+    await user.click(button(en.termDetailsOf('Anmeldung'), deSection()))
+    const [field] = within(deSection()).getAllByRole('textbox', { name: label }) as HTMLInputElement[]
+    const long = 'x'.repeat(limit + 1)
+    fireEvent.change(field, { target: { value: long } })
+    within(deSection()).getByText(en.problemTooLong(label, limit))
+    expect(field.value).toBe(long)
+    expect(button(en.saveLanguage('Deutsch')).disabled).toBe(true)
+    expect(button(en.saveAll).disabled).toBe(true)
+  })
+
+  const STORED_LONG = conceptOf({ sections: [section(70, 'de', [term(701, 'x'.repeat(201))]), EN] })
+  const tooLong = () => within(deSection()).queryByText(en.problemTooLong(en.termLabel, 200))
+
+  it('asks for a shorter text once a stored one is touched', async () => {
+    const user = userEvent.setup()
+    renderEntry({ concept: STORED_LONG })
+    expect(tooLong()).toBeNull()
+    await user.selectOptions(within(deSection()).getByRole('combobox', { name: en.usageStatusLabel }), 'forbidden')
+    expect(tooLong()).not.toBeNull()
+    expect(button(en.saveLanguage('Deutsch')).disabled).toBe(true)
+    expect(button(en.saveAll).disabled).toBe(true)
+  })
+
+  it('saves another language while a stored text is too long', async () => {
+    const user = userEvent.setup()
+    renderEntry({ concept: STORED_LONG })
+    await user.type(definition(enSection()), 'Step')
+    answer(json(200, STORED_LONG))
+    await user.click(button(en.saveAll))
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    expect((writes()[0].body!.sections as { language: string }[]).map((s) => s.language)).toEqual(['en'])
+  })
 })
 
 describe('ConceptEntry for a new concept', () => {
@@ -597,6 +639,11 @@ describe('ConceptEntry languages', () => {
 })
 
 describe('ConceptEntry reason field', () => {
+  it('takes at most 2,000 characters', () => {
+    renderEntry()
+    expect(reason().maxLength).toBe(2000)
+  })
+
   it('is sent as comment once and is empty after a successful save', async () => {
     const user = userEvent.setup()
     renderEntry()

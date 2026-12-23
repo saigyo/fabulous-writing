@@ -274,6 +274,7 @@ export const it: Messages = {
   problemDuplicateText: 'Lo stesso termine compare due volte in questa lingua.',
   problemSecondPreferred: 'Solo un termine attivo per lingua può essere preferito.',
   problemNoTerms: 'Una lingua ha bisogno di almeno un termine. Per rimuoverla, usa «Rimuovi lingua».',
+  problemTooLong: (field, limit) => `${field}: al massimo ${limit} caratteri.`,
   changeReason: 'Motivo di questa modifica (facoltativo, usato dal prossimo salvataggio)',
   unsavedList: (parts) => `Non salvato: ${parts}`,
   unsavedLinks: 'domini',

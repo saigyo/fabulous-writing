@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog'
 import {
   addLanguage,
   applySaved,
+  COMMENT_LIMIT,
   createBody,
   discardAll,
   discardSection,
@@ -386,6 +387,7 @@ export function ConceptEntry({
             aria-label={m.changeReason}
             placeholder={m.changeReason}
             value={comment}
+            maxLength={COMMENT_LIMIT}
             disabled={busy}
             onChange={(event) => setComment(event.target.value)}
           />

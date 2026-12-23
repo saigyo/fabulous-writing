@@ -29,7 +29,18 @@ export interface EntryState {
   domainIds: number[]
 }
 
-export type SectionProblem = 'empty_text' | 'duplicate_text' | 'second_preferred' | 'no_terms'
+/** The limits of the server (`app/services/terminology/model.py`). */
+export const TEXT_LIMITS = { text: 200, context: 1000, source: 2000, status_reason: 2000, definition: 2000 } as const
+export const COMMENT_LIMIT = 2000
+
+type LimitedField = keyof typeof TEXT_LIMITS
+
+export type SectionProblem =
+  | 'empty_text'
+  | 'duplicate_text'
+  | 'second_preferred'
+  | 'no_terms'
+  | `${LimitedField}_too_long`
 
 const TERM_FIELDS = [
   'text',
@@ -168,6 +179,11 @@ export function hasUnsaved(state: EntryState): boolean {
   return linksUnsaved(state) || state.sections.some(isUnsaved)
 }
 
+/** Counts characters as the server does, not UTF-16 units. */
+export function isTooLong(text: string, limit: number): boolean {
+  return text.length > limit && [...text].length > limit
+}
+
 export function sectionProblems(section: SectionState): SectionProblem[] {
   if (section.removed) return []
   const problems: SectionProblem[] = []
@@ -180,6 +196,10 @@ export function sectionProblems(section: SectionState): SectionProblem[] {
   )
   if (activePreferred.length > 1) problems.push('second_preferred')
   if (section.terms.length === 0) problems.push('no_terms')
+  for (const field of ['text', 'context', 'source', 'status_reason'] as const) {
+    if (section.terms.some((t) => isTooLong(t[field] ?? '', TEXT_LIMITS[field]))) problems.push(`${field}_too_long`)
+  }
+  if (isTooLong(section.definition, TEXT_LIMITS.definition)) problems.push('definition_too_long')
   return problems
 }
 

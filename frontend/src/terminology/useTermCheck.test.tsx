@@ -161,6 +161,26 @@ describe('useTermCheck', () => {
     expect(result.current.result).toBeNull()
   })
 
+  it.each([
+    ['term', { text: 'x'.repeat(201) }],
+    ['example sentence', { context: 'x'.repeat(1001) }],
+  ])('makes no call while the %s is too long', async (_name, over) => {
+    renderHook(() => useTermCheck('en', term(over), true))
+    await act(async () => vi.advanceTimersByTimeAsync(1000))
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('drops the last answer when the term becomes too long', async () => {
+    post.mockResolvedValue(answer('file'))
+    const { result, rerender } = renderHook(({ t }) => useTermCheck('en', t, true), {
+      initialProps: { t: term() },
+    })
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    expect(result.current.result).toEqual(answer('file'))
+    rerender({ t: term({ text: 'x'.repeat(201) }) })
+    expect(result.current.result).toBeNull()
+  })
+
   it('makes no second call for a re-render with an equal draft', async () => {
     post.mockResolvedValue(answer('file'))
     const { rerender } = renderHook(({ t }) => useTermCheck('en', t, true), { initialProps: { t: term() } })

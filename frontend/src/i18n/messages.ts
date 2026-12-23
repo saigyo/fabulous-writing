@@ -237,6 +237,7 @@ export interface Messages {
   problemDuplicateText: string
   problemSecondPreferred: string
   problemNoTerms: string
+  problemTooLong: (field: string, limit: number) => string
   changeReason: string
   unsavedList: (parts: string) => string
   unsavedLinks: string
