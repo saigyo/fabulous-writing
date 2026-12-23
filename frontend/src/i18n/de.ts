@@ -211,6 +211,7 @@ export const de: Messages = {
   renameDomainTitle: 'Domäne umbenennen',
   changeFailed: (error) => `Änderung fehlgeschlagen: ${error}`,
   couldNotLoadDomains: (error) => `Domänen konnten nicht geladen werden: ${error}`,
+  couldNotLoadConcepts: (error) => `Konzepte konnten nicht geladen werden: ${error}`,
   newConceptTitle: 'Neues Konzept',
   alsoInDomains: 'Auch in Domänen',
   addConceptDomain: '+ Domäne hinzufügen',

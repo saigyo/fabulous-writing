@@ -9,6 +9,7 @@ import { StatusChip } from './StatusChip'
 interface ConceptListProps {
   domain: Domain
   concepts: Concept[]
+  loadError?: string | null
   domains: Domain[]
   readOnly: boolean
   canCreate: boolean
@@ -23,6 +24,7 @@ const STATUSES = ['preferred', 'admitted', 'deprecated', 'forbidden'] as const
 export function ConceptList({
   domain,
   concepts,
+  loadError = null,
   domains,
   readOnly,
   canCreate,
@@ -71,6 +73,11 @@ export function ConceptList({
           </button>
         )}
       </div>
+      {loadError !== null && (
+        <p className="crud-error" role="alert">
+          {loadError}
+        </p>
+      )}
       <table>
         <thead>
           <tr>

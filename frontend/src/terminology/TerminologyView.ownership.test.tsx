@@ -941,11 +941,91 @@ describe('TerminologyView domain actions and late answers', () => {
     expect(rowOf('Private B').classList.contains('selected')).toBe(true)
   })
 
-  it('does not leave a failed list fetch unhandled', async () => {
+  const failed = en.couldNotLoadConcepts('GET failed')
+  const failListOf = (failing: number) =>
+    vi.mocked(getConcepts).mockImplementation(async (domainId: number) => {
+      if (domainId === failing) throw new HttpError(500, 'GET failed')
+      return [conceptOf(202, 'beta', [3])]
+    })
+
+  it('says that the concept list could not be loaded', async () => {
     vi.mocked(getConcepts).mockRejectedValue(new HttpError(500, 'GET failed'))
     render(<TerminologyView />)
-    await waitFor(() => expect(getConcepts).toHaveBeenCalled())
+    await screen.findByText(failed)
+  })
+
+  async function deleteAlpha() {
+    await userEvent.click(await screen.findByRole('button', { name: 'alpha' }))
+    await userEvent.click(screen.getByRole('button', { name: en.deleteConcept }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: en.deleteConcept }))
+  }
+
+  it('keeps the rows when a reload fails and drops the message when the next one succeeds', async () => {
+    vi.mocked(deleteConcept).mockResolvedValue(undefined)
+    render(<TerminologyView />)
+    await screen.findByRole('button', { name: 'alpha' })
+    failListOf(privateA.id)
+    await deleteAlpha()
+    await screen.findByText(failed)
+    screen.getByRole('button', { name: 'alpha' })
+
+    lists()
+    await deleteAlpha()
+    await waitFor(() => expect(screen.queryByText(failed)).toBeNull())
+    screen.getByRole('button', { name: 'alpha' })
+  })
+
+  it('clears the load message when another domain is selected', async () => {
+    failListOf(privateA.id)
+    render(<TerminologyView />)
+    await screen.findByText(failed)
+    vi.mocked(getConcepts).mockReturnValue(new Promise<Concept[]>(() => {}))
+    await userEvent.click(rowOf('Private B'))
+    expect(rowOf('Private B').classList.contains('selected')).toBe(true)
+    expect(screen.queryByText(failed)).toBeNull()
+  })
+
+  it('keeps the load message when a rename succeeds', async () => {
+    failListOf(privateA.id)
+    vi.mocked(updateDomain).mockResolvedValue({ ...privateB, name: 'Renamed' })
+    render(<TerminologyView />)
+    await screen.findByText(failed)
+    vi.mocked(getDomains).mockResolvedValue([privateA, { ...privateB, name: 'Renamed' }])
+    await renameTo('Private B', 'Renamed')
+    await screen.findByText('Renamed')
     await tick()
+    screen.getByText(failed)
+  })
+
+  it('ignores the failure of an older list request', async () => {
+    let rejectOld!: (error: Error) => void
+    let callsA = 0
+    vi.mocked(getConcepts).mockImplementation((domainId: number) => {
+      if (domainId !== privateA.id) return Promise.resolve([conceptOf(202, 'beta', [3])])
+      callsA += 1
+      if (callsA === 1) return new Promise<Concept[]>((_, reject) => (rejectOld = reject))
+      return Promise.resolve([conceptOf(201, 'alpha', [2])])
+    })
+    render(<TerminologyView />)
+    await waitFor(() => expect(callsA).toBe(1))
+    await userEvent.click(rowOf('Private B'))
+    await screen.findByRole('button', { name: 'beta' })
+    await userEvent.click(rowOf('Private A'))
+    await screen.findByRole('button', { name: 'alpha' })
+    await act(async () => {
+      rejectOld(new HttpError(500, 'GET failed'))
+      await tick()
+    })
+    expect(screen.queryByText(failed)).toBeNull()
+  })
+
+  it('keeps an unsaved entry open when the interface language changes', async () => {
+    render(<TerminologyView />)
+    await userEvent.click(await screen.findByRole('button', { name: 'alpha' }))
+    await userEvent.type(screen.getByRole('textbox', { name: en.definitionLabel }), 'A letter')
+    act(() => useStore.setState({ uiLocale: 'de' }))
+    const field = screen.getByRole('textbox', { name: de.definitionLabel }) as HTMLTextAreaElement
+    expect(field.value).toBe('A letter')
   })
 
   it('asks about the domain clicked last when the count answers arrive in reverse order', async () => {

@@ -200,6 +200,7 @@ export const ja: Messages = {
   renameDomainTitle: 'ドメイン名を変更',
   changeFailed: (error) => `変更に失敗しました: ${error}`,
   couldNotLoadDomains: (error) => `ドメインを読み込めませんでした: ${error}`,
+  couldNotLoadConcepts: (error) => `概念を読み込めませんでした: ${error}`,
   newConceptTitle: '新しい概念',
   alsoInDomains: '他のドメイン',
   addConceptDomain: '+ ドメインを追加',
