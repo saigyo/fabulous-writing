@@ -977,12 +977,14 @@ reported, and "at&t" gets the casing finding for "AT&T".
 
 A casing hit, and an exact or base-form hit of a case-sensitive term, is about spelling (a
 compound hit never is). An occurrence covers such a hit only if the approved term is
-case-sensitive and the occurrence is a written one, so that its own casing check judges the
-text, or if the approved term does not have the word only in another case (`_protector`):
-neither the matched text of the hit nor the stored text of its term may be in the approved
-term only when case is ignored. So "e-mail" is still reported in "e-mail-Adresse" when
-"E-Mail-Adresse" is approved without case sensitivity. One covering occurrence that
-qualifies is enough.
+case-sensitive and the occurrence is a written one, so that its own casing check judges
+the text, or if the approved term does not have the word only in another case
+(`_protector`): neither the matched text of the hit nor the stored text of its term may be
+in the approved term only when case is ignored. At a sentence start the matched text of a
+term stored in lower case is compared with a lower-case first letter (`_spelled`), so
+"User accounts are new." is not reported against "user" when "user account" is approved.
+On the other hand, "e-mail" is still reported in "e-mail-Adresse" when "E-Mail-Adresse" is
+approved without case sensitivity. One covering occurrence that qualifies is enough.
 
 An approved term also protects where it stands in an inflected form ("user accounts" for
 "user account"). This needs a model, applies to the languages of the base-form pass and does
@@ -1081,9 +1083,6 @@ matcher for its one draft term and does not use the cache.
 - A typographic apostrophe is another character than the typewriter apostrophe: "don't" is not
   found in "don’t".
 - A term that ends in a symbol has no boundary on that side: "C++" is also found in "C+++".
-- A case-sensitive lower-case term with `match_inflections` is reported at a sentence start
-  although a lower-case approved term covers it ("User" in "User accounts are new." with
-  "user account" approved): the capital counts as another case.
 - An inflected approved term does not protect across a line break (#237) or in a language
   without an installed model, nor when it contains the reported term in a third form, other
   than the stored and the matched one.

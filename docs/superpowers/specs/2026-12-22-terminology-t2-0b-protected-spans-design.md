@@ -160,6 +160,12 @@ cases:
   or the stored text of the hit's term, when case is ignored but not when
   case counts (whitespace made single).
 
+At a sentence start, as the casing check defines it, the capital of a
+matched text whose stored term starts in lower case is no other spelling:
+the matched text is compared with its first letter in lower case. So with
+"user" forbidden and case-sensitive and "user account" approved, "User
+accounts are new." is not reported.
+
 For an occurrence in an inflected form only the second applies, since it
 never gets a casing finding. One occurrence that qualifies is enough.
 Without this rule a finding would be lost with nothing in its place: with
@@ -410,11 +416,6 @@ against the terms of the hits only, which is less.
 
 ## 11. Known limits
 
-- A case-sensitive term that starts in lower case and has inflection
-  matching on is reported at a sentence start although an approved term
-  that starts in lower case covers it: with "user" forbidden and "user
-  account" approved, "User" is reported in "User accounts are new." The
-  capital of the sentence start counts as another case (6.2).
 - An inflected approved term across a line break does not protect
   (#237), and neither does one in a language without an installed model.
 - An approved term that contains the forbidden term in another form than

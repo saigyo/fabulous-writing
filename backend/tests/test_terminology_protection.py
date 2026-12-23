@@ -363,6 +363,62 @@ def test_an_inflected_occurrence_does_not_judge_a_casing_hit(store, nlp_registry
     assert hits(store, ids, "We use github actions.", EN, nlp_registry) == ["github"]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "User accounts are new.",
+        "User account is new.",
+        "It works. User accounts are new.",
+        # no hit at all: a capital in mid-sentence fails the term's own case test
+        "The User accounts are new.",
+    ],
+)
+def test_a_sentence_start_capital_is_no_other_spelling(store, nlp_registry, text) -> None:
+    ids = [
+        forbidding(
+            store, term("user", case_sensitive=True, match_inflections=True), language=EN
+        ),
+        approving(store, "user account", language=EN),
+    ]
+    assert hits(store, ids, text, EN, nlp_registry) == []
+
+
+def test_a_capital_in_mid_sentence_is_another_spelling(store) -> None:
+    ids = [
+        domain(store, term("user", P, case_sensitive=True), language=EN),
+        approving(store, "user account", language=EN),
+    ]
+    assert hits(store, ids, "The User account is new.", EN) == ["User"]
+
+
+@pytest.mark.parametrize(
+    ("approved", "text", "expected"),
+    [
+        ("E-Mail-Adresse", "E-mail-Adresse fehlt.", ["E-mail"]),
+        # has "E-Mail" and "e-mail" as written here, but not "E-mail"
+        ("E-Mail oder e-mail", "E-mail oder e-mail fehlt.", ["E-mail"]),
+    ],
+    ids=["plain", "approved term with the lower-case form"],
+)
+def test_a_term_with_a_capital_keeps_it_at_a_sentence_start(
+    store, approved, text, expected
+) -> None:
+    ids = [
+        domain(store, term("E-Mail", P, case_sensitive=True)),
+        approving(store, approved),
+    ]
+    assert hits(store, ids, text) == expected
+
+
+def test_a_capitalised_term_at_a_sentence_start_is_protected(store) -> None:
+    ids = [
+        forbidding(store, term("Mail", case_sensitive=True)),
+        approving(store, "Mail-Server"),
+    ]
+    # "Mail" stands in the approved term as written, at a sentence start or not
+    assert hits(store, ids, "Mail-server steht.") == []
+
+
 @pytest.mark.parametrize("other", ["Die e-mail", "e-mail-Adresse fehlt"])
 def test_any_covering_occurrence_protects(store, other) -> None:
     ids = [
