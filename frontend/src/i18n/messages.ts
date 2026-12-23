@@ -182,6 +182,7 @@ export interface Messages {
   renameDomainTitle: string
   changeFailed: (error: string) => string
   couldNotLoadDomains: (error: string) => string
+  couldNotLoadConcepts: (error: string) => string
 
   // Concept entry
   newConceptTitle: string

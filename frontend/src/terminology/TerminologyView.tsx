@@ -44,6 +44,9 @@ export function TerminologyView() {
   const authGeneration = useStore((s) => s.authGeneration)
   const [activeDomainId, setActiveDomainId] = useState<number | null>(null)
   const [concepts, setConcepts] = useState<Concept[]>([])
+  // The raw error, formatted when rendered: loadConcepts must not depend on
+  // the catalog, or a change of the interface language would close the entry.
+  const [conceptsError, setConceptsError] = useState<string | null>(null)
   const [open, setOpen] = useState<OpenConcept | null>(null)
   // Set together with `open`, so a late answer compares against the entry
   // shown from the moment it changes, not from the next effect.
@@ -110,15 +113,18 @@ export function TerminologyView() {
   const loadConcepts = useCallback((domainId: number) => {
     if (activeDomainRef.current !== domainId) return Promise.resolve()
     const requestId = ++conceptsRequestRef.current
+    const isCurrent = () =>
+      conceptsRequestRef.current === requestId && activeDomainRef.current === domainId
     conceptsPendingRef.current = true
     return getConcepts(domainId)
       .then((fetched) => {
-        if (conceptsRequestRef.current === requestId && activeDomainRef.current === domainId) {
-          setConcepts(fetched)
-        }
+        if (!isCurrent()) return
+        setConcepts(fetched)
+        setConceptsError(null)
       })
-      // A failed list load leaves the list as it is; nothing awaits it.
-      .catch(() => {})
+      .catch((e: unknown) => {
+        if (isCurrent()) setConceptsError(e instanceof Error ? e.message : String(e))
+      })
       .finally(() => {
         if (conceptsRequestRef.current === requestId) conceptsPendingRef.current = false
       })
@@ -129,6 +135,7 @@ export function TerminologyView() {
     // stay interactive (or visible) while the new domain's fetch is in flight.
     activeDomainRef.current = activeDomainId
     setConcepts([])
+    setConceptsError(null)
     showEntry(null)
     if (activeDomainId !== null) {
       void loadConcepts(activeDomainId)
@@ -396,6 +403,7 @@ export function TerminologyView() {
         <ConceptList
           domain={activeDomain}
           concepts={concepts}
+          loadError={conceptsError === null ? null : m.couldNotLoadConcepts(conceptsError)}
           domains={domains}
           readOnly={readOnly}
           canCreate={canCreate}

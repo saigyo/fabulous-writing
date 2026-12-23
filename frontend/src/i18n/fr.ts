@@ -215,6 +215,7 @@ export const fr: Messages = {
   renameDomainTitle: 'Renommer le domaine',
   changeFailed: (error) => `Échec de la modification : ${error}`,
   couldNotLoadDomains: (error) => `Impossible de charger les domaines : ${error}`,
+  couldNotLoadConcepts: (error) => `Impossible de charger les concepts : ${error}`,
   newConceptTitle: 'Nouveau concept',
   alsoInDomains: 'Aussi dans les domaines',
   addConceptDomain: '+ Ajouter un domaine',

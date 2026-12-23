@@ -198,6 +198,7 @@ export const zh: Messages = {
   renameDomainTitle: '重命名领域',
   changeFailed: (error) => `更改失败:${error}`,
   couldNotLoadDomains: (error) => `无法加载领域:${error}`,
+  couldNotLoadConcepts: (error) => `无法加载概念:${error}`,
   newConceptTitle: '新概念',
   alsoInDomains: '同时属于的领域',
   addConceptDomain: '+ 添加领域',

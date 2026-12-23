@@ -201,6 +201,7 @@ export const en: Messages = {
   renameDomainTitle: 'Rename domain',
   changeFailed: (error) => `Change failed: ${error}`,
   couldNotLoadDomains: (error) => `Could not load domains: ${error}`,
+  couldNotLoadConcepts: (error) => `Could not load concepts: ${error}`,
   newConceptTitle: 'New concept',
   alsoInDomains: 'Also in domains',
   addConceptDomain: '+ Add domain',
