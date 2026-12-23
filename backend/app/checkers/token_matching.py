@@ -84,11 +84,14 @@ def without_overlaps(
     return kept
 
 
+MAX_OVERLAPPING_WORDS = 10
+
+
 class PlainMatchers:
     def __init__(self, groups: Sequence[tuple[str, Sequence[str]]]) -> None:
         words = [[plain_words(text) for text in texts] for _, texts in groups]
         self._gaps = [
-            [bytes(b.start != a.end for a, b in zip(w, w[1:])) for w in group] for group in words
+            [tuple(b.start != a.end for a, b in zip(w, w[1:])) for w in group] for group in words
         ]
         self._tokens = TokenMatchers(
             [
@@ -99,23 +102,29 @@ class PlainMatchers:
         )
 
     def hits(self, text: str) -> list[list[tuple[int, int, int]]]:
-        """Per group (term, start, end), sorted, with overlapping hits of one term."""
+        """Per group (term, start, end), sorted; hits of a short term can overlap."""
         from spacy.tokens import Doc
 
         words = plain_words(text)
         if not words:
             return [[] for _ in self._gaps]
         doc = Doc(_vocab(ignore_case), words=[word.text for word in words])
-        # As bytes, because a long term of one repeated word matches at every position.
-        spaced = bytes(b.start != a.end for a, b in zip(words, words[1:]))
-        return [
-            [
-                (term, words[start].start, words[end - 1].end)
-                for term, start, end in self._tokens.matches(group, doc)
-                if spaced.startswith(gaps[term], start)
-            ]
-            for group, gaps in enumerate(self._gaps)
-        ]
+        spaced = [b.start != a.end for a, b in zip(words, words[1:])]
+        result = []
+        for group, gaps in enumerate(self._gaps):
+            hits = []
+            last_end: dict[int, int] = {}
+            for term, start, end in self._tokens.matches(group, doc):
+                # A long term of one repeated word matches at every position: without
+                # this test first, time and memory would be quadratic.
+                if end - start > MAX_OVERLAPPING_WORDS and start < last_end.get(term, 0):
+                    continue
+                if gaps[term] != tuple(spaced[start : end - 1]):
+                    continue
+                last_end[term] = end
+                hits.append((term, words[start].start, words[end - 1].end))
+            result.append(hits)
+        return result
 
 
 class MatcherCache:
