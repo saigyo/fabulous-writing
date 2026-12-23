@@ -254,10 +254,191 @@ def test_the_stored_text_selects_approved_terms(store, nlp_registry) -> None:
 def test_casing_hits_select_approved_terms(store, nlp_registry) -> None:
     ids = [
         domain(store, term("GitHub", P, case_sensitive=True), language=EN),
-        approving(store, "GitHub Action", language=EN),
+        # spells the word both ways, so it protects a casing hit (6.2)
+        approving(store, "GitHub action on github", language=EN),
     ]
-    assert hits(store, ids[:1], "We use github actions.", EN, nlp_registry) == ["github"]
-    assert hits(store, ids, "We use github actions.", EN, nlp_registry) == []
+    text = "We use github actions on github."
+    assert hits(store, ids[:1], text, EN, nlp_registry) == ["github", "github"]
+    assert hits(store, ids, text, EN, nlp_registry) == []
+
+
+def reported(store, ids, text, nlp=None, language=DE) -> list[tuple[str, list[str]]]:
+    return [(f.span.text, f.suggestions) for f in findings(store, ids, text, language, nlp)]
+
+
+def email(store, address_is_case_sensitive: bool) -> list[int]:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(
+        store,
+        created,
+        language=DE,
+        terms=[term("E-Mail", P, case_sensitive=True), term("e-mail", case_sensitive=True)],
+    )
+    address = term("E-Mail-Adresse", P, case_sensitive=address_is_case_sensitive)
+    return [created, approving(store, address)]
+
+
+@pytest.mark.parametrize(
+    ("sensitive", "text", "expected"),
+    [
+        (False, "Die e-mail-Adresse fehlt.", [("e-mail", ["E-Mail"])]),
+        (False, "Die E-mail-Adresse fehlt.", [("E-mail", ["E-Mail"])]),
+        (False, "Die E-Mail-Adresse fehlt.", []),
+        (True, "Die e-mail-Adresse fehlt.", [("e-mail-Adresse", ["E-Mail-Adresse"])]),
+    ],
+    ids=["forbidden", "casing", "correct", "the approved term judges the case"],
+)
+def test_a_spelling_hit_survives_an_approved_term(store, sensitive, text, expected) -> None:
+    assert reported(store, email(store, sensitive), text) == expected
+
+
+def test_an_inflected_case_sensitive_term_does_not_judge_the_case(store, nlp_registry) -> None:
+    ids = email(store, True)
+    text = "Die e-mail-Adressen fehlen."
+    assert reported(store, ids, text, nlp_registry) == [("e-mail", ["E-Mail"])]
+
+
+@pytest.mark.parametrize(
+    ("entries", "approved", "text", "expected"),
+    [
+        (
+            [term("GitHub", P), term("Github", case_sensitive=True)],
+            "GitHub Actions",
+            "Use Github Actions now.",
+            ["Github"],
+        ),
+        (
+            [term("GitHub", P, case_sensitive=True)],
+            "GitHub Actions",
+            "Bei github actions läuft es.",
+            ["github"],
+        ),
+        (
+            [term("GitHub", P, case_sensitive=True)],
+            "github actions",
+            "Bei github actions läuft es.",
+            ["github"],
+        ),
+        ([term("&", case_sensitive=True)], "AT&T", "Bei at&t anrufen.", []),
+        ([term("&")], "AT&T", "Bei at&t anrufen.", []),
+        ([term("mail")], "Mail-Server", "Der mail-server steht.", []),
+        (
+            [term("Mail", case_sensitive=True, match_compounds=True)],
+            "Webmail",
+            "Die Webmail geht.",
+            [],
+        ),
+    ],
+    ids=[
+        "other case in the approved term",
+        "casing, matched text",
+        "casing, stored text",
+        "symbol",
+        "symbol, default",
+        "default switches",
+        "compound",
+    ],
+)
+def test_what_spells_a_hit_differently_does_not_protect_it(
+    store, entries, approved, text, expected
+) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(store, created, language=DE, terms=entries)
+    assert hits(store, [created, approving(store, approved)], text) == expected
+
+
+def test_an_inflected_hit_is_protected_by_its_stored_spelling(store, nlp_registry) -> None:
+    ids = [
+        forbidding(store, term("Vertrag", case_sensitive=True, match_inflections=True)),
+        approving(store, "Vertrag mit Kunden"),
+    ]
+    assert hits(store, ids, "Die Verträge mit Kunden gelten.", nlp=nlp_registry) == []
+
+
+def test_an_inflected_occurrence_does_not_judge_a_casing_hit(store, nlp_registry) -> None:
+    ids = [
+        domain(store, term("GitHub", P, case_sensitive=True), language=EN),
+        approving(store, term("GitHub action", P, case_sensitive=True), language=EN),
+    ]
+    assert hits(store, ids, "We use github actions.", EN, nlp_registry) == ["github"]
+
+
+@pytest.mark.parametrize("other", ["Die e-mail", "e-mail-Adresse fehlt"])
+def test_any_covering_occurrence_protects(store, other) -> None:
+    ids = [
+        forbidding(store, term("e-mail", case_sensitive=True)),
+        approving(store, "E-Mail-Adresse", other),
+    ]
+    assert hits(store, ids, "Die e-mail-Adresse fehlt.") == []
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "preferred", "text"),
+    [
+        (EN, term("Website", case_sensitive=True, match_inflections=True), "website", "ALL WEBSITES"),
+        (
+            EN,
+            term("E-mail", case_sensitive=True, match_inflections=True),
+            "e-mail",
+            "READ YOUR E-MAILS",
+        ),
+        (DE, term("Strasse", match_compounds=True), "Straße", "DIE HAUPTSTRASSE IST LANG."),
+    ],
+    ids=["inflected", "inflected with a hyphen", "compound"],
+)
+def test_the_reported_term_is_the_approved_one_in_capitals(
+    store, nlp_registry, language, forbidden, preferred, text
+) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(store, created, language=language, terms=[term(preferred, P), forbidden])
+    assert hits(store, [created], text, language, nlp_registry) == []
+
+
+def test_a_fixed_spelling_is_still_reported_in_capitals(store) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(store, created, language=DE, terms=[term("GitHub", P), term("Github")])
+    assert reported(store, [created], "GITHUB EINRICHTEN") == [("GITHUB", ["GitHub"])]
+
+
+def test_an_inflected_hit_in_capitals_is_reported_in_capitals(store, nlp_registry) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(
+        store,
+        created,
+        language=EN,
+        terms=[term("web page", P), term("Website", match_inflections=True)],
+    )
+    ((hit, suggestions),) = reported(store, [created], "ALL WEBSITES", nlp_registry, EN)
+    assert hit == "WEBSITES"
+    assert suggestions and all(s.isupper() for s in suggestions)
+
+
+def test_an_address_is_no_neighbour_of_a_hit_in_capitals(store) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(store, created, language=DE, terms=[term("Anmeldung", P), term("Login")])
+    text = "LOGIN https://a.org/start ÖFFNEN"
+    assert reported(store, [created], text) == [("LOGIN", ["ANMELDUNG"])]
+
+
+def test_only_the_same_section_accepts_a_term_in_capitals(store) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(store, created, language=DE, terms=[term("Straße", P)])
+    add_concept(store, created, language=DE, terms=[term("Weg", P), term("Strasse")])
+    assert reported(store, [created], "DIE STRASSE IST LANG.") == [("STRASSE", ["WEG"])]
+
+
+@pytest.mark.parametrize(
+    ("stored", "forbidden", "text"),
+    [
+        ("Straße  Nord", "Strasse Nord", "STRASSE NORD"),
+        ("Straße Nord", "Strasse  Nord", "STRASSE  NORD"),
+    ],
+    ids=["approved term", "reported term"],
+)
+def test_whitespace_does_not_count_for_a_term_in_capitals(store, stored, forbidden, text) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    add_concept(store, created, language=DE, terms=[term(stored, P), term(forbidden)])
+    assert hits(store, [created], text) == []
 
 
 @pytest.fixture

@@ -112,19 +112,35 @@ def _range_test(ranges: Iterable[tuple[int, int]]) -> Callable[[int, int], bool]
     return overlaps
 
 
-def _cover_test(ranges: Iterable[tuple[int, int]]) -> Callable[[int, int, bool], bool]:
-    """covered(start, end, equal_counts): one of the ranges contains start..end; an
-    equal one only counts if asked."""
-    ordered = sorted(ranges)
-    starts = [start for start, _ in ordered]
-    ends = list(accumulate((end for _, end in ordered), max))
+class _Occurrence(NamedTuple):
+    """Where an approved term stands; `written` if not only in an inflected form."""
 
-    def covered(start: int, end: int, equal_counts: bool) -> bool:
-        before = bisect_left(starts, start)
-        upto = bisect_right(starts, start)
-        if before and ends[before - 1] >= end:
-            return True
-        return upto > 0 and (ends[upto - 1] > end or (equal_counts and ends[upto - 1] == end))
+    start: int
+    end: int
+    term: ConceptTerm
+    written: bool
+
+
+def _cover_test(
+    occurrences: Iterable[_Occurrence],
+) -> Callable[[int, int, bool, Callable[[_Occurrence], bool]], bool]:
+    """covered(start, end, equal_counts, protects): an occurrence that `protects`
+    accepts contains start..end; an equal one only counts if asked."""
+    ordered = sorted(occurrences, key=lambda o: (o.start, o.end))
+    starts = [o.start for o in ordered]
+    reach = list(accumulate((o.end for o in ordered), max))
+
+    def covered(
+        start: int, end: int, equal_counts: bool, protects: Callable[[_Occurrence], bool]
+    ) -> bool:
+        index = bisect_right(starts, start) - 1
+        while index >= 0 and reach[index] >= end:
+            found = ordered[index]
+            longer = found.start < start or found.end > end
+            if found.end >= end and (longer or equal_counts) and protects(found):
+                return True
+            index -= 1
+        return False
 
     return covered
 
@@ -193,6 +209,19 @@ def _one_space(text: str) -> str:
 
 def _plain_term(text: str) -> str:
     return _one_space(text.strip())
+
+
+def _protector(spellings: tuple[str, ...]) -> Callable[[_Occurrence], bool]:
+    """Whether an occurrence protects a hit that is about how these are spelled."""
+
+    def protects(occurrence: _Occurrence) -> bool:
+        if occurrence.written and occurrence.term.case_sensitive:
+            return True
+        text = _plain_term(occurrence.term.text)
+        folded = text.casefold()
+        return not any(word not in text and word.casefold() in folded for word in spellings)
+
+    return protects
 
 
 def _is_single_word(text: str) -> bool:
@@ -369,11 +398,12 @@ def _fitted(
         entry, term = owner[finding.rule_id]
         hit = (fallback or finding).span
         capitals = around.in_capitals(hit.start, hit.end, term.text)
-        if capitals and any(
-            equal_in_capitals(_one_space(hit.text), in_capital_letters(_plain_term(accepted)))
-            for accepted in entry.accepted
-        ):
-            continue
+        if capitals:
+            # An inflected or compound hit does not equal the approved term itself.
+            written = (hit.text, _plain_term(term.text).upper())
+            accepted = [in_capital_letters(_plain_term(t)) for t in entry.accepted]
+            if any(equal_in_capitals(a, b) for a in written for b in accepted):
+                continue
         for found in filter(None, (finding, fallback)):
             suggestions = found.suggestions
             if capitals:
@@ -771,17 +801,29 @@ class _DomainHits:
     inflected: list[_Pair] = field(default_factory=list)
     compounds: list[_Pair] = field(default_factory=list)
     casing: list[_Pair] = field(default_factory=list)
-    written: list[tuple[int, int]] = field(default_factory=list)
+    written: list[_Occurrence] = field(default_factory=list)
 
-    def keep(self, kept: Callable[[Finding, bool], bool]) -> None:
-        """Keeps the hits for whose own finding and compound flag `kept` is true."""
+    def keep(self, kept: Callable[[Finding, bool, tuple[str, ...]], bool]) -> None:
+        """Keeps the hits for which `kept` is true, given the hit's own finding, the
+        compound flag and, for a hit about spelling, the matched and the stored text."""
         for pairs, compound in (
             (self.status, False),
             (self.inflected, False),
             (self.compounds, True),
             (self.casing, False),
         ):
-            pairs[:] = [pair for pair in pairs if kept(pair[1] or pair[0], compound)]
+            left = []
+            for pair in pairs:
+                finding = pair[1] or pair[0]
+                term = self.owner[finding.rule_id][1]
+                # casing hits are found for case-sensitive terms only
+                spelling = not compound and term.case_sensitive
+                words = (
+                    (_one_space(finding.span.text), _plain_term(term.text)) if spelling else ()
+                )
+                if kept(finding, compound, words):
+                    left.append(pair)
+            pairs[:] = left
 
 
 def _needles(domains: list[_DomainHits], language: Language) -> Iterator[tuple[str, bool]]:
@@ -914,28 +956,29 @@ class TerminologyChecker:
             index = bisect_left(starts, position) - 1
             return index >= 0 and addresses[index][1] > position
 
-        written = _cover_test(span for domain in domains for span in domain.written)
-
-        def unprotected(finding: Finding, compound: bool) -> bool:
-            start, end = finding.span.start, finding.span.end
+        def outside_addresses(finding: Finding, *_: object) -> bool:
             # A hit that covers the whole address stays.
-            if inside_an_address(start) or inside_an_address(end):
-                return False
-            return not written(start, end, compound)
+            return not (
+                inside_an_address(finding.span.start) or inside_an_address(finding.span.end)
+            )
+
+        def drop_covered(occurrences: Iterable[_Occurrence]) -> None:
+            covered = _cover_test(occurrences)
+            for domain in domains:
+                domain.keep(
+                    lambda finding, compound, words: not covered(
+                        finding.span.start, finding.span.end, compound, _protector(words)
+                    )
+                )
 
         for domain in domains:
-            domain.keep(unprotected)
-        inflected = _cover_test(self._inflected_occurrences(analysis, domains))
-        for domain in domains:
-            domain.keep(
-                lambda finding, compound: not inflected(
-                    finding.span.start, finding.span.end, compound
-                )
-            )
+            domain.keep(outside_addresses)
+        drop_covered(o for domain in domains for o in domain.written)
+        drop_covered(self._inflected_occurrences(analysis, domains))
 
     def _inflected_occurrences(
         self, analysis: TextAnalysis, domains: list[_DomainHits]
-    ) -> list[tuple[int, int]]:
+    ) -> list[_Occurrence]:
         """Where approved terms stand in an inflected form, as far as that can
         matter for the hits that are left."""
         language, text = analysis.language, analysis.text
@@ -950,7 +993,7 @@ class TerminologyChecker:
             return []
         dictionary = stem_dictionary(language, self.dictionaries_dir)
         return [
-            (hit.span.start_char, hit.span.end_char)
+            _Occurrence(hit.span.start_char, hit.span.end_char, hit.term, written=False)
             for hit in _base_form_hits(doc, language, terms, self.nlp, dictionary)
             if _guard_ok(hit, text, language)
         ]
@@ -1035,7 +1078,7 @@ class TerminologyChecker:
 
     def _check_plain(
         self, text: str, language: Language, entries: list[_Entry]
-    ) -> tuple[list[_Pair], list[Finding], list[tuple[int, int]]]:
+    ) -> tuple[list[_Pair], list[Finding], list[_Occurrence]]:
         groups = _term_groups(entries)
         if not any(groups):
             return [], [], []
@@ -1064,7 +1107,8 @@ class TerminologyChecker:
             ),
             plain=True,
         )
-        return status, casing, [(start, end) for _, start, end in hits[2]]
+        written = [_Occurrence(s, e, groups[2][i][1], written=True) for i, s, e in hits[2]]
+        return status, casing, written
 
     def _cjk_matchers(
         self, analysis: TextAnalysis, groups: tuple[_Group, _Group, _Group]
@@ -1091,7 +1135,7 @@ class TerminologyChecker:
         analysis: TextAnalysis,
         groups: tuple[_Group, _Group, _Group],
         matchers: TokenMatchers | None,
-    ) -> tuple[list[Finding], list[tuple[int, int]]]:
+    ) -> tuple[list[Finding], list[_Occurrence]]:
         """The casing findings, and where the approved terms are written."""
         # Casing is only meaningful for Latin terms embedded in CJK text: pure CJK
         # strings have no case, so lowercasing never changes them.
@@ -1108,7 +1152,7 @@ class TerminologyChecker:
                 for index, span in spans
             ]
         casing = _casing_findings(text, (match for match in found if match[1].case_sensitive))
-        return casing, [(start, end) for *_, start, end in found]
+        return casing, [_Occurrence(s, e, term, written=True) for _, term, _, s, e in found]
 
     def _substrings(
         self, text: str, approved: list[tuple[_Entry, ConceptTerm]]

@@ -84,6 +84,10 @@ def test_equal_in_capitals(other: str, expected: bool) -> None:
         ("Müller&Söhne", "&", "", ""),
         ("1c++", "c++", "CPP", "CPP"),
         ("&ab", "&a", "und", "und"),
+        ("Müller _&_ Söhne", "&", "und", "und"),
+        ("Cafe\u0301&Bar", "&", "und", " und "),
+        ("Cafe\u0301bar", "Cafe\u0301", "Kaffee", "Kaffee"),
+        ("c++11", "c++", "Cafe\u0301", "Cafe\u0301 "),
     ],
 )
 def test_spaced(text: str, hit: str, suggestion: str, expected: str) -> None:

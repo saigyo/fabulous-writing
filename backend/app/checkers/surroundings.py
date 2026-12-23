@@ -1,11 +1,12 @@
 import re
+import unicodedata
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from functools import cached_property
 from typing import NamedTuple
 
 _WORD = re.compile(r"\w+")
-_WORD_CHAR = re.compile(r"\w")
+_WORD_CHAR = re.compile(r"[^\W_]")
 
 
 def _is_capitals(text: str) -> bool:
@@ -22,6 +23,12 @@ def in_capital_letters(text: str) -> str:
     if any(map(_has_fixed_spelling, _WORD.findall(text))):
         return text
     return text.upper()
+
+
+def _is_word_char(char: str) -> bool:
+    if _WORD_CHAR.match(char):
+        return True
+    return char != "" and unicodedata.category(char).startswith("M")
 
 
 def equal_in_capitals(a: str, b: str) -> bool:
@@ -90,9 +97,7 @@ class Surroundings:
         return all(w.in_capitals for w in found) if found else alone_counts
 
     def spaced(self, start: int, end: int, suggestion: str) -> str:
-        def word(char: str) -> bool:
-            return _WORD_CHAR.match(char) is not None
-
+        word = _is_word_char
         text = self._text
         if word(suggestion[:1]) and word(text[max(start - 1, 0) : start]) and not word(text[start]):
             suggestion = f" {suggestion}"
