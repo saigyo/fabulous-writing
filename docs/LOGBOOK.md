@@ -5981,3 +5981,42 @@ service, image 0.10.0 with the digest of the GHCR linux/amd64 entry,
 `/api/health` 200 reporting 0.10.0, TLS 1.2 refused and TLS 1.3 accepted.
 The new terminology functions were not tried on the live app from this
 side.
+
+## 2026-12-23 — Terminology view under late and failed answers (PR #252)
+
+The three points #217 had left out because their code is shared (#218).
+
+- **Error messages.** `useCrudError` cleared the message on every success,
+  so of two actions under way the success of one hid the failure of the
+  other. A success now clears only if no failure was reported since its
+  action started. The issue had proposed "clear only if no newer action has
+  started"; that misses the order in which the earlier action fails and the
+  later one succeeds.
+- **Failed loads.** The concept list and the domains say when they could not
+  be loaded. The list keeps its own message, so an unrelated success does
+  not clear it.
+- **Domain list.** Header and view share one ordered fetch
+  (`terminology/refreshDomains.ts`). A failed fetch leaves the list alone;
+  logout and a change of user empty it already.
+- **Open entry.** It stays when its domain leaves the list, changed or not,
+  with a notice; the next domain is selected once the writer has left it.
+
+**Observations**
+
+The interface language nearly became a trap twice. A callback that formats
+its own message depends on the catalog, so a language switch gives it a new
+identity and re-runs every effect that depends on it: one would have fetched
+the domains again and cleared an unrelated message, the other would have
+closed an entry with unsaved changes. Both messages are now formatted
+outside those dependencies, and both cases have a test.
+
+The plan review built all four tasks in a scratch copy and found eight
+errors in the plan, among them tests that would have passed without the
+behaviour they were for.
+
+**Verification**
+
+Frontend 1449 passed (1421 before), embed bundle check clean. Each new rule
+was removed once to see its test fail. The final review and Copilot found
+nothing that blocks a merge; two one-line findings of the final review are
+fixed here, two older problems are #253. Not tried in a real browser.
