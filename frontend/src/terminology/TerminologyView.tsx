@@ -307,7 +307,7 @@ export function TerminologyView() {
 
   return (
     <div className="terminology">
-      {error && <p className="crud-error">{error}</p>}
+      {error && <p className="crud-error" role="alert">{error}</p>}
       <aside className="domain-list">
         <h2>{m.domains}</h2>
         {domains.map((domain) => {
