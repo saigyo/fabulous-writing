@@ -250,6 +250,7 @@ export interface Messages {
   leaveUnsavedTitle: string
   leaveUnsavedConfirm: string
   leaveUnsaved: string
+  domainGone: string
 
   // Profiles view
   profilesTitle: string

@@ -1028,6 +1028,107 @@ describe('TerminologyView domain actions and late answers', () => {
     expect(field.value).toBe('A letter')
   })
 
+  const setDomains = (domains: Domain[]) => act(() => useStore.getState().setDomains(domains))
+  const definition = () => screen.getByRole('textbox', { name: en.definitionLabel }) as HTMLTextAreaElement
+  const isSelected = (name: string) => rowOf(name).classList.contains('selected')
+  async function openAlpha(typed = '') {
+    render(<TerminologyView />)
+    await userEvent.click(await screen.findByRole('button', { name: 'alpha' }))
+    if (typed) await userEvent.type(definition(), typed)
+  }
+
+  it('keeps an unsaved entry when its domain leaves the list', async () => {
+    await openAlpha('A letter')
+    expect(screen.queryByText(en.domainGone)).toBeNull()
+    setDomains([privateB])
+    expect(definition().value).toBe('A letter')
+    screen.getByText(en.domainGone)
+    expect(isSelected('Private B')).toBe(false)
+
+    await userEvent.click(back()!)
+    const dialog = await screen.findByRole('dialog')
+    within(dialog).getByText(en.leaveUnsavedConfirm)
+    await userEvent.click(within(dialog).getByRole('button', { name: en.leaveUnsaved }))
+    await screen.findByRole('button', { name: 'beta' })
+    expect(isSelected('Private B')).toBe(true)
+  })
+
+  it('keeps an unchanged entry when its domain leaves the list', async () => {
+    await openAlpha()
+    setDomains([privateB])
+    screen.getByText(en.domainGone)
+    await userEvent.click(back()!)
+    await screen.findByRole('button', { name: 'beta' })
+    expect(isSelected('Private B')).toBe(true)
+  })
+
+  it('asks before leaving a held entry for another domain', async () => {
+    await openAlpha('A letter')
+    setDomains([privateB])
+    await userEvent.click(rowOf('Private B'))
+    within(await screen.findByRole('dialog')).getByText(en.leaveUnsavedConfirm)
+    expect(definition().value).toBe('A letter')
+  })
+
+  it('drops the notice when the domain comes back', async () => {
+    await openAlpha('A letter')
+    setDomains([privateB])
+    screen.getByText(en.domainGone)
+    setDomains([privateA, privateB])
+    expect(screen.queryByText(en.domainGone)).toBeNull()
+    expect(definition().value).toBe('A letter')
+  })
+
+  it('selects a returning domain after a held entry was left', async () => {
+    await openAlpha()
+    setDomains([])
+    screen.getByText(en.domainGone)
+    await userEvent.click(back()!)
+    expect(back()).toBeNull()
+    setDomains([privateB])
+    await screen.findByRole('button', { name: 'beta' })
+  })
+
+  it('keeps a held entry read-only for a reader', async () => {
+    useStore.setState({ domains: [globalDomain, privateB] })
+    vi.mocked(getDomains).mockResolvedValue([globalDomain, privateB])
+    vi.mocked(getConcepts).mockResolvedValue([concept])
+    render(<TerminologyView />)
+    await userEvent.click(await screen.findByRole('button', { name: 'widget' }))
+    setDomains([privateB])
+    screen.getByRole('button', { name: `← ${globalDomain.name}` })
+    screen.getByText(en.domainGone)
+    expect(screen.queryByRole('button', { name: en.saveLanguage('English') })).toBeNull()
+    expect(screen.queryByRole('button', { name: en.deleteConcept })).toBeNull()
+  })
+
+  it('keeps a held entry after a successful save', async () => {
+    vi.mocked(getConcepts).mockResolvedValue([conceptOf(201, 'alpha', [2, 3])])
+    vi.mocked(saveConceptLanguage).mockResolvedValue(conceptOf(201, 'alpha', [3]))
+    await openAlpha('A letter')
+    setDomains([privateB])
+    await userEvent.click(screen.getByRole('button', { name: en.saveLanguage('English') }))
+    await screen.findByText(`✓ ${en.sectionSaved}`)
+    await tick()
+    expect(back()).not.toBeNull()
+  })
+
+  it('moves on after deleting a domain although an entry was opened meanwhile', async () => {
+    let answerDelete!: () => void
+    vi.mocked(deleteDomain).mockReturnValue(new Promise<void>((resolve) => (answerDelete = resolve)))
+    render(<TerminologyView />)
+    await screen.findByRole('button', { name: 'alpha' })
+    await deleteDomainVia('Private A')
+    await userEvent.click(await screen.findByRole('button', { name: 'alpha' }))
+    vi.mocked(getDomains).mockResolvedValue([privateB])
+    await act(async () => {
+      answerDelete()
+      await tick()
+    })
+    await screen.findByRole('button', { name: 'beta' })
+    expect(isSelected('Private B')).toBe(true)
+  })
+
   it('asks about the domain clicked last when the count answers arrive in reverse order', async () => {
     render(<TerminologyView />)
     await screen.findByRole('button', { name: 'alpha' })
@@ -1414,7 +1515,7 @@ describe('TerminologyView after a merge or a move', () => {
       vi.mocked(getConcept).mockReturnValue(new Promise<Concept>((resolve) => (answer = resolve)))
       await userEvent.click(await openStaleMerge())
 
-      act(() => useStore.getState().setDomains([privateB]))
+      await userEvent.click(screen.getAllByText('Private B').find((el) => el.closest('.domain-row'))!)
       await screen.findByRole('button', { name: 'gamma' })
       answer({ ...fresh, domain_ids: [2, 3] })
       await waitFor(() => expect(heldB).toHaveLength(1))
@@ -1604,7 +1705,7 @@ describe('TerminologyView after a merge or a move', () => {
     await pickAndConfirm('beta', en.mergeConfirmInto('beta'))
     await waitFor(() => expect(mergeConcept).toHaveBeenCalledTimes(2))
 
-    act(() => useStore.getState().setDomains([privateB]))
+    await userEvent.click(screen.getAllByText('Private B').find((el) => el.closest('.domain-row'))!)
     await screen.findByRole('button', { name: 'gamma' })
     expect(back()).toBeNull()
 

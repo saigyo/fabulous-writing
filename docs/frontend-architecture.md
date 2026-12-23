@@ -1017,8 +1017,17 @@ another request while one is pending. `TerminologyView.tsx` therefore applies on
 answer to its latest request for the domain list, the concept list and the delete
 count; closes the open entry before a domain is created or the active domain is deleted;
 reloads the list instead of inserting the copy when a save answer comes from an entry
-the writer has left; closes every entry a delete or removal invalidates; and selects
-the first remaining domain when the active one is no longer in the list.
+the writer has left; and closes every entry a delete or removal invalidates.
+
+When the active domain is no longer in the list (deleted elsewhere), the view selects
+the first remaining one, but only with no entry open. An open entry stays, changed or
+not, with the domain it was opened in (`OpenConcept.domain`) and the notice `domainGone`;
+the next domain is selected once the writer has left it.
+
+A failed load of the concept list keeps the rows and shows `couldNotLoadConcepts` in the
+list until a load succeeds or the domain changes. The view keeps the raw error and formats
+it when rendering: `loadConcepts` must not depend on the message catalog, because the
+effect that closes the entry depends on `loadConcepts`.
 
 `conceptTransferred` is bound to the open entry as `conceptSaved` is, and has three
 branches. If the entry that asked is still the open one, the old copies of target and

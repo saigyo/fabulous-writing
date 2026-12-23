@@ -276,6 +276,7 @@ export const ja: Messages = {
   leaveUnsavedTitle: '未保存の変更',
   leaveUnsavedConfirm: 'この概念には未保存の変更があります。今離れると、変更は破棄されます。',
   leaveUnsaved: '保存せずに離れる',
+  domainGone: 'このドメインは利用できなくなりました。変更を保存できない可能性があります。必要な内容をコピーしてください。',
 
   profilesTitle: 'チェックプロファイル',
   newProfilePlaceholder: '新しいプロファイル…',

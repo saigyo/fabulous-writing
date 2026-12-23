@@ -289,6 +289,8 @@ export const it: Messages = {
   leaveUnsavedTitle: 'Modifiche non salvate',
   leaveUnsavedConfirm: 'Questo concetto ha modifiche non salvate. Se esci ora, verranno scartate.',
   leaveUnsaved: 'Esci senza salvare',
+  domainGone:
+    'Questo dominio non è più disponibile. Le modifiche potrebbero non essere salvate; copia ciò che ti serve.',
 
   profilesTitle: 'Profili di controllo',
   newProfilePlaceholder: 'Nuovo profilo…',

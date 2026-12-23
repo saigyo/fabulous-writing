@@ -39,6 +39,8 @@ import { MoveDialog } from './MoveDialog'
 
 interface ConceptEntryProps {
   domain: Domain
+  /** The domain has left the list, for example deleted elsewhere. */
+  domainGone?: boolean
   domains: Domain[]
   concept: Concept | null
   newLanguage: Language
@@ -66,6 +68,7 @@ interface EntryError {
 
 export function ConceptEntry({
   domain,
+  domainGone = false,
   domains,
   concept,
   newLanguage,
@@ -301,6 +304,11 @@ export function ConceptEntry({
           </>
         )}
       </div>
+      {domainGone && (
+        <p className="entry-error" role="alert">
+          {m.domainGone}
+        </p>
+      )}
       {errorAt('header')}
       <div className="entry-links">
         <span>{m.alsoInDomains}:</span>
