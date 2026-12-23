@@ -811,14 +811,17 @@ per-profile banner, category checkboxes, and per-rule switches that write throug
 `TerminologyView.tsx` (each a view whose actions are plain fetch-and-mutate calls, not
 the document autosave path) share one error-surfacing hook,
 `hooks/useCrudError.ts`: `useCrudError(format)` returns `{ error, run, fail, clear }`,
-where `run(action)` wraps an async mutation, formatting any thrown error via `format`
-and clearing it on success, while `fail(message)`/`clear()` let a caller with its own
+where `run(action)` wraps an async mutation and formats any thrown error via `format`,
+or via the formatter given as its second argument. A success clears the message only if
+no failure was reported since that action started: of two actions under way, the success
+of one never hides the failure of the other, while a successful retry still clears the
+message it started with. `fail(message)`/`clear()` let a caller with its own
 try/catch (e.g. a load path that uses a different message formatter than the save path)
 drive the same error state directly. `RulesView.tsx` routes **both** its load effect and
 its save path through one `useCrudError` instance (`fail` on load failure, `clear` on
-load start and on save success) so the single error slot cross-clears exactly as before
-the views were split apart — a stale load error doesn't survive a successful save, and a
-stale save error doesn't survive a language switch that starts a new load. `TerminologyView.tsx`
+load start and on save success) so the two share one error slot — a load error that was
+there before a save doesn't survive its success (one that arrives during the save does),
+and a stale save error doesn't survive a language switch that starts a new load. `TerminologyView.tsx`
 gained the same `{ error, run }` surface (previously it had none, so a failed
 create/rename/delete of a domain failed silently); `ProfilesView.tsx` was
 already error-surfaced and now shares the same hook rather than its own copy.
