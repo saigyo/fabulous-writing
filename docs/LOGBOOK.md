@@ -6020,3 +6020,26 @@ Frontend 1449 passed (1421 before), embed bundle check clean. Each new rule
 was removed once to see its test fail. The final review and Copilot found
 nothing that blocks a merge; two one-line findings of the final review are
 fixed here, two older problems are #253. Not tried in a real browser.
+
+## 2026-12-23 — Terminology view: failed domain refetch, Enter in the new-domain field (PR #254)
+
+The two older problems the final review of #252 had found (#253), built
+from a short spec without a separate plan.
+
+- **Refetch.** Renaming, creating and deleting a domain send the change and
+  fetch the domains again. If only the fetch failed, the view said "Change
+  failed", and a renamed or new domain did not show up. It now puts the
+  change into the list itself (`refreshAfterChange`) and says that the
+  domains could not be loaded. A result from an earlier session stays out.
+- **Enter.** With unsaved changes, Enter in the new-domain field opened the
+  leave question, the focus moved to Cancel, and the same key press
+  activated it. The field prevents the default action. No other field that
+  acts on Enter opens a question.
+
+**Verification**
+
+Frontend 1453 passed; each new rule was removed once to see its test fail.
+Both problems were reproduced in headless Chromium on a scratch server
+first, and the same script passes after the fix. It also covered the open
+entry of #252, which had not been tried in a browser: the text stays, the
+notice shows, leaving asks first and then selects the next domain.
