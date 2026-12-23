@@ -2,6 +2,7 @@ import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from itertools import accumulate
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -129,6 +130,15 @@ def _cover_test(
     ordered = sorted(occurrences, key=lambda o: (o.start, o.end))
     starts = [o.start for o in ordered]
     reach = list(accumulate((o.end for o in ordered), max))
+    # For each occurrence the nearest earlier one that ends later, or -1.
+    longer_before: list[int] = []
+    open_ones: list[tuple[int, int]] = []
+    for index, occurrence in enumerate(ordered):
+        end = occurrence.end
+        while open_ones and open_ones[-1][0] <= end:
+            open_ones.pop()
+        longer_before.append(open_ones[-1][1] if open_ones else -1)
+        open_ones.append((end, index))
 
     def covered(
         start: int, end: int, equal_counts: bool, protects: Callable[[_Occurrence], bool]
@@ -136,8 +146,11 @@ def _cover_test(
         index = bisect_right(starts, start) - 1
         while index >= 0 and reach[index] >= end:
             found = ordered[index]
-            longer = found.start < start or found.end > end
-            if found.end >= end and (longer or equal_counts) and protects(found):
+            if found.end < end:
+                # nothing between here and the next longer one reaches further
+                index = longer_before[index]
+                continue
+            if (found.start < start or found.end > end or equal_counts) and protects(found):
                 return True
             index -= 1
         return False
@@ -211,23 +224,40 @@ def _plain_term(text: str) -> str:
     return _one_space(text.strip())
 
 
-def _spelled(text: str, finding: Finding, term_text: str) -> str:
-    """The matched text of a hit, without a capital that only the sentence start gave it."""
-    matched = finding.span.text
-    if term_text[0].islower() and _sentence_start(text, finding.span.start):
+class _Spelling(NamedTuple):
+    """How a hit about spelling is written, with whitespace made single."""
+
+    written: str
+    # without a capital that only the sentence start gave it
+    matched: str
+    stored: str
+
+
+def _spelling(text: str, finding: Finding, term_text: str) -> _Spelling:
+    written = _one_space(finding.span.text)
+    stored = _plain_term(term_text)
+    matched = written
+    if stored[0].islower() and _sentence_start(text, finding.span.start):
         matched = matched[0].lower() + matched[1:]
-    return _one_space(matched)
+    return _Spelling(written, matched, stored)
 
 
-def _protector(spellings: tuple[str, ...]) -> Callable[[_Occurrence], bool]:
-    """Whether an occurrence protects a hit that is about how these are spelled."""
+def _protector(
+    spelling: _Spelling | None, plain: Callable[[str], str], fold: Callable[[str], str]
+) -> Callable[[_Occurrence], bool]:
+    """Whether an occurrence protects a hit; `spelling` for a hit about spelling."""
 
     def protects(occurrence: _Occurrence) -> bool:
-        if occurrence.written and occurrence.term.case_sensitive:
+        if spelling is None or (occurrence.written and occurrence.term.case_sensitive):
             return True
-        text = _plain_term(occurrence.term.text)
-        folded = text.casefold()
-        return not any(word not in text and word.casefold() in folded for word in spellings)
+        text = plain(occurrence.term.text)
+        if spelling.written in text:
+            return True
+        folded = fold(text)
+        return not any(
+            word not in text and word.casefold() in folded
+            for word in (spelling.matched, spelling.stored)
+        )
 
     return protects
 
@@ -811,9 +841,9 @@ class _DomainHits:
     casing: list[_Pair] = field(default_factory=list)
     written: list[_Occurrence] = field(default_factory=list)
 
-    def keep(self, text: str, kept: Callable[[Finding, bool, tuple[str, ...]], bool]) -> None:
+    def keep(self, text: str, kept: Callable[[Finding, bool, _Spelling | None], bool]) -> None:
         """Keeps the hits for which `kept` is true, given the hit's own finding, the
-        compound flag and, for a hit about spelling, the matched and the stored text."""
+        compound flag and, for a hit about spelling, how it is written."""
         for pairs, compound in (
             (self.status, False),
             (self.inflected, False),
@@ -825,12 +855,10 @@ class _DomainHits:
                 finding = pair[1] or pair[0]
                 term = self.owner[finding.rule_id][1]
                 # casing hits are found for case-sensitive terms only
-                spelling = not compound and term.case_sensitive
-                words: tuple[str, ...] = ()
-                if spelling:
-                    stored = _plain_term(term.text)
-                    words = (_spelled(text, finding, stored), stored)
-                if kept(finding, compound, words):
+                spelling = None
+                if not compound and term.case_sensitive:
+                    spelling = _spelling(text, finding, term.text)
+                if kept(finding, compound, spelling):
                     left.append(pair)
             pairs[:] = left
 
@@ -971,13 +999,16 @@ class TerminologyChecker:
                 inside_an_address(finding.span.start) or inside_an_address(finding.span.end)
             )
 
+        # a term can cover many hits, and it can be as long as the text
+        plain, fold = cache(_plain_term), cache(str.casefold)
+
         def drop_covered(occurrences: Iterable[_Occurrence]) -> None:
             covered = _cover_test(occurrences)
             for domain in domains:
                 domain.keep(
                     analysis.text,
-                    lambda finding, compound, words: not covered(
-                        finding.span.start, finding.span.end, compound, _protector(words)
+                    lambda finding, compound, spelling: not covered(
+                        finding.span.start, finding.span.end, compound, _protector(spelling, plain, fold)
                     )
                 )
 

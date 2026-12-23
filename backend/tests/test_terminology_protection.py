@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.checkers import term_forms
-from app.checkers.terminology import TerminologyChecker, find_term
+from app.checkers.terminology import TerminologyChecker, _cover_test, find_term
 from app.core.models import Finding, Language
 from app.nlp.analysis import TextAnalysis
 from app.nlp.registry import NlpRegistry
@@ -313,26 +313,19 @@ def test_an_inflected_case_sensitive_term_does_not_judge_the_case(store, nlp_reg
             "Bei github actions läuft es.",
             ["github"],
         ),
-        (
-            [term("GitHub", P, case_sensitive=True)],
-            "github actions",
-            "Bei github actions läuft es.",
-            ["github"],
-        ),
         ([term("&", case_sensitive=True)], "AT&T", "Bei at&t anrufen.", []),
         ([term("&")], "AT&T", "Bei at&t anrufen.", []),
         ([term("mail")], "Mail-Server", "Der mail-server steht.", []),
         (
             [term("Mail", case_sensitive=True, match_compounds=True)],
             "Webmail",
-            "Die Webmail geht.",
+            "Die webmail geht.",
             [],
         ),
     ],
     ids=[
         "other case in the approved term",
         "casing, matched text",
-        "casing, stored text",
         "symbol",
         "symbol, default",
         "default switches",
@@ -347,12 +340,70 @@ def test_what_spells_a_hit_differently_does_not_protect_it(
     assert hits(store, [created, approving(store, approved)], text) == expected
 
 
-def test_an_inflected_hit_is_protected_by_its_stored_spelling(store, nlp_registry) -> None:
+@pytest.mark.parametrize(
+    ("approved", "expected"),
+    [("Vertrag mit Kunden", []), ("vertrag mit Kunden", ["Verträge"])],
+    ids=["as stored", "stored in another case"],
+)
+def test_the_stored_spelling_decides_for_an_inflected_hit(
+    store, nlp_registry, approved, expected
+) -> None:
     ids = [
         forbidding(store, term("Vertrag", case_sensitive=True, match_inflections=True)),
-        approving(store, "Vertrag mit Kunden"),
+        approving(store, approved),
     ]
-    assert hits(store, ids, "Die Verträge mit Kunden gelten.", nlp=nlp_registry) == []
+    assert hits(store, ids, "Die Verträge mit Kunden gelten.", nlp=nlp_registry) == expected
+
+
+@pytest.mark.parametrize(
+    ("entry", "approved", "text"),
+    [
+        (
+            term("office", P, case_sensitive=True),
+            "Microsoft Office",
+            "We use Microsoft Office daily.",
+        ),
+        (term("web", P, case_sensitive=True), "Web Server", "Both Web Servers run."),
+        (term("Docker", P, case_sensitive=True), "docker compose", "Run docker compose now."),
+        (
+            term("user", case_sensitive=True, match_inflections=True),
+            "User Account Control",
+            "User Account Control asks you.",
+        ),
+    ],
+    ids=["casing", "casing, inflected occurrence", "casing, lower-case term", "forbidden"],
+)
+def test_text_written_as_in_the_approved_term_is_protected(
+    store, nlp_registry, entry, approved, text
+) -> None:
+    ids = [
+        domain(store, entry, language=EN),
+        approving(store, approved, language=EN),
+    ]
+    assert hits(store, ids, text, EN, nlp_registry) == []
+
+
+class CountedOccurrence:
+    reads = 0
+
+    def __init__(self, start: int, end: int) -> None:
+        self.start, self._end = start, end
+
+    @property
+    def end(self) -> int:
+        CountedOccurrence.reads += 1
+        return self._end
+
+
+def test_a_long_occurrence_is_found_without_a_walk_over_the_short_ones() -> None:
+    count = 2_000
+    long = CountedOccurrence(0, 8 * count)
+    short = [CountedOccurrence(8 * i, 8 * i + 3) for i in range(count)]
+    covered = _cover_test([long, *short])
+    CountedOccurrence.reads = 0
+    for i in range(count):
+        assert covered(8 * i + 4, 8 * i + 7, False, lambda found: True)
+    assert CountedOccurrence.reads <= 8 * count
 
 
 def test_an_inflected_occurrence_does_not_judge_a_casing_hit(store, nlp_registry) -> None:
