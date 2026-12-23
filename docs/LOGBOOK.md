@@ -5871,3 +5871,72 @@ models turned out to require spaCy 3.5 and 3.0.
 
 The smoke test is nine sentences by a non-native writer. What could not
 be confirmed is listed at the end of the note.
+
+## 2026-12-23 — Terminology T2.0b: protected spans, spaces and capitals of replacements (PR #248)
+Commits: `55d270e`…`c46315b`
+
+Closes #241, the four findings of the owner's trial of T2.0. Spec and plan:
+`docs/superpowers/{specs,plans}/2026-12-22-terminology-t2-0b-protected-spans*`.
+
+**What changed**
+
+- **Approved terms protect their text**, across all checked domains and
+  also in inflected forms: "&" in "AT&T" is no longer reported.
+- **No terminology finding in addresses:** URLs, email addresses, Markdown
+  link targets (`addresses.py`). Link text and title are still checked.
+- **A word that replaces a symbol gets its spaces**: "Müller&Söhne"
+  becomes "Müller und Söhne". The sidebar shows the added space as "␣".
+- **Capitals are kept**: "LOGIN PRÜFEN" becomes "ANMELDUNG PRÜFEN"; an
+  approved term in such a line ("STRASSE" for "Straße") is not reported.
+
+`check_domains` finds the hits of all domains first, drops the protected
+ones, and only then fits suggestions and resolves overlaps.
+
+**Decisions**
+
+- **Owner:** protection goes by the spelling of the longer term; link
+  targets are protected too; inflected approved terms protect, although
+  that needs the language analysis for approved terms. Only the approved
+  terms that can matter for a hit are analysed.
+- **Added to the approved design after the final review:** a spelling
+  finding stays if the approved term has the word only in another case.
+  "e-mail-Adresse" is still reported.
+- **Approved-only concepts cost time now**, because they have to be loaded:
+  10,000 of them 115 to 117 ms instead of 76 ms, above the limit of the
+  spec. Accepted rather than adding a special case.
+- **No-break spaces after a replacement** are tolerated only in and next to
+  the edit. Chromium also rewrites untouched spaces there, so the stricter
+  rule Copilot proposed would report ordinary deletions as failed.
+
+**What the reviews found**
+
+- Plan review: eleven findings, among them two tests that could not fail.
+- Final review: a longer approved term hid spelling findings; a hit in
+  capitals suggested the identical text. The first fix brought two false
+  findings and a quadratic loop, all corrected.
+- Copilot, two rounds, eleven findings, all valid: six on link targets,
+  now one scanner that reads complete links; two on overlaps of one term,
+  resolved before other hits were dropped; `&` and `*` in email addresses;
+  no-break spaces; repeated work per hit in capitals.
+- Automatic security review: the overlap fix made a term of thousands of
+  repeated words slow. Overlapping hits are now collected only for terms
+  of up to ten words. The remaining cost is older and needs a maximum
+  length for terms (#249).
+
+**Verification**
+
+Backend 2807 passed on SQLite and 3509 on Postgres, frontend 1421. Golden
+data: 53 new cases, 344 in total; nine of the 291 old ones change, as the
+spec lists. Browser trial by the assistant on a scratch server, before the
+Copilot fixes; the no-break space rule was tried separately in Chromium. A
+check of 5,000 characters against 10,000 terms takes 56 ms instead of 51
+to 52 ms, one of 100,000 characters with about 7,000 findings 105 to
+112 ms instead of 59 to 72 ms (both measured before the Copilot fixes).
+
+**Known limits**
+
+An inflected approved term does not protect across a line break (#237) or
+without a language model. Host names without a path ("web.de") are no
+addresses. The rules checker and the model checks still look inside
+addresses. A termbase that forbids an old host name no longer catches it
+inside a full URL.
