@@ -197,6 +197,7 @@ export const zh: Messages = {
       : `不属于其他领域的 ${n} 个概念将一并删除。`),
   renameDomainTitle: '重命名领域',
   changeFailed: (error) => `更改失败:${error}`,
+  couldNotLoadDomains: (error) => `无法加载领域:${error}`,
   newConceptTitle: '新概念',
   alsoInDomains: '同时属于的领域',
   addConceptDomain: '+ 添加领域',

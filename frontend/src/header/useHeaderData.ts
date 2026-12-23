@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { getDomains, getLanguages, getProfiles, getProviders, getRouting } from '../api/client'
+import { getLanguages, getProfiles, getProviders, getRouting } from '../api/client'
 import { sessionGeneration } from '../auth/session'
 import { currentGeneration } from '../documents/autosave'
 import {
@@ -7,6 +7,7 @@ import {
   consumeProfileApplySuppression,
 } from '../documents/profileApply'
 import { useStore } from '../state/store'
+import { refreshDomains } from '../terminology/refreshDomains'
 import type { Language } from '../types'
 
 /**
@@ -28,7 +29,7 @@ export function useHeaderData(): void {
     // That flow bumps sessionGeneration() while Header stays mounted
     // (authStatus never leaves 'authenticated', so LoginGate never unmounts
     // it). Without this, a mount-time domains fetch still in flight at that
-    // moment gets discarded by the generation guard below with no
+    // moment gets discarded by refreshDomains()'s generation guard with no
     // replacement ever issued, leaving the domain picker empty for the rest
     // of the session (Copilot round-9 U1). authGeneration is deliberately
     // NOT bumped by logout()/expireSession() (unlike store.user, which also
@@ -39,15 +40,12 @@ export function useHeaderData(): void {
     // routing.py) — refetching them on a same-user re-login is harmless, and
     // a write landing after a session turnover writes the same data the
     // incoming session would fetch, so they stay unguarded. domains are
-    // per-user since M3 (owner-scoped in app/services/terminology.py): a
-    // fetch started under user A must not land in user B's store — the
-    // guard below stays.
-    const { setProviders, setDomains, setLanguages, setRouting } = useStore.getState()
-    const gen = sessionGeneration()
+    // per-user since M3: refreshDomains() guards them itself. Its failure
+    // leaves the list as it is, which is right for a same-user re-login; a
+    // change of user has already emptied it (resetSessionState()).
+    const { setProviders, setLanguages, setRouting } = useStore.getState()
     getProviders().then(setProviders).catch(() => setProviders([]))
-    getDomains()
-      .then((domains) => { if (sessionGeneration() === gen) setDomains(domains) })
-      .catch(() => { if (sessionGeneration() === gen) setDomains([]) })
+    refreshDomains().catch(() => {})
     getLanguages().then(setLanguages).catch(() => {})
     getRouting().then(setRouting).catch(() => setRouting(null))
   }, [store.authGeneration])
@@ -105,9 +103,9 @@ export function useHeaderData(): void {
     // landing mid-request — it is bumped only by logout()/expireSession()
     // (via invalidateDocumentWork()), never by login(), so a same-language
     // A->B login left this check blind to the turnover. sessionGeneration()
-    // (auth/session.ts, the same guard the catalog effect's domains fetch
-    // above uses) bumps on all three transitions, so it is captured too and
-    // checked alongside currentGeneration() below rather than replacing it
+    // (auth/session.ts, the same guard refreshDomains() uses) bumps on all
+    // three transitions, so it is captured too and checked alongside
+    // currentGeneration() below rather than replacing it
     // — the existing synthetic-turnover tests in App.test.tsx exercise the
     // currentGeneration() path directly (via autosave.ts's bumpGeneration())
     // without going through a real login()/logout(), so both guards stay.

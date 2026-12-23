@@ -158,4 +158,31 @@ describe('Header domains-fetch re-fires on same-user re-login (Copilot round-9 U
       ]),
     )
   })
+
+  it('keeps the domains when the refetch after a same-user re-login fails', async () => {
+    const fresh: Domain = { id: 3, name: 'Fresh', description: '', is_global: true }
+    let rejectSecond!: (error: Error) => void
+    const secondFetch = new Promise<Domain[]>((_, reject) => {
+      rejectSecond = reject
+    })
+    let getDomainsCalls = 0
+    vi.spyOn(client, 'getDomains').mockImplementation(() => {
+      getDomainsCalls += 1
+      return getDomainsCalls === 1 ? Promise.resolve([fresh]) : secondFetch
+    })
+    vi.mocked(client.postLogin).mockResolvedValue({
+      token: 'new-token',
+      refresh_token: null,
+      expires_at: null,
+      user: user(),
+    })
+    render(<Header />)
+    await waitFor(() => expect(useStore.getState().domains).toEqual([fresh]))
+    await login('ada@example.com', 'new-password-123')
+    await waitFor(() => expect(getDomainsCalls).toBe(2))
+
+    rejectSecond(new Error('offline'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(useStore.getState().domains).toEqual([fresh])
+  })
 })

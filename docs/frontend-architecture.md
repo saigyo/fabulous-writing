@@ -117,6 +117,7 @@ frontend/src/
 │   ├── termCheck.ts           # logic: which switches a language shows, the notes for a term check answer
 │   ├── useTermCheck.ts        # the debounced term-check request for one open term
 │   ├── TermCheckNotes.tsx     # renders the notes; a recognised part of speech is a button
+│   ├── refreshDomains.ts      # the one ordered domain fetch, shared with the header
 │   └── conceptDraft.ts        # logic: entry state, unsaved counts, problems, request bodies
 ├── admin/                     # AdminView.tsx: user list/create/row-edit, is_admin-gated (M6)
 ├── activity/                  # ActivityView.tsx + StackedBarChart.tsx (B40, #124)
@@ -1116,21 +1117,19 @@ source order, and would stretch the badge across the whole row. `.domain-row
 i18n keys, `globalBadge`/`globalBadgeTitle`, are defined once per locale across all
 seven catalogs.
 
-**The domains-fetch guard**: `getDomains()` populates `store.domains` from two call
-sites, and both capture `sessionGeneration()` before the fetch and check it again before
-writing — see this document's [Authentication](#authentication) section
-("Purge-on-user-change") for why this uses the **auth** counter rather than the document
-one — but the two sites are not identical, and are documented separately below rather
-than as one symmetric pair:
+**The domains-fetch guard**: `terminology/refreshDomains.ts` is the only place that
+fetches the domains into `store.domains`; the `Header`'s mount effect
+(`header/useHeaderData.ts`) and `TerminologyView.tsx` both call it.
 
-- `App.tsx`'s `Header` mount effect guards **both** paths: the resolve writes
-  `setDomains(domains)` only if `sessionGeneration()` still matches, and the `.catch`
-  fallback writes `setDomains([])` under the same check, so a session turnover discards
-  a late rejection exactly like a late success.
-- `TerminologyView.tsx`'s `refreshDomains()` has only a `.then(...)` — no `.catch` at
-  all. Its success write is guarded the same way as `Header`'s, but a rejection is
-  simply left unhandled: nothing resets `store.domains` on that path, guarded or not,
-  because there is no fallback write there to guard.
+- It captures `sessionGeneration()` before the fetch and drops an answer or a failure
+  that arrives after it changed — see this document's [Authentication](#authentication)
+  section ("Purge-on-user-change") for why this uses the **auth** counter rather than the
+  document one.
+- Only the latest request's answer is applied, whoever started it. A superseded call
+  settles with the latest one, success or failure.
+- A failure leaves the list as it is. The header ignores it; the terminology view shows
+  `couldNotLoadDomains`. Emptying the list is not needed: logout, session expiry and a
+  login as another user do that in `resetSessionState()` before the next fetch.
 
 Before M3, domains were shared, unowned data, so a stale write here was harmless by
 construction — the in-code comment on `App.tsx`'s effect used to say exactly that ("no
@@ -1138,8 +1137,8 @@ generation guard needed"). M3 made that reasoning obsolete the moment domains ga
 `owner_id`: an unguarded write landing after a user change would show the *previous*
 account's private domain names to whoever is now logged in. The stale comment was the
 trigger for a wider audit (`grep -rn "getDomains("` and `grep -rn "No generation guard"`
-across `frontend/src`) that confirmed these were the only two call sites and the only
-stale comment of that shape in the tree.
+across `frontend/src`) that found no other unguarded call site and no other stale comment
+of that shape.
 
 Both mount effects also re-run on more than just mount: each depends on `store`'s
 `authGeneration` counter (`state/store.ts`) — bumped only by `login()` on every commit,
@@ -1782,15 +1781,12 @@ them to leak. **Domains moved out of that group once M3 gave them an owner.** A
 domains fetch that resolves after the caller has changed is a real leak now (another
 account's domain names landing in the new caller's UI), but it is not *document*-scoped
 either — nothing about it belongs to the currently open document — so it is guarded by
-the separate **auth** counter (`sessionGeneration()`, above) rather than this one: both
-`App.tsx`'s `Header` mount effect and `terminology/TerminologyView.tsx`'s
-`refreshDomains()` capture `gen = sessionGeneration()` before the `GET /api/domains`
-call and only call `setDomains(...)` if `sessionGeneration() === gen` still holds — on
-`Header`'s resolve *and* its `.catch` fallback, but `refreshDomains()` has no `.catch`
-to guard in the first place, so its check applies to the resolve path alone; see
+the separate **auth** counter (`sessionGeneration()`, above) rather than this one:
+`terminology/refreshDomains.ts` captures it before the `GET /api/domains` call and drops
+an answer or a failure once it has changed; see
 [`is_global` affordances and the domains-fetch
 guard](#is_global-affordances-and-the-domains-fetch-guard) above for the full picture,
-including why both effects also re-fire on a same-user re-login.
+including why the effects that call it also re-fire on a same-user re-login.
 
 `login()` leaving the **document** counter alone is deliberate, not an oversight:
 in-flight document work must survive a same-user re-login, which is exactly what the

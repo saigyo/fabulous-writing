@@ -214,6 +214,7 @@ export const es: Messages = {
         : `Se eliminan ${n} conceptos que no están en ningún otro dominio.`),
   renameDomainTitle: 'Renombrar dominio',
   changeFailed: (error) => `No se pudo aplicar el cambio: ${error}`,
+  couldNotLoadDomains: (error) => `No se pudieron cargar los dominios: ${error}`,
   newConceptTitle: 'Nuevo concepto',
   alsoInDomains: 'También en los dominios',
   addConceptDomain: '+ Añadir dominio',
