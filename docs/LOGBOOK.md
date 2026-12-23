@@ -5955,3 +5955,29 @@ had opened neither a PR nor an alert. This PR moves ws to 8.23.4 in both
 lockfiles. It is a development dependency of happy-dom, so no release is
 needed for it. Frontend 1421 and extension 261 tests pass, and `npm audit`
 is clean in both projects.
+
+## 2026-12-23 — v0.10.0 rollout: inflected matching and protected spans deployed (PR #251)
+
+Minor release for PR #231, #236, #239 and #248, plus the dependency
+updates #245, #246 and #250. All checks on main were green before the tag.
+Tag push → release workflow → GitHub release.
+
+Schema change: `concept_terms` gains `match_inflections` and
+`match_compounds`. The owner ran `init-db` under the admin DSN and then
+`fly deploy --ha=false -c deploy/fly/fly.toml`, without a stop. Rehearsed
+before on SQLite with the v0.9.0 code: it keeps reading and writing terms
+once the columns exist, and 0.10.0 refuses to start without them.
+
+TLS 1.3 only: fly.toml had restricted port 443 to TLS 1.3 since Fly
+release v16 (2026-12-03), as an uncommitted `[[services.ports]]` block.
+That gave the machine a second service on port 443 without an internal
+port. The proxy log shows one refused connection to port 8080, where the
+app does not listen, on the morning of the rollout; the second service is
+the likely cause. The setting is now `[http_service.tls_options]`, pinned
+by a test.
+
+Verified: single machine (Fly release v17), started, checks 1/1, one
+service, image 0.10.0 with the digest of the GHCR linux/amd64 entry,
+`/api/health` 200 reporting 0.10.0, TLS 1.2 refused and TLS 1.3 accepted.
+The new terminology functions were not tried on the live app from this
+side.
