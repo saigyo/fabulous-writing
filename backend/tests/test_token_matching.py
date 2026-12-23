@@ -14,6 +14,7 @@ from app.checkers.token_matching import (
     TokenMatchers,
     phrase_matches,
     plain_words,
+    without_overlaps,
 )
 from app.services.seed import DEFAULT_TERMS
 from tests import terminology_golden as golden
@@ -100,14 +101,19 @@ def _texts(matchers: PlainMatchers, text: str, group: int = 0) -> list[str]:
         ("e-mail", "an e - mail", []),
         ("Mail", "Die E-Mail, die E-Mails", ["Mail"]),
         ("&", "Müller & Söhne, AT&T", ["&", "&"]),
-        ("sehr sehr", "sehr sehr sehr gut", ["sehr sehr"]),
-        ("sehr sehr", "sehr sehr sehr sehr", ["sehr sehr", "sehr sehr"]),
+        ("sehr sehr", "sehr sehr sehr gut", ["sehr sehr", "sehr sehr"]),
         ("Passwort ", "Neues Passwort.", ["Passwort"]),
         ("State\u00a0of\u00a0the\u00a0Art", "State of the Art", ["State of the Art"]),
     ],
 )
 def test_plain_matchers_table(term: str, text: str, expected: list[str]) -> None:
     assert _texts(PlainMatchers([("LOWER", [term])]), text) == expected
+
+
+def test_without_overlaps_keeps_the_first_hit_of_each_term() -> None:
+    hits = [(0, 0, 3), (0, 2, 5), (0, 3, 6), (1, 2, 5), (0, 6, 9)]
+    kept = [(0, 0, 3), (0, 3, 6), (1, 2, 5), (0, 6, 9)]
+    assert without_overlaps(hits, lambda hit: hit) == kept
 
 
 def test_plain_matchers_whitespace_rule_comes_before_overlap() -> None:
@@ -315,20 +321,10 @@ def test_ignore_case_agrees_with_the_regex_engine_for_every_character() -> None:
                 assert ignore_case(other) == key, hex(code)
 
 
-class _Counted(tuple):  # type: ignore[type-arg]
-    compared = 0
-
-    def __ne__(self, other: object) -> bool:
-        type(self).compared += 1
-        return tuple(self) != other
-
-
-def test_a_repeated_word_compares_whitespace_only_for_the_hits_it_keeps() -> None:
-    # A term of one repeated word matches at every position. Comparing the whitespace
-    # of every such candidate is quadratic; a time bound for it failed on a loaded runner.
-    term = " ".join(["a"] * 2000)
-    matchers = PlainMatchers([("LOWER", [term])])
-    matchers._gaps[0][0] = _Counted(matchers._gaps[0][0])
-    hits = matchers.hits(" ".join(["a"] * 4000))[0]
-    assert [(s, e) for _, s, e in hits] == [(0, 3999), (4000, 7999)]
-    assert _Counted.compared == 2
+def test_a_long_term_of_one_repeated_word_is_cheap() -> None:
+    # It matches at every position, and each time the whitespace is compared.
+    matchers = PlainMatchers([("LOWER", [" ".join(["a"] * 2000)])])
+    assert isinstance(matchers._gaps[0][0], bytes)
+    (hits,) = matchers.hits(" ".join(["a"] * 4000))
+    assert len(hits) == 2001
+    assert hits[0] == (0, 0, 3999)

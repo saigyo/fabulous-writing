@@ -85,6 +85,27 @@ def test_a_partial_overlap_does_not_protect(store) -> None:
     assert hits(store, ids, "Please log in time.", EN) == ["log in"]
 
 
+def test_overlapping_occurrences_of_an_approved_term_all_protect(store) -> None:
+    ids = [forbidding(store, term("ha")), approving(store, "ha ha")]
+    assert hits(store, ids, "Er rief ha ha ha und ha.") == ["ha"]
+
+
+def test_a_protected_hit_does_not_hide_an_overlapping_one_of_its_term(store) -> None:
+    ids = [forbidding(store, term("ha ha")), approving(store, "oh ha ha")]
+    (finding,) = findings(store, ids, "Er rief oh ha ha ha.")
+    assert finding.span.start == 14
+
+
+def test_of_overlapping_hits_of_one_term_the_first_is_reported(store) -> None:
+    found = findings(store, [forbidding(store, term("ha ha"))], "Er rief ha ha ha.")
+    assert [finding.span.start for finding in found] == [8]
+
+
+def test_of_overlapping_casing_hits_of_one_term_the_first_counts(store) -> None:
+    approved = approving(store, term("Ha Ha", P, case_sensitive=True))
+    assert hits(store, [approved], "Er rief Ha Ha ha.") == []
+
+
 def test_an_approved_term_of_the_same_concept_protects(store) -> None:
     created = store.create_domain("Dev", owner_id=None).id
     add_concept(

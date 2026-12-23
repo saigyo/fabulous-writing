@@ -915,11 +915,12 @@ Matching:
   `LOWER`; 2 approved (every enforced preferred and admitted term), compared by `LOWER`. The
   hits of group 2 are the places where an approved term is written; those of case-sensitive
   terms are also checked for casing. Which terms take part is decided by `_entry`; a section
-  with approved terms only takes part. Two rules then drop hits (`PlainMatchers.hits`), in
-  this order: the **whitespace rule** (between two neighbouring words of a hit the text has
-  whitespace if and only if the term has whitespace there, so "in Betrieb" matches across a
-  double space or a line break and "z.B." does not match "z. B.") and the **same-term
-  overlap** (of two overlapping hits of the same term the one that starts first is kept).
+  with approved terms only takes part. The **whitespace rule** (`PlainMatchers.hits`) keeps
+  a hit if between two neighbouring words the text has whitespace exactly where the term has
+  it, so "in Betrieb" matches across a double space or a line break and "z.B." does not match
+  "z. B.". The **same-term overlap** (`without_overlaps`) keeps, of overlapping hits of one
+  term, the one that starts first. It applies to casing hits at once and to status hits only
+  after the protected ones are dropped; an approved term protects everywhere it is written.
   Status findings of groups 0 and 1 are merged into the order "entry by entry, term by term,
   then start", as before. **Japanese and Chinese** use the same groups and matchers, with
   the token texts of `make_doc(term.text)` as the term's words and `analysis.tokens()` as
@@ -1009,8 +1010,8 @@ hit that covers the whole address is kept, so a domain can forbid an address its
 | URL | a scheme followed by `://` |
 | Web address without scheme | `www.` at the start of a word, followed by a letter or digit |
 | Host with path | a lower-case host name with a dot and a last part of two or more letters, directly followed by `/` |
-| Email address | a local part, `@`, a host name with a dot |
-| Markdown link target | the target in `[text](target)` and in `[name]: target` at the start of a line, also as `<target>`; a definition only with nothing but a title after its target and a name that does not start with `^` |
+| Email address | a local part of letters, digits and `.%+'&*_-`, then `@` and a host name with a dot |
+| Markdown link target | the target in `[text](target)`, if the link is complete on its line, and in `[name]: target` at the start of a line, also as `<target>`; a definition only with nothing but a title after its target and a name that does not start with `^` |
 
 A bare host name ("web.de") is not an address, and the text and title of a link are checked.
 A URL, web address or host with path ends at whitespace, at `<`, `>`, `"`, `` ` ``, `|` or a
@@ -1092,7 +1093,7 @@ matcher for its one draft term and does not use the cache.
   relevant; each costs about 1 ms of analysis once per process.
 - Host names in capitals with a path ("GitHub.com/login"), names of link definitions
   (`[text][login]`) and a Japanese or Chinese part of a URL are not recognised as addresses.
-  Neither is the target of a link or definition whose title contains an escaped quote.
+  Neither is a link target with more than eight nested brackets.
 - A lower-case file or package name followed by a slash ("node.js/login") is taken for a
   host with path.
 - A replaced symbol in a hyphenated word gets spaces: "F&E-Abteilung" becomes "F und

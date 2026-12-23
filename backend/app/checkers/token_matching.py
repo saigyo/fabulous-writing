@@ -2,7 +2,7 @@ import _sre
 import re
 import threading
 from collections import OrderedDict
-from collections.abc import Callable, Hashable, Sequence
+from collections.abc import Callable, Hashable, Iterable, Sequence
 from functools import lru_cache
 from re._casefix import _EXTRA_CASES
 from typing import Any, NamedTuple, TypeVar
@@ -70,11 +70,25 @@ class TokenMatchers:
         )
 
 
+def without_overlaps(
+    hits: Iterable[T], place: Callable[[T], tuple[Hashable, int, int]]
+) -> list[T]:
+    """Of overlapping hits of one term the first; `place` gives term, start and end."""
+    kept = []
+    last_end: dict[Hashable, int] = {}
+    for hit in hits:
+        term, start, end = place(hit)
+        if start >= last_end.get(term, 0):
+            last_end[term] = end
+            kept.append(hit)
+    return kept
+
+
 class PlainMatchers:
     def __init__(self, groups: Sequence[tuple[str, Sequence[str]]]) -> None:
         words = [[plain_words(text) for text in texts] for _, texts in groups]
         self._gaps = [
-            [tuple(b.start != a.end for a, b in zip(w, w[1:])) for w in group] for group in words
+            [bytes(b.start != a.end for a, b in zip(w, w[1:])) for w in group] for group in words
         ]
         self._tokens = TokenMatchers(
             [
@@ -85,28 +99,23 @@ class PlainMatchers:
         )
 
     def hits(self, text: str) -> list[list[tuple[int, int, int]]]:
+        """Per group (term, start, end), sorted, with overlapping hits of one term."""
         from spacy.tokens import Doc
 
         words = plain_words(text)
         if not words:
             return [[] for _ in self._gaps]
         doc = Doc(_vocab(ignore_case), words=[word.text for word in words])
-        spaced = [b.start != a.end for a, b in zip(words, words[1:])]
-        result = []
-        for group, gaps in enumerate(self._gaps):
-            hits = []
-            last_end: dict[int, int] = {}
-            for term, start, end in self._tokens.matches(group, doc):
-                # The overlap test first: it is cheap, and a long term of one repeated
-                # word matches at every position.
-                if start < last_end.get(term, 0):
-                    continue
-                if gaps[term] != tuple(spaced[start : end - 1]):
-                    continue
-                last_end[term] = end
-                hits.append((term, words[start].start, words[end - 1].end))
-            result.append(hits)
-        return result
+        # As bytes, because a long term of one repeated word matches at every position.
+        spaced = bytes(b.start != a.end for a, b in zip(words, words[1:]))
+        return [
+            [
+                (term, words[start].start, words[end - 1].end)
+                for term, start, end in self._tokens.matches(group, doc)
+                if spaced.startswith(gaps[term], start)
+            ]
+            for group, gaps in enumerate(self._gaps)
+        ]
 
 
 class MatcherCache:
