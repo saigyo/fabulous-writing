@@ -146,6 +146,11 @@ original rows are gone afterwards; their content lives in the concept
 tables. The import tool (`import-to-postgres`) initialises the stores on
 its source file, so it removes the table from that file too.
 
+**Upgrade to 0.10.0.** `init-db` adds the columns `match_inflections` and
+`match_compounds` to `concept_terms`. Run it before the deploy: without the
+columns the new release refuses to start. No stop is needed, because 0.9.0
+keeps working with them.
+
 ## 4. Operational notes
 
 **Lifecycle: always-on (since 2026-08-22).** The first rollout ran
