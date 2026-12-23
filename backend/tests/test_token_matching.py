@@ -321,10 +321,26 @@ def test_ignore_case_agrees_with_the_regex_engine_for_every_character() -> None:
                 assert ignore_case(other) == key, hex(code)
 
 
-def test_a_long_term_of_one_repeated_word_is_cheap() -> None:
-    # It matches at every position, and each time the whitespace is compared.
-    matchers = PlainMatchers([("LOWER", [" ".join(["a"] * 2000)])])
-    assert isinstance(matchers._gaps[0][0], bytes)
-    (hits,) = matchers.hits(" ".join(["a"] * 4000))
-    assert len(hits) == 2001
-    assert hits[0] == (0, 0, 3999)
+class _Counted(tuple):  # type: ignore[type-arg]
+    compared = 0
+
+    def __ne__(self, other: object) -> bool:
+        type(self).compared += 1
+        return tuple(self) != other
+
+
+def test_a_repeated_word_compares_whitespace_only_for_the_hits_it_keeps() -> None:
+    # A term of one repeated word matches at every position. Comparing the whitespace
+    # of every such candidate is quadratic; a time bound for it failed on a loaded runner.
+    term = " ".join(["a"] * 2000)
+    matchers = PlainMatchers([("LOWER", [term])])
+    matchers._gaps[0][0] = _Counted(matchers._gaps[0][0])
+    hits = matchers.hits(" ".join(["a"] * 4000))[0]
+    assert [(s, e) for _, s, e in hits] == [(0, 3999), (4000, 7999)]
+    assert _Counted.compared == 2
+
+
+@pytest.mark.parametrize(("length", "found"), [(10, 31), (11, 3)])
+def test_only_short_terms_have_overlapping_hits(length: int, found: int) -> None:
+    matchers = PlainMatchers([("LOWER", [" ".join(["a"] * length)])])
+    assert len(matchers.hits(" ".join(["a"] * 40))[0]) == found
