@@ -23,7 +23,13 @@ from app.checkers.term_forms import (
     part_of_speech_of,
     stem_dictionary,
 )
-from app.checkers.token_matching import MATCHERS, PlainMatchers, TokenMatchers, phrase_matches
+from app.checkers.token_matching import (
+    MATCHERS,
+    PlainMatchers,
+    TokenMatchers,
+    phrase_matches,
+    without_overlaps,
+)
 from app.core.models import Category, Finding, Language, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
 from app.nlp.dictionaries import MAX_LOOKUP_WORD, hunspell
@@ -671,7 +677,8 @@ def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
     text, language = analysis.text, analysis.language
     if language not in CJK_LANGUAGES:
         doc = analysis.analysed()
-        (hits,) = PlainMatchers([("LOWER", [term.text])]).hits(text)
+        (found,) = PlainMatchers([("LOWER", [term.text])]).hits(text)
+        hits = without_overlaps(found, lambda hit: hit)
         return [
             _span_hit(
                 text[start:end],
@@ -863,6 +870,11 @@ class _DomainHits:
             pairs[:] = left
 
 
+def _hit_place(pair: _Pair) -> tuple[str, int, int]:
+    finding = pair[1] or pair[0]
+    return finding.rule_id, finding.span.start, finding.span.end
+
+
 def _needles(domains: list[_DomainHits], language: Language) -> Iterator[tuple[str, bool]]:
     """What an approved term has to contain to matter for the hits that are left;
     with True as whole words."""
@@ -1016,6 +1028,9 @@ class TerminologyChecker:
             domain.keep(analysis.text, outside_addresses)
         drop_covered(o for domain in domains for o in domain.written)
         drop_covered(self._inflected_occurrences(analysis, domains))
+        if analysis.language not in CJK_LANGUAGES:
+            for domain in domains:
+                domain.status = without_overlaps(domain.status, _hit_place)
 
     def _inflected_occurrences(
         self, analysis: TextAnalysis, domains: list[_DomainHits]
@@ -1143,7 +1158,7 @@ class TerminologyChecker:
             text,
             (
                 (*groups[2][index], text[start:end], start, end)
-                for index, start, end in hits[2]
+                for index, start, end in without_overlaps(hits[2], lambda hit: hit)
                 if groups[2][index][1].case_sensitive
             ),
             plain=True,
