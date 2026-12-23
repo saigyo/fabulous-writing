@@ -8,16 +8,21 @@ _WWW = re.compile(rf"(?<![^\W{_CJK}])www\.(?=[^\W_])", re.IGNORECASE)
 _HOST_WITH_PATH = re.compile(
     rf"(?<![.-])(?<![^\W{_CJK}])(?:[a-z0-9ß-öø-ÿ-]++\.)++[a-z]{{2,}}+/"
 )
-_LOCAL_CHAR = re.compile(r"[\w.%+'-]")
+_LOCAL_CHAR = re.compile(r"[\w.%+'&*-]")
 _MAIL_HOST = re.compile(r"(?:[^\W_]|-)++(?:\.(?:[^\W_]|-)++)++")
 _TRAILING = ".,;:!?…'*_~"
 _OPENING = {")": "(", "]": "[", "}": "{"}
-_LINK_END = re.compile(r"""[ \t]*+(?:"[^"\n]*+"|'[^'\n]*+'|\([^()\n]*+\))?+[ \t]*+\)""")
-_WORD_RUN = re.compile(r"\S+")
-_ANGLE_TARGET = re.compile(r"\]\(<([^<>\n]*+)>")
+_TITLE = (
+    r"""(?:"(?:\\.|[^"\\\n])*+"|'(?:\\.|[^'\\\n])*+'|\((?:\\.|[^()\\\n])*+\))"""
+)
+_ANGLE_TARGET = r"<((?:\\.|[^<>\\\n])*+)>"
+_LABEL_MARK = re.compile(r"\\[^\w\s]|\[|\]\(?")
+_TARGET_START = re.compile(rf"[ \t]*+(?:{_ANGLE_TARGET})?+")
+_TARGET_PART = re.compile(r"(?:\\[^\w\s]|[^\s()])*+")
+_MAX_NESTED = 8
+_LINK_END = re.compile(rf"[ \t]*+{_TITLE}?+[ \t]*+\)")
 _DEFINITION = re.compile(
-    r"""^\ {0,3}\[(?!\^)[^\]\n]++\]:[ \t]*+(?:<([^<>\n]*+)>|(\S++))[ \t]*+"""
-    r"""(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\))?[ \t\r]*$""",
+    rf"^\ {{0,3}}\[(?!\^)[^\]\n]++\]:[ \t]*+(?:{_ANGLE_TARGET}|(\S++))[ \t]*+{_TITLE}?+[ \t\r]*$",
     re.MULTILINE,
 )
 
@@ -79,7 +84,7 @@ def _in_run(text: str, begin: int, limit: int) -> Iterator[tuple[int, int]]:
     while at != -1:
         host = _MAIL_HOST.match(text, at + 1, limit)
         first = _back(text, at, begin, _LOCAL_CHAR)
-        while first < at and text[first] in "'_":
+        while first < at and text[first] in "'_&*":
             first += 1
         if host and first < at:
             yield first, host.end()
@@ -87,18 +92,50 @@ def _in_run(text: str, begin: int, limit: int) -> Iterator[tuple[int, int]]:
 
 
 def _link_targets(text: str) -> Iterator[tuple[int, int]]:
-    for pattern in (_ANGLE_TARGET, _DEFINITION):
-        yield from (match.span(match.lastindex) for match in pattern.finditer(text))
+    yield from (match.span(match.lastindex) for match in _DEFINITION.finditer(text))
     if "](" not in text:
         return
-    for run in _WORD_RUN.finditer(text):  # run by run keeps the cost linear
-        opened: list[tuple[int, bool]] = []
-        for at in range(run.start(), run.end()):
-            if text[at] == "(":
-                opened.append((at, at > run.start() and text[at - 1] == "]"))
-            elif text[at] == ")" and opened:
-                begin, link = opened.pop()
-                if link:
-                    yield begin + 1, at
-        if _LINK_END.match(text, run.end()):
-            yield from ((begin + 1, run.end()) for begin, link in opened if link)
+    open_labels = 0
+    at = 0
+    while mark := _LABEL_MARK.search(text, at):
+        at = mark.end()
+        if mark.group() == "[":
+            open_labels += 1
+        elif mark.group().startswith("]") and open_labels:
+            open_labels -= 1
+            if mark.group() == "](" and (target := _target(text, at)):
+                begin, end, at = target
+                yield begin, end
+
+
+def _target(text: str, at: int) -> tuple[int, int, int] | None:
+    """Start and end of the link target at `at`, and the end of the link."""
+    start = _TARGET_START.match(text, at)
+    assert start is not None
+    if start.group(1) is not None:
+        (begin, end), after = start.span(1), start.end()
+    elif text.startswith("<", start.end()):
+        return None
+    else:
+        begin = start.end()
+        end = after = _bare_target_end(text, begin)
+        if end < begin:
+            return None
+    closing = _LINK_END.match(text, after)
+    return (begin, end, closing.end()) if closing else None
+
+
+def _bare_target_end(text: str, at: int) -> int:
+    """-1 if a bracket is not closed, or too many are open."""
+    nested = 0
+    while part := _TARGET_PART.match(text, at):
+        at = part.end()
+        bracket = text[at : at + 1]
+        if bracket == "(" and nested < _MAX_NESTED:  # the limit keeps the cost linear
+            nested += 1
+        elif bracket == ")" and nested:
+            nested -= 1
+        else:
+            return -1 if nested else at
+        at += 1
+    return -1

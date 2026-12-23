@@ -267,11 +267,14 @@ part of the address, and the bracket in
 `https://de.wikipedia.org/wiki/Login_(Informatik)` is.
 
 A Markdown target runs to the first whitespace or to the closing bracket
-of the link; brackets inside it are counted. The form `<target>` ends at
-`>` and can contain spaces. A link that is not closed on its line has no
-target.
+of the link; brackets inside it are counted, up to eight deep, and escaped
+ones are not. Spaces before it are skipped. The form `<target>` ends at
+`>` and can contain spaces; its angle brackets are not part of the target.
+A link that is not closed on its line has no target, and neither has a
+`](` without an opening `[` or inside the title of another link.
 
-An email address ends after the last part of its host name. Japanese and
+The local part of an email address can contain `&` and `*`, but does not
+start with them. The address ends after the last part of its host name. Japanese and
 Chinese characters belong to neither its local part nor its host.
 
 ### 7.4 Placement and cost
