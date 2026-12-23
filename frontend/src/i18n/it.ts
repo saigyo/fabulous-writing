@@ -210,6 +210,7 @@ export const it: Messages = {
         : `Vengono eliminati ${n} concetti che non sono in nessun altro dominio.`),
   renameDomainTitle: 'Rinomina dominio',
   changeFailed: (error) => `Modifica non riuscita: ${error}`,
+  couldNotLoadDomains: (error) => `Impossibile caricare i domini: ${error}`,
   newConceptTitle: 'Nuovo concetto',
   alsoInDomains: 'Anche nei domini',
   addConceptDomain: '+ Aggiungi dominio',

@@ -1106,6 +1106,45 @@ describe('TerminologyView domain actions and late answers', () => {
     expect(useStore.getState().domains.map((d) => d.name)).toEqual(['Renamed', 'Private B'])
   })
 
+  async function renameTo(name: string, next: string) {
+    await userEvent.click(within(rowOf(name)).getByTitle(en.renameDomainTitle))
+    const input = screen.getByDisplayValue(name)
+    await userEvent.clear(input)
+    await userEvent.type(input, `${next}{Enter}`)
+  }
+
+  it('says that the domains could not be loaded', async () => {
+    vi.mocked(getDomains).mockRejectedValue(new Error('offline'))
+    render(<TerminologyView />)
+    await screen.findByText(en.couldNotLoadDomains('offline'))
+  })
+
+  it('clears the message about the domains once a rename has refreshed them', async () => {
+    vi.mocked(getDomains).mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(updateDomain).mockResolvedValue({ ...privateA, name: 'Renamed' })
+    render(<TerminologyView />)
+    await screen.findByText(en.couldNotLoadDomains('offline'))
+    vi.mocked(getDomains).mockResolvedValue([{ ...privateA, name: 'Renamed' }, privateB])
+    await renameTo('Private A', 'Renamed')
+    await waitFor(() => expect(screen.queryByText(en.couldNotLoadDomains('offline'))).toBeNull())
+    expect(rowOf('Renamed')).toBeTruthy()
+  })
+
+  it('keeps a failure message when the interface language changes', async () => {
+    vi.mocked(updateDomain).mockRejectedValue(new Error('nope'))
+    render(<TerminologyView />)
+    await screen.findByRole('button', { name: 'alpha' })
+    await renameTo('Private A', 'Renamed')
+    await screen.findByText(en.changeFailed('nope'))
+    const fetches = vi.mocked(getDomains).mock.calls.length
+    await act(async () => {
+      useStore.setState({ uiLocale: 'de' })
+      await tick()
+    })
+    screen.getByText(en.changeFailed('nope'))
+    expect(getDomains).toHaveBeenCalledTimes(fetches)
+  })
+
   it('closes an entry reopened in the domain the concept was removed from', async () => {
     let removed = false
     vi.mocked(getConcepts).mockImplementation(async (domainId: number) =>

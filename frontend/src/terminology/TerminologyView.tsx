@@ -4,24 +4,29 @@ import {
   deleteDomain,
   getConcept,
   getConcepts,
-  getDomains,
   HttpError,
   updateDomain,
 } from '../api/client'
 import { hasFeature } from '../auth/policy'
-import { sessionGeneration } from '../auth/session'
 import { useCrudError } from '../hooks/useCrudError'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
-import { useLocale, useMessages } from '../i18n'
+import { currentMessages, useLocale, useMessages } from '../i18n'
 import { useStore } from '../state/store'
 import type { Concept, Language, TransferOutcome } from '../types'
 import { ConceptEntry } from './ConceptEntry'
 import { ConceptList } from './ConceptList'
+import { refreshDomains } from './refreshDomains'
 
 interface OpenConcept {
   conceptId: number | null
   language: Language
 }
+
+// Not bound to one catalog: `run` must keep its identity when the interface
+// language changes, or the effect that fetches the domains would run again
+// and its success clear an unrelated message.
+const changeFailed = (error: string) => currentMessages().changeFailed(error)
+const couldNotLoadDomains = (error: string) => currentMessages().couldNotLoadDomains(error)
 
 export function TerminologyView() {
   const domains = useStore((s) => s.domains)
@@ -59,7 +64,7 @@ export function TerminologyView() {
   const m = useMessages()
   const locale = useLocale()
   const [listLanguage, setListLanguage] = useState<Language>(locale)
-  const { error, run } = useCrudError(m.changeFailed)
+  const { error, run } = useCrudError(changeFailed)
 
   useEffect(() => {
     if (!unsaved) return
@@ -73,25 +78,9 @@ export function TerminologyView() {
     else action()
   }
 
-  // Only the latest request's answer is applied. A superseded call settles
-  // with the latest one, so a caller that awaits it sees the list applied.
-  const domainsRequestRef = useRef(0)
-  const latestDomainsRef = useRef<Promise<void>>(Promise.resolve())
-  const refreshDomains = useCallback(() => {
-    const gen = sessionGeneration()
-    const requestId = ++domainsRequestRef.current
-    const request: Promise<void> = getDomains().then((domains) => {
-      if (sessionGeneration() !== gen) return
-      if (domainsRequestRef.current !== requestId) return latestDomainsRef.current
-      setDomains(domains)
-    })
-    latestDomainsRef.current = request
-    return request
-  }, [setDomains])
-
   useEffect(() => {
-    void refreshDomains()
-  }, [refreshDomains, authGeneration])
+    void run(refreshDomains, couldNotLoadDomains)
+  }, [run, authGeneration])
 
   useEffect(() => {
     const missing = activeDomainId === null || !domains.some((d) => d.id === activeDomainId)

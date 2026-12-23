@@ -214,6 +214,7 @@ export const fr: Messages = {
         : `${n} concepts qui ne sont dans aucun autre domaine sont supprimés avec lui.`),
   renameDomainTitle: 'Renommer le domaine',
   changeFailed: (error) => `Échec de la modification : ${error}`,
+  couldNotLoadDomains: (error) => `Impossible de charger les domaines : ${error}`,
   newConceptTitle: 'Nouveau concept',
   alsoInDomains: 'Aussi dans les domaines',
   addConceptDomain: '+ Ajouter un domaine',

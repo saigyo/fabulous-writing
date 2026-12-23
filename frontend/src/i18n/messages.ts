@@ -181,6 +181,7 @@ export interface Messages {
   deleteDomainConfirm: (name: string, n: number) => string
   renameDomainTitle: string
   changeFailed: (error: string) => string
+  couldNotLoadDomains: (error: string) => string
 
   // Concept entry
   newConceptTitle: string

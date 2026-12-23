@@ -199,6 +199,7 @@ export const ja: Messages = {
       : `他のドメインに属さない概念 ${n} 件も一緒に削除されます。`),
   renameDomainTitle: 'ドメイン名を変更',
   changeFailed: (error) => `変更に失敗しました: ${error}`,
+  couldNotLoadDomains: (error) => `ドメインを読み込めませんでした: ${error}`,
   newConceptTitle: '新しい概念',
   alsoInDomains: '他のドメイン',
   addConceptDomain: '+ ドメインを追加',
