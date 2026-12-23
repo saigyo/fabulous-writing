@@ -6,8 +6,6 @@ from pydantic import BaseModel, Field, field_validator
 from app.checkers import replacement_en, replacement_ja
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
-    MAX_TERM_CONTEXT,
-    MAX_TERM_TEXT,
     LoneAnalysis,
     analyse_lone,
     part_of_speech_of,
@@ -16,7 +14,14 @@ from app.checkers.term_forms import (
 from app.checkers.terminology import find_term
 from app.core.models import Language
 from app.nlp.dictionaries import hunspell
-from app.services.terminology import ConceptTerm, PartOfSpeech, ProcessStatus, UsageStatus
+from app.services.terminology import (
+    MAX_TERM_CONTEXT,
+    MAX_TERM_TEXT,
+    ConceptTerm,
+    PartOfSpeech,
+    ProcessStatus,
+    UsageStatus,
+)
 
 if TYPE_CHECKING:
     from app.nlp.registry import NlpRegistry

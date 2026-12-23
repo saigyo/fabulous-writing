@@ -19,7 +19,7 @@ from app.services.terminology import (
 )
 from app.services.terminology.store import _validate
 from tests.conftest import DocumentClock
-from tests.terminology_helpers import add_term, changes
+from tests.terminology_helpers import TEXT_LIMITS, add_term, changes, overwrite
 
 ME = Actor(user_id=1, is_admin=False)
 ADMIN = Actor(user_id=1, is_admin=True)
@@ -1037,3 +1037,92 @@ def test_from_term_carries_the_switches_as_set_fields(store):
     _, sec = _switched_section(store)
     given = TermInput.from_term(sec.terms[0])
     assert {"match_inflections", "match_compounds"} <= given.model_fields_set
+
+
+# -- maximum lengths -------------------------------------------------------
+
+
+def section_with(field: str, text: str, **ids) -> SectionInput:
+    if field == "definition":
+        return section(Language.EN, term("a"), definition=text).model_copy(update=ids)
+    return section(Language.EN, term(**{"text": "a", field: text})).model_copy(update=ids)
+
+
+def text_of(concept, field: str) -> str:
+    (sec,) = concept.sections
+    return sec.definition if field == "definition" else getattr(sec.terms[0], field)
+
+
+@pytest.mark.parametrize("character", ["x", "😀"])
+@pytest.mark.parametrize(("field", "limit", "subject"), TEXT_LIMITS)
+def test_a_text_at_its_limit_is_saved(store, d, field, limit, subject, character):
+    created = store.create_concept(d.id, [section_with(field, character * limit)], actor=ME)
+    assert text_of(created, field) == character * limit
+
+
+@pytest.mark.parametrize(("field", "limit", "subject"), TEXT_LIMITS)
+def test_a_text_over_its_limit_is_refused(store, db, d, field, limit, subject):
+    with pytest.raises(TerminologyRuleError) as exc:
+        store.create_concept(d.id, [section_with(field, "x" * (limit + 1))], actor=ME)
+    assert exc.value.rule == "text_too_long"
+    assert str(exc.value) == f"{subject} can have at most {limit} characters."
+    assert concept_count(db) == 0
+
+
+@pytest.mark.parametrize(("field", "limit", "subject"), TEXT_LIMITS)
+def test_saving_a_section_checks_the_lengths(store, c, field, limit, subject):
+    current = c.sections[0]
+    given = section_with(field, "x" * (limit + 1), id=current.id, revision=current.revision)
+    with pytest.raises(TerminologyRuleError) as exc:
+        store.save_section(c.id, given, actor=ME)
+    assert exc.value.rule == "text_too_long"
+    assert store.get_concept(c.id, owner_id=1) == c
+
+
+def test_spaces_at_the_ends_count(store, d):
+    with pytest.raises(TerminologyRuleError) as exc:
+        store.create_concept(d.id, [section(Language.EN, term(f" {'x' * 199} "))], actor=ME)
+    assert exc.value.rule == "text_too_long"
+
+
+def test_a_stored_long_term_blocks_only_its_own_language(store, db, d, c, clock):
+    german = stored_term(add_de(store, c, clock), "Anmeldung")
+    long_text = "x" * 201
+    overwrite(db, "concept_terms", german.id, text=long_text)
+    current = store.get_concept(c.id, owner_id=1)
+
+    saved = store.save_section(
+        c.id, en(current).model_copy(update={"definition": "new"}), actor=ME
+    )
+    assert stored_section(saved, Language.EN).definition == "new"
+    other = store.create_domain("Support", owner_id=1)
+    saved = store.save_concept(
+        c.id, domain_ids=[d.id, other.id], revision=saved.revision, actor=ME
+    )
+    assert saved.domain_ids == [d.id, other.id]
+
+    given = part(saved, Language.DE)
+    with pytest.raises(TerminologyRuleError) as exc:
+        store.save_section(
+            c.id, with_term(given, long_text, usage_status=UsageStatus.ADMITTED), actor=ME
+        )
+    assert exc.value.rule == "text_too_long"
+    saved = store.save_section(c.id, with_term(given, long_text, text="x" * 200), actor=ME)
+    assert stored_section(saved, Language.DE).terms[0].text == "x" * 200
+
+
+def test_a_language_with_a_long_stored_definition_can_be_removed(store, db, c, clock):
+    german = stored_section(add_de(store, c, clock), Language.DE)
+    overwrite(db, "concept_languages", german.id, definition="x" * 2001)
+    current = store.get_concept(c.id, owner_id=1)
+
+    given = removal(current, Language.DE)
+    assert len(given.definition) == 2001
+    saved = store.save_section(c.id, given, actor=ME)
+    assert [s.language for s in saved.sections] == [Language.EN]
+
+
+def test_a_concept_with_a_long_stored_term_can_be_deleted(store, db, c):
+    overwrite(db, "concept_terms", c.sections[0].terms[0].id, text="x" * 201)
+    assert store.delete_concept(c.id, actor=ME) is True
+    assert store.get_concept(c.id, owner_id=1) is None

@@ -500,3 +500,12 @@ def test_row_with_a_variant_that_is_not_a_string_stops_the_migration_naming_the_
     assert isinstance(raised.value.__cause__, ValueError)
     assert count(db, "terms") == 2
     assert count(db, "concepts") == 0
+
+
+def test_a_long_old_row_is_carried_over(db):
+    ids = legacy(db, [Old("Mine", L.EN, "x" * 201, definition="y" * 2001)])
+    store = TerminologyStore(db)
+
+    (concept,) = concepts_in(store, ids["Mine"])
+    assert concept.sections[0].definition == "y" * 2001
+    assert [t.text for t in concept.sections[0].terms] == ["x" * 201]

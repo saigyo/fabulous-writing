@@ -12,6 +12,9 @@ from app.services.ownership import (
 )
 from app.services.terminology import changes, migration, rows, schema
 from app.services.terminology.model import (
+    MAX_FREE_TEXT,
+    MAX_TERM_CONTEXT,
+    MAX_TERM_TEXT,
     Actor,
     Concept,
     Domain,
@@ -56,6 +59,24 @@ def _lock(conn: Any, *, domain_ids: Any = (), concept_ids: Any = ()) -> None:
         conn.execute("UPDATE concepts SET uid = uid WHERE id = ?", (concept_id,))
 
 
+def _check_length(subject: str, text: str, limit: int) -> None:
+    if len(text) > limit:
+        raise TerminologyRuleError(
+            "text_too_long", f"{subject} can have at most {limit} characters."
+        )
+
+
+def _check_lengths(section: SectionInput) -> None:
+    if not section.terms:
+        return  # Removes the section; its definition may be from before the limits.
+    _check_length("A definition", section.definition, MAX_FREE_TEXT)
+    for term in section.terms:
+        _check_length("A term", term.text, MAX_TERM_TEXT)
+        _check_length("An example sentence", term.context, MAX_TERM_CONTEXT)
+        _check_length("A source", term.source, MAX_FREE_TEXT)
+        _check_length("A status reason", term.status_reason, MAX_FREE_TEXT)
+
+
 def _validate(sections: list[SectionInput], current: Concept | None) -> None:
     languages = [s.language for s in sections]
     if len(set(languages)) != len(languages):
@@ -85,6 +106,7 @@ def _validate(sections: list[SectionInput], current: Concept | None) -> None:
                     "duplicate_term", "A term can appear only once in a section."
                 )
             seen_ids.add(term.id)
+        _check_lengths(given_section)
         texts = [t.text for t in given_section.terms]
         if len(set(texts)) != len(texts):
             raise TerminologyRuleError(

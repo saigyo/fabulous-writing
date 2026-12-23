@@ -10,6 +10,7 @@ from app.core.models import Language
 from app.core.permissions import features_for
 from app.services.ownership import GlobalReadOnlyError
 from app.services.terminology import (
+    MAX_FREE_TEXT,
     Actor,
     Concept,
     Domain,
@@ -41,14 +42,14 @@ class DomainUpdate(BaseModel):
 
 class ConceptCreate(BaseModel):
     sections: list[SectionInput]
-    comment: str = ""
+    comment: str = Field(default="", max_length=MAX_FREE_TEXT)
 
 
 class ConceptSave(BaseModel):
     sections: list[SectionInput] = Field(default_factory=list)
     domain_ids: list[int] | None = None
     revision: int | None = None
-    comment: str = ""
+    comment: str = Field(default="", max_length=MAX_FREE_TEXT)
 
     @model_validator(mode="after")
     def _links_need_a_revision(self) -> "ConceptSave":
@@ -62,14 +63,14 @@ class SectionSave(BaseModel):
     revision: int | None = None
     definition: str = ""
     terms: list[TermInput]
-    comment: str = ""
+    comment: str = Field(default="", max_length=MAX_FREE_TEXT)
 
 
 class MergeRequest(BaseModel):
     target_id: int
     preview: bool = False
     basis: TransferBasis | None = None
-    comment: str = ""
+    comment: str = Field(default="", max_length=MAX_FREE_TEXT)
 
     @model_validator(mode="after")
     def _run_needs_a_basis(self) -> "MergeRequest":

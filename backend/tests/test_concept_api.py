@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import create_app
 from tests.conftest import auth_headers, second_user_headers
-from tests.terminology_helpers import changes, post_concept
+from tests.terminology_helpers import TEXT_LIMITS, changes, post_concept
 from tests.test_terminology_api import NO_FEATURES, WITH_FEATURES, _app
 
 
@@ -279,11 +279,18 @@ def _owner_mismatch(client, concept, global_id):
     )
 
 
+def _text_too_long(client, concept, global_id):
+    return _save_language(
+        client, concept, "en", _en_body(concept, [_term("a" * 201, "preferred")])
+    )
+
+
 @pytest.mark.parametrize(
     ("code", "attempt"),
     [
         ("duplicate_text", _duplicate_text),
         ("second_preferred", _second_preferred),
+        ("text_too_long", _text_too_long),
         ("domain_owner_mismatch", _owner_mismatch),
     ],
 )
@@ -295,6 +302,26 @@ def test_rule_violations_are_409_with_their_code(client: TestClient, code, attem
     assert detail["code"] == code
     assert detail["message"]
     assert "part" not in detail
+
+
+@pytest.mark.parametrize(("field", "limit", "subject"), TEXT_LIMITS)
+def test_text_lengths_through_the_api(client: TestClient, field, limit, subject) -> None:
+    concept = _concept(client, _domain(client), preferred="sign in")
+
+    def save(text: str):
+        if field == "definition":
+            body = _en_body(concept, [_term("a")], definition=text)
+        else:
+            body = _en_body(concept, [_term(**{"text": "a", field: text})])
+        return _save_language(client, concept, "en", body)
+
+    refused = save("x" * (limit + 1))
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"]["code"] == "text_too_long"
+    saved = save("x" * limit)
+    assert saved.status_code == 200, saved.text
+    section = saved.json()["sections"][0]
+    assert (section if field == "definition" else section["terms"][0])[field] == "x" * limit
 
 
 @pytest.mark.parametrize(
@@ -412,6 +439,17 @@ def test_comment_reaches_the_change_log(client: TestClient, write) -> None:
     response = write(client, concept, "Style guide 2026")
     assert response.status_code in (200, 201), response.text
     assert changes(client.app.state.db)[-1]["comment"] == "Style guide 2026"
+
+
+@pytest.mark.parametrize(
+    "write", [_comment_on_create, _comment_on_save_concept, _comment_on_save_language]
+)
+def test_comment_has_a_maximum_length(client: TestClient, write) -> None:
+    concept = _concept(client, _domain(client), preferred="sign in")
+    assert write(client, concept, "x" * 2001).status_code == 422
+    accepted = write(client, concept, "x" * 2000)
+    assert accepted.status_code in (200, 201), accepted.text
+    assert changes(client.app.state.db)[-1]["comment"] == "x" * 2000
 
 
 def test_term_endpoints_are_gone(client: TestClient) -> None:

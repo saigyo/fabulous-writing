@@ -513,6 +513,14 @@ Every rule is checked inside the transaction that writes, after the locks below.
   comparison is exact, so wordings that differ only in case are different terms.
 - A section has at most one `active` `preferred` term (`second_preferred`). A candidate
   preferred term does not count.
+- A term has at most 200 characters (`MAX_TERM_TEXT`), an example sentence 1,000
+  (`MAX_TERM_CONTEXT`), a definition, source or status reason 2,000 each (`MAX_FREE_TEXT`);
+  otherwise `text_too_long`. Characters are code points of the text as stored, spaces at the
+  ends included. The check covers every text of a saved section, changed or not. A longer
+  text from before the limits stays stored and searched until its section is saved: moves,
+  merges, deletions, the removal of the language and the term migration do not check it.
+  The limits must not go on `TermInput` or `SectionInput`, which the migration also builds:
+  a long old row would then stop the server from starting.
 - The domains of a save must be visible to the actor (`unknown_domain`) and have the
   concept's owner.
 - Writing to a global concept or domain needs an admin (`GlobalReadOnlyError`), including
@@ -808,10 +816,12 @@ concept the user cannot see. 403 for a write to a global concept by a non-admin
 (`GlobalReadOnlyError`), and, on `POST` only, for a user without the `custom_domains`
 feature (and for a move to a new concept); saving, deleting and merging need no feature. Any `TerminologyRuleError` is a **409 whose
 `detail` is an object**: `code` is the rule name (`conflict`, `duplicate_text`,
-`second_preferred`, `no_section`, `no_domain`, `unknown_domain`, `domain_owner_mismatch`,
+`second_preferred`, `text_too_long`, `no_section`, `no_domain`, `unknown_domain`, `domain_owner_mismatch`,
 `duplicate_language`, `unknown_term`, `duplicate_term`, and for a merge or move `same_concept`, `owner_mismatch`, `outdated`) and `message` is the store's text. An
 out-of-date save (`code: "conflict"`, a `TerminologyConflictError`) adds `part`, the language
-code or `links`, so the screen can say which part changed. The domain endpoints keep their
+code or `links`, so the screen can say which part changed. A `comment` over 2,000 characters
+(`MAX_FREE_TEXT`) is a 422 on every endpoint that takes one, because the change log stores it
+once per entry. The domain endpoints keep their
 text `detail`. `test_concept_api.py` covers each endpoint, the 409 codes and parts, the 403
 cases, ownership (another user gets 404) and that the term endpoints answer 404.
 
@@ -1277,7 +1287,9 @@ limit).
 **Length limits.** A stored term text over 200 characters (`MAX_TERM_TEXT`) is not analysed
 alone, only the sequence as written is kept; a stored example sentence over 1,000
 characters (`MAX_TERM_CONTEXT`) is not analysed at all. The term check accepts at most the
-same lengths (`TermCheckRequest.text` and `.context`). A stored example longer than 1,000
+same lengths (`TermCheckRequest.text` and `.context`). Only texts from before the
+[limits of the store](#what-the-store-enforces) can be longer; the constants are the same,
+from `app/services/terminology/model.py`. A stored example longer than 1,000
 characters therefore makes the editor's term check answer 422, and the editor shows no
 notes for that term.
 

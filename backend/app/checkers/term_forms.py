@@ -7,7 +7,12 @@ from typing import TYPE_CHECKING, Any
 from app.checkers.token_matching import phrase_matches
 from app.core.models import Language
 from app.nlp.dictionaries import STEMS, hunspell
-from app.services.terminology import ConceptTerm, PartOfSpeech
+from app.services.terminology import (
+    MAX_TERM_CONTEXT,
+    MAX_TERM_TEXT,
+    ConceptTerm,
+    PartOfSpeech,
+)
 
 if TYPE_CHECKING:
     from app.nlp.registry import NlpRegistry
@@ -15,9 +20,6 @@ if TYPE_CHECKING:
 INFLECTION_LANGUAGES: frozenset[Language] = frozenset(
     {Language.EN, Language.DE, Language.FR, Language.ES, Language.IT, Language.JA}
 )
-
-MAX_TERM_TEXT = 200
-MAX_TERM_CONTEXT = 1000
 
 POS_TAGS: dict[PartOfSpeech, frozenset[str]] = {
     PartOfSpeech.NOUN: frozenset({"NOUN", "PROPN"}),
