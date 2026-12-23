@@ -752,3 +752,39 @@ describe('createContentEditableAdapter: applyReplacement into an empty field', (
     expect(result).toEqual({ ok: false, text: '' })
   })
 })
+
+// Chromium writes a no-break space for an inserted space at the edge of a
+// text node; happy-dom has no execCommand, so the stub does what it does.
+describe('createContentEditableAdapter: applyReplacement with spaces written as no-break spaces', () => {
+  function stubInsert(root: HTMLElement, written: string) {
+    const doc = document as { execCommand?: unknown }
+    doc.execCommand = () => {
+      root.firstElementChild!.textContent = written
+      return true
+    }
+    return () => { delete doc.execCommand }
+  }
+
+  it('reports ok:true and returns the text as the DOM has it', () => {
+    const root = rootWith('<div>Müller&Söhne</div>')
+    const adapter = makeAdapter(root)
+    const restore = stubInsert(root, 'Müller\u00a0und\u00a0Söhne')
+    try {
+      expect(adapter.applyReplacement(6, 7, ' und ', '&'))
+        .toEqual({ ok: true, text: 'Müller\u00a0und\u00a0Söhne' })
+    } finally {
+      restore()
+    }
+  })
+
+  it('still reports ok:false for another difference', () => {
+    const root = rootWith('<div>Müller&Söhne</div>')
+    const adapter = makeAdapter(root)
+    const restore = stubInsert(root, 'Müller\u00a0und\u00a0Sohne')
+    try {
+      expect(adapter.applyReplacement(6, 7, ' und ', '&').ok).toBe(false)
+    } finally {
+      restore()
+    }
+  })
+})

@@ -274,7 +274,9 @@ export function createContentEditableAdapter(
       // synthetic-newline layout even when the visible characters end up
       // right, so the full compare reports ok:false there as well.
       map = buildSegmentMap(root)
-      const ok = map.text === text.slice(0, from) + insert + text.slice(to)
+      // Chromium writes a no-break space for an inserted space at the edge of a text node.
+      const spaced = (value: string) => value.replaceAll('\u00a0', ' ')
+      const ok = spaced(map.text) === spaced(text.slice(0, from) + insert + text.slice(to))
       root.scrollTop = scrollTop
       root.scrollLeft = scrollLeft
       if (prev instanceof HTMLElement && prev !== root) prev.focus({ preventScroll: true })
