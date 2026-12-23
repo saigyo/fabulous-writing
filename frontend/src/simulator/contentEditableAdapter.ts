@@ -275,7 +275,9 @@ export function createContentEditableAdapter(
       // right, so the full compare reports ok:false there as well.
       map = buildSegmentMap(root)
       // Chromium writes a no-break space for an inserted space at the edge of a text node.
-      const spaced = (value: string) => value.replaceAll('\u00a0', ' ')
+      // An unchanged text is compared exactly: there a no-break space can be the whole edit.
+      const spaced = (value: string) =>
+        map.text === text ? value : value.replaceAll('\u00a0', ' ')
       const ok = spaced(map.text) === spaced(text.slice(0, from) + insert + text.slice(to))
       root.scrollTop = scrollTop
       root.scrollLeft = scrollLeft

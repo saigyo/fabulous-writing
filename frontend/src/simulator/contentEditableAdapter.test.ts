@@ -777,6 +777,17 @@ describe('createContentEditableAdapter: applyReplacement with spaces written as 
     }
   })
 
+  it('reports ok:false for a reverted change of a space into a no-break space', () => {
+    const root = rootWith('<div>10 %</div>')
+    const adapter = makeAdapter(root)
+    const restore = stubInsert(root, '10 %')
+    try {
+      expect(adapter.applyReplacement(2, 3, '\u00a0', ' ')).toEqual({ ok: false, text: '10 %' })
+    } finally {
+      restore()
+    }
+  })
+
   it('still reports ok:false for another difference', () => {
     const root = rootWith('<div>Müller&Söhne</div>')
     const adapter = makeAdapter(root)
