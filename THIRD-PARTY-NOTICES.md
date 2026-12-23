@@ -10230,7 +10230,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### @codemirror/lang-markdown 6.5.2
+### @codemirror/lang-markdown 6.5.3
 
 License: MIT
 
@@ -10398,7 +10398,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### @codemirror/view 6.43.15
+### @codemirror/view 6.44.2
 
 License: MIT
 
@@ -10650,7 +10650,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### @types/react 19.3.0
+### @types/react 19.3.3
 
 License: MIT
 
