@@ -665,7 +665,9 @@ branch therefore checks the target `Range`'s own text length against the request
 `execCommand` branch itself stays unguarded, because Chrome's real editing pipeline
 already handles a cross-block edit the way a user's typing-over-selection would, and
 post-verification is the arbiter there. That post-verification re-extracts the text
-after *any* successful path and checks it against the expected result; a mismatch —
+after *any* successful path and checks it against the expected result, counting a
+no-break space as a space (Chromium writes one for an inserted space at the edge of a
+text node); a mismatch —
 including a framework that synchronously rewrote the result from its own model — returns
 `ok: false` with the real post-edit text, so the embed re-syncs from the echo instead of
 desyncing. Degrade gracefully, never corrupt.

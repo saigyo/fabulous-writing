@@ -391,6 +391,10 @@ approved and one of those is relevant for a hit.
 - **Not covered by the bound:** 10,000 concepts with one approved term each and nothing
   relevant, checked together with a domain of one forbidden term (English): 76 ms on `main`,
   115 to 117 ms after. `_entry` now builds an entry for each of these sections.
+- **Long texts** (after the review fixes): 100,000 characters with about 6,900 findings,
+  terminology checker without a model, median of three runs: 62 ms (German) and 70 ms
+  (English) on `main`, 106 and 106 ms after. "10,000 approved, following" is unchanged by
+  the fixes (about 61 ms before and after them, `main` 56 ms).
 
 ## Reviews
 
