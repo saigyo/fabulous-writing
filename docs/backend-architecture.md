@@ -972,8 +972,17 @@ hit (`_drop_protected`, `_cover_test`); a partial overlap protects nothing, and 
 equal length neither, so a wording that one concept prefers and another forbids is still
 reported. A compound hit covers the whole word although the forbidden term is only a part of
 it, so there an occurrence of equal length protects too ("Vertragspartner" approved against
-"Vertrag"). Case is ignored, also for a case-sensitive approved term: in "at&t" the "&" is
-not reported, and "at&t" gets the casing finding for "AT&T".
+"Vertrag"). Case is ignored in the search for an occurrence: in "at&t" the "&" is not
+reported, and "at&t" gets the casing finding for "AT&T".
+
+A casing hit, and an exact or base-form hit of a case-sensitive term, is about spelling (a
+compound hit never is). An occurrence covers such a hit only if the approved term is
+case-sensitive and the occurrence is a written one, so that its own casing check judges the
+text, or if the approved term does not have the word only in another case (`_protector`):
+neither the matched text of the hit nor the stored text of its term may be in the approved
+term only when case is ignored. So "e-mail" is still reported in "e-mail-Adresse" when
+"E-Mail-Adresse" is approved without case sensitivity. One covering occurrence that
+qualifies is enough.
 
 An approved term also protects where it stands in an inflected form ("user accounts" for
 "user account"). This needs a model, applies to the languages of the base-form pass and does
@@ -1018,12 +1027,14 @@ naming the terms as stored, and suggestions that become equal are shown once.
 - For a hit in capitals the suggestions are put in capitals, unless one of its words has a
   fixed spelling: a capital after the first letter and also a lower-case letter ("iPhone",
   "GitHub"). Such a suggestion stays as it is as a whole.
-- A hit in capitals that equals an approved term of the same section, that term put in
-  capitals by the same rule, is dropped ("ß", "ẞ" and "SS" count as equal): "DIE STRASSE IST
+- A hit in capitals whose text, or whose reported term put in capitals, equals an approved
+  term of the same section, that term put in capitals by the same rule, is dropped ("ß", "ẞ"
+  and "SS" count as equal): "DIE STRASSE IST
   LANG." is not reported against "Straße".
 - A suggestion gets a space on a side where it has a word character at that end, the text
   beside the replaced range has one too, and the replaced text has none at that end
-  ("Müller&Söhne" gives " und ").
+  ("Müller&Söhne" gives " und "). A word character is a letter, a digit or a combining mark,
+  not "_".
 
 **Several domains.** `app/api/checks.py` calls `check_domains` once for all of the domains
 and passes the findings of each through `drop_duplicates`, which drops a later domain's
@@ -1070,6 +1081,9 @@ matcher for its one draft term and does not use the cache.
 - A typographic apostrophe is another character than the typewriter apostrophe: "don't" is not
   found in "don’t".
 - A term that ends in a symbol has no boundary on that side: "C++" is also found in "C+++".
+- A case-sensitive lower-case term with `match_inflections` is reported at a sentence start
+  although a lower-case approved term covers it ("User" in "User accounts are new." with
+  "user account" approved): the capital counts as another case.
 - An inflected approved term does not protect across a line break (#237) or in a language
   without an installed model, nor when it contains the reported term in a third form, other
   than the stored and the matched one.
