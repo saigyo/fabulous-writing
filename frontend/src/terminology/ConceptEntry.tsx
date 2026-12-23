@@ -283,7 +283,7 @@ export function ConceptEntry({
             <button
               type="button"
               className="plain-button"
-              disabled={busy || unsaved || !inOtherDomain}
+              disabled={busy || unsaved || domainGone || !inOtherDomain}
               onClick={() =>
                 void attempt('header', async () => {
                   await removeConceptFromDomain(domain.id, conceptId)

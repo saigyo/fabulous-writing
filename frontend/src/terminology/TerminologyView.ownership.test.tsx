@@ -1062,6 +1062,15 @@ describe('TerminologyView domain actions and late answers', () => {
     expect(isSelected('Private B')).toBe(true)
   })
 
+  it('does not offer to remove a concept from a domain that is gone', async () => {
+    vi.mocked(getConcepts).mockResolvedValue([conceptOf(201, 'alpha', [2, 3])])
+    await openAlpha()
+    const remove = () => screen.getByRole('button', { name: en.removeFromDomain }) as HTMLButtonElement
+    expect(remove().disabled).toBe(false)
+    setDomains([privateB])
+    expect(remove().disabled).toBe(true)
+  })
+
   it('asks before leaving a held entry for another domain', async () => {
     await openAlpha('A letter')
     setDomains([privateB])
@@ -1297,7 +1306,7 @@ describe('TerminologyView domain actions and late answers', () => {
   it('says that the domains could not be loaded', async () => {
     vi.mocked(getDomains).mockRejectedValue(new Error('offline'))
     render(<TerminologyView />)
-    await screen.findByText(en.couldNotLoadDomains('offline'))
+    expect((await screen.findByRole('alert')).textContent).toBe(en.couldNotLoadDomains('offline'))
   })
 
   it('clears the message about the domains once a rename has refreshed them', async () => {
