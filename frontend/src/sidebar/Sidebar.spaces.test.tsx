@@ -20,7 +20,7 @@ const finding: Finding = {
   advice: [],
 }
 
-function open(applied: string[] = []) {
+function open(applied: string[] = [], suggestions = finding.suggestions) {
   const port = {
     hasDocument: () => true,
     getText: () => 'Müller&Söhne',
@@ -36,7 +36,7 @@ function open(applied: string[] = []) {
     applyRewrite: () => Promise.resolve('ok' as const),
   } as unknown as DocumentPort
   setDocumentPort(port)
-  const t: TrackedFinding = { finding, from: 6, to: 7 }
+  const t: TrackedFinding = { finding: { ...finding, suggestions }, from: 6, to: 7 }
   useStore.setState({ tracked: [t], selectedId: finding.id })
   render(<Sidebar />)
 }
@@ -90,6 +90,12 @@ describe('spaces of a suggestion in the sidebar', () => {
     const marks = screen.getAllByText('␣')
     expect(marks).toHaveLength(3)
     for (const mark of marks) expect(mark.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('keeps a no-break space in the label and does not mark it', () => {
+    open([], ['\u00a0%', ' z.\u00a0B.\u00a0'])
+
+    expect(suggestionButtons().map((b) => b.textContent)).toEqual(['\u00a0%', '␣z.\u00a0B.\u00a0'])
   })
 
   it('applies the suggestion with its spaces', async () => {

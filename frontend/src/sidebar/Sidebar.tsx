@@ -405,7 +405,7 @@ function SuggestionText({ text }: { text: string }) {
   return (
     <>
       {text.startsWith(' ') && mark}
-      {text.trim()}
+      {text.replace(/^ | $/g, '')}
       {text.endsWith(' ') && mark}
     </>
   )
