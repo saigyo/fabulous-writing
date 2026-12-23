@@ -1,4 +1,7 @@
 from app.services.terminology.model import (
+    MAX_FREE_TEXT,
+    MAX_TERM_CONTEXT,
+    MAX_TERM_TEXT,
     PROCESS_STATUS_ENFORCED,
     Action,
     Actor,
@@ -23,6 +26,7 @@ from app.services.terminology.store import TerminologyStore
 _SEED_DOMAIN_NAME = SEED_DOMAIN_NAME
 
 __all__ = [
+    "MAX_FREE_TEXT", "MAX_TERM_CONTEXT", "MAX_TERM_TEXT",
     "PROCESS_STATUS_ENFORCED", "REQUIRED_SCHEMA", "SCHEMA", "SEED_DOMAIN_NAME",
     "Action", "Actor", "Concept", "ConceptTerm", "Domain", "LanguageSection", "Origin",
     "PartOfSpeech", "ProcessStatus", "SectionInput", "TermInput",

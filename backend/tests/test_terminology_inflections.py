@@ -3,12 +3,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.checkers.term_forms import MAX_TERM_TEXT, TermForms, TermFormsCache
+from app.checkers.term_forms import TermForms, TermFormsCache
 from app.checkers.terminology import TerminologyChecker, _base_form_hits
 from app.core.models import Finding, Language, Severity
 from app.nlp.analysis import TextAnalysis
 from app.nlp.registry import NlpRegistry
 from app.services.terminology import (
+    MAX_TERM_TEXT,
     ConceptTerm,
     PartOfSpeech,
     ProcessStatus,
@@ -16,7 +17,7 @@ from app.services.terminology import (
     TerminologyStore,
     UsageStatus,
 )
-from tests.terminology_helpers import add_concept
+from tests.terminology_helpers import add_concept, overwrite
 
 P, D, F = UsageStatus.PREFERRED, UsageStatus.DEPRECATED, UsageStatus.FORBIDDEN
 DE, ES = Language.DE, Language.ES
@@ -210,11 +211,12 @@ def test_no_analysis_without_qualifying_term(store, nlp_registry):
     assert counting.analyze_calls == 1
 
 
-def test_long_example_is_not_analysed(store, nlp_registry):
+def test_long_example_is_not_analysed(store, db, nlp_registry):
     context = "Wir prüfen die Dateien. " * 50_000
     assert len(context) > 1_000_000
     d = domain(store)
-    add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected("Datei", context=context)])
+    added = add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected("Datei")])
+    overwrite(db, "concept_terms", added.sections[0].terms[1].id, context=context)
     counting = CountingRegistry(nlp_registry)
     text = "Die Datei und die Dateien."
     findings = TerminologyChecker(store, nlp=counting).check(text, DE, d, owner_id=1)
@@ -222,11 +224,12 @@ def test_long_example_is_not_analysed(store, nlp_registry):
     assert context not in counting.analysed
 
 
-def test_long_term_text_is_not_analysed_alone(store, nlp_registry):
+def test_long_term_text_is_not_analysed_alone(store, db, nlp_registry):
     long_text = " ".join(["Datei"] * 60)
     assert len(long_text) > MAX_TERM_TEXT
     d = domain(store)
-    add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected(long_text)])
+    added = add_concept(store, d, language=DE, terms=[term("Dokument", P), inflected("Datei")])
+    overwrite(db, "concept_terms", added.sections[0].terms[1].id, text=long_text)
     counting = CountingRegistry(nlp_registry)
     findings = TerminologyChecker(store, nlp=counting).check(
         "Wir prüfen die Dateien.", DE, d, owner_id=1

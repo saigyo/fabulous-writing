@@ -125,3 +125,20 @@ def _term_body(text: str, usage_status: str, case_sensitive: bool) -> dict:
         "process_status": "active",
         "case_sensitive": case_sensitive,
     }
+
+
+# field, maximum length, how the refusal names it
+TEXT_LIMITS = [
+    ("text", 200, "A term"),
+    ("context", 1000, "An example sentence"),
+    ("source", 2000, "A source"),
+    ("status_reason", 2000, "A status reason"),
+    ("definition", 2000, "A definition"),
+]
+
+
+def overwrite(db, table: str, row_id: int, **fields: str) -> None:
+    """Sets columns past the store, for texts from before the length limits."""
+    columns = ", ".join(f"{name} = ?" for name in fields)
+    with db.connect() as conn:
+        conn.execute(f"UPDATE {table} SET {columns} WHERE id = ?", (*fields.values(), row_id))

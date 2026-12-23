@@ -5,6 +5,10 @@ from pydantic import BaseModel, Field, computed_field, field_validator
 
 from app.core.models import Language
 
+MAX_TERM_TEXT = 200
+MAX_TERM_CONTEXT = 1000
+MAX_FREE_TEXT = 2000
+
 
 class UsageStatus(StrEnum):
     PREFERRED = "preferred"

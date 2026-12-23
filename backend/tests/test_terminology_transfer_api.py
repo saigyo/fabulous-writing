@@ -295,3 +295,21 @@ def test_comment_reaches_the_change_log(client: TestClient) -> None:
     merge_basis = _merge(client, source["id"], target["id"], preview=True).json()["basis"]
     _merge(client, source["id"], target["id"], basis=merge_basis, comment="Merged by decision")
     assert changes(client.app.state.db)[-1]["comment"] == "Merged by decision"
+
+
+@pytest.mark.parametrize("kind", ["merge", "move"])
+def test_comment_of_a_merge_or_move_has_a_maximum_length(client: TestClient, kind: str) -> None:
+    domain_id = _domain(client)
+    source = _concept(client, domain_id, preferred="log in", forbidden=["login"])
+    target = _concept(client, domain_id, preferred="sign in")
+    before = _list(client, domain_id)
+
+    def send(**body):
+        if kind == "merge":
+            return _merge(client, source["id"], target["id"], **body)
+        return _move(client, source["sections"][0]["terms"][1]["id"], target["id"], **body)
+
+    basis = send(preview=True).json()["basis"]
+    assert send(basis=basis, comment="x" * 2001).status_code == 422
+    assert _list(client, domain_id) == before
+    assert send(basis=basis, comment="x" * 2000).status_code == 200

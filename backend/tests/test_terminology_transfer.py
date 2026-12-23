@@ -25,7 +25,7 @@ from app.services.terminology.model import (
     TransferOutdatedError,
 )
 from app.services.terminology.transfer import basis_of
-from tests.terminology_helpers import changes
+from tests.terminology_helpers import changes, overwrite
 
 ME = Actor(user_id=1, is_admin=False)
 ADMIN = Actor(user_id=1, is_admin=True)
@@ -818,3 +818,17 @@ def test_move_and_merge_keep_the_switches(store):
     merged = merge(store, merge_source.id, target.id)
     kept = [t for s in merged.target.sections for t in s.terms if t.text == "Anmeldung"]
     assert kept and all(t.match_inflections and t.match_compounds for t in kept)
+
+
+def test_a_long_stored_term_can_be_moved_and_merged(store, db):
+    d = store.create_domain("Cloud", owner_id=1)
+    first = concept(store, [d.id], section(Language.EN, term("log in"), term("login", UsageStatus.FORBIDDEN)))
+    second = concept(store, [d.id], section(Language.EN, term("sign in")))
+    third = concept(store, [d.id], section(Language.EN, term("sign on")))
+    long_text = "x" * 201
+    overwrite(db, "concept_terms", find(first, "login").id, text=long_text)
+
+    moved = move(store, find(first, "login").id, second.id)
+    assert find(moved.target, long_text).id == find(first, "login").id
+    merged = merge(store, second.id, third.id)
+    assert find(merged.target, long_text).id == find(first, "login").id
