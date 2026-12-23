@@ -1137,7 +1137,9 @@ fetches the domains into `store.domains`; the `Header`'s mount effect
 - Only the latest request's answer is applied, whoever started it. A superseded call
   settles with the latest one, success or failure.
 - A failure leaves the list as it is. The header ignores it; the terminology view shows
-  `couldNotLoadDomains`. Emptying the list is not needed: logout, session expiry and a
+  `couldNotLoadDomains`. After a rename, creation or deletion the view then puts the
+  change into the list itself (`refreshAfterChange`), unless the session has changed since
+  the action started. Emptying the list is not needed: logout, session expiry and a
   login as another user do that in `resetSessionState()` before the next fetch.
 
 Before M3, domains were shared, unowned data, so a stale write here was harmless by
