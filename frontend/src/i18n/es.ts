@@ -292,6 +292,8 @@ export const es: Messages = {
   leaveUnsavedTitle: 'Cambios sin guardar',
   leaveUnsavedConfirm: 'Este concepto tiene cambios sin guardar. Si sales ahora, se descartarán.',
   leaveUnsaved: 'Salir sin guardar',
+  domainGone:
+    'Este dominio ya no está disponible. Es posible que los cambios no se guarden; copia lo que necesites.',
 
   profilesTitle: 'Perfiles de comprobación',
   newProfilePlaceholder: 'Nuevo perfil…',

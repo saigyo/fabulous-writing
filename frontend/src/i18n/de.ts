@@ -290,6 +290,8 @@ export const de: Messages = {
   leaveUnsavedConfirm:
     'Dieses Konzept hat nicht gespeicherte Änderungen. Wenn du jetzt gehst, werden sie verworfen.',
   leaveUnsaved: 'Ohne Speichern verlassen',
+  domainGone:
+    'Diese Domäne ist nicht mehr verfügbar. Änderungen lassen sich möglicherweise nicht mehr speichern; kopiere, was du brauchst.',
 
   profilesTitle: 'Prüfprofile',
   newProfilePlaceholder: 'Neues Profil…',

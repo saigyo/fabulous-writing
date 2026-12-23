@@ -12,7 +12,7 @@ import { useCrudError } from '../hooks/useCrudError'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { currentMessages, useLocale, useMessages } from '../i18n'
 import { useStore } from '../state/store'
-import type { Concept, Language, TransferOutcome } from '../types'
+import type { Concept, Domain, Language, TransferOutcome } from '../types'
 import { ConceptEntry } from './ConceptEntry'
 import { ConceptList } from './ConceptList'
 import { refreshDomains } from './refreshDomains'
@@ -20,6 +20,8 @@ import { refreshDomains } from './refreshDomains'
 interface OpenConcept {
   conceptId: number | null
   language: Language
+  /** Where the entry was opened: shown if this domain leaves the list. */
+  domain: Domain
 }
 
 // Not bound to one catalog: `run` must keep its identity when the interface
@@ -85,12 +87,15 @@ export function TerminologyView() {
     void run(refreshDomains, couldNotLoadDomains)
   }, [run, authGeneration])
 
+  // An open entry stays until the writer leaves it, even when its domain has
+  // left the list; the next domain is selected after that.
   useEffect(() => {
+    if (open !== null) return
     const missing = activeDomainId === null || !domains.some((d) => d.id === activeDomainId)
     if (missing && domains.length > 0) {
       setActiveDomainId(domains[0].id)
     }
-  }, [domains, activeDomainId])
+  }, [domains, activeDomainId, open])
 
   // Guard policy composed of two independent checks:
   // - the request counter orders same-domain fetches, so a stale fetch for
@@ -297,7 +302,8 @@ export function TerminologyView() {
   }
 
   const activeDomain = domains.find((domain) => domain.id === activeDomainId) ?? null
-  const readOnly = activeDomain !== null && activeDomain.is_global && !isAdmin
+  const shownDomain = activeDomain ?? open?.domain ?? null
+  const readOnly = shownDomain !== null && shownDomain.is_global && !isAdmin
 
   return (
     <div className="terminology">
@@ -409,14 +415,15 @@ export function TerminologyView() {
           canCreate={canCreate}
           language={listLanguage}
           onLanguageChange={setListLanguage}
-          onOpen={(conceptId, language) => showEntry({ conceptId, language })}
-          onCreate={(language) => showEntry({ conceptId: null, language })}
+          onOpen={(conceptId, language) => showEntry({ conceptId, language, domain: activeDomain })}
+          onCreate={(language) => showEntry({ conceptId: null, language, domain: activeDomain })}
         />
       )}
-      {activeDomain !== null && open !== null && (
+      {activeDomainId !== null && shownDomain !== null && open !== null && (
         <ConceptEntry
           key={transfers}
-          domain={activeDomain}
+          domain={shownDomain}
+          domainGone={activeDomain === null}
           domains={domains}
           concept={concepts.find((c) => c.id === open.conceptId) ?? null}
           newLanguage={open.language}
@@ -425,7 +432,7 @@ export function TerminologyView() {
           canCreate={canCreate}
           onBack={() => showEntry(null)}
           onSaved={(saved) => conceptSaved(open, saved)}
-          onGone={(deleted) => conceptGone(open, deleted, activeDomain.id)}
+          onGone={(deleted) => conceptGone(open, deleted, shownDomain.id)}
           onTransferred={(outcome, kind) => conceptTransferred(open, outcome, kind)}
           onReloadConcept={() => conceptReloaded(open)}
           onUnsavedChange={setUnsaved}

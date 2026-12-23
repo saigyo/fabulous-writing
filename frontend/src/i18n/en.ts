@@ -277,6 +277,7 @@ export const en: Messages = {
   leaveUnsavedTitle: 'Unsaved changes',
   leaveUnsavedConfirm: 'This concept has unsaved changes. If you leave now, they are discarded.',
   leaveUnsaved: 'Leave without saving',
+  domainGone: 'This domain is no longer available. Changes may not be saved; copy what you need.',
 
   profilesTitle: 'Checking profiles',
   newProfilePlaceholder: 'New profile…',

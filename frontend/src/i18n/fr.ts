@@ -296,6 +296,8 @@ export const fr: Messages = {
   leaveUnsavedConfirm:
     'Ce concept a des modifications non enregistrées. Si tu quittes maintenant, elles seront abandonnées.',
   leaveUnsaved: 'Quitter sans enregistrer',
+  domainGone:
+    'Ce domaine n’est plus disponible. Les modifications ne pourront peut-être pas être enregistrées ; copie ce dont tu as besoin.',
 
   profilesTitle: 'Profils de vérification',
   newProfilePlaceholder: 'Nouveau profil…',

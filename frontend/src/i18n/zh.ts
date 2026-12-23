@@ -273,6 +273,7 @@ export const zh: Messages = {
   leaveUnsavedTitle: '未保存的更改',
   leaveUnsavedConfirm: '此概念有未保存的更改。如果现在离开，这些更改将被放弃。',
   leaveUnsaved: '不保存并离开',
+  domainGone: '此领域已不可用。更改可能无法保存，请复制你需要的内容。',
 
   profilesTitle: '检查配置',
   newProfilePlaceholder: '新配置…',
