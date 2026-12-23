@@ -920,7 +920,8 @@ Matching:
   it, so "in Betrieb" matches across a double space or a line break and "z.B." does not match
   "z. B.". The **same-term overlap** (`without_overlaps`) keeps, of overlapping hits of one
   term, the one that starts first. It applies to casing hits at once and to status hits only
-  after the protected ones are dropped; an approved term protects everywhere it is written.
+  after the protected ones and approved terms in capitals are dropped; an approved term
+  protects everywhere it is written.
   For a term of more than ten words overlapping hits are never collected, which keeps time
   and memory linear.
   Status findings of groups 0 and 1 are merged into the order "entry by entry, term by term,
