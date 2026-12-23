@@ -2,7 +2,7 @@ import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import cache
+from functools import cache, cached_property
 from itertools import accumulate
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from app.checkers.addresses import address_spans
 from app.checkers.compounds import is_compound_of, is_word
 from app.checkers.replacement_forms import Generated, article_adjusted, generate
-from app.checkers.surroundings import Surroundings, equal_in_capitals, in_capital_letters
+from app.checkers.surroundings import Surroundings, in_capital_letters, without_sharp_s
 from app.checkers.term_forms import (
     INFLECTION_LANGUAGES,
     TERM_FORMS,
@@ -213,6 +213,12 @@ class _Entry:
     replacement_terms: list[ConceptTerm]
     definition: str
     order: tuple[bool, str]
+
+    @cached_property
+    def accepted_in_capitals(self) -> frozenset[str]:
+        return frozenset(
+            without_sharp_s(in_capital_letters(_plain_term(text))) for text in self.accepted
+        )
 
 
 def _by_text(terms: list[ConceptTerm]) -> list[ConceptTerm]:
@@ -445,8 +451,7 @@ def _fitted(
         if capitals:
             # An inflected or compound hit does not equal the approved term itself.
             written = (hit.text, _plain_term(term.text).upper())
-            accepted = [in_capital_letters(_plain_term(t)) for t in entry.accepted]
-            if any(equal_in_capitals(a, b) for a in written for b in accepted):
+            if not entry.accepted_in_capitals.isdisjoint(map(without_sharp_s, written)):
                 continue
         for found in filter(None, (finding, fallback)):
             suggestions = found.suggestions
@@ -1028,9 +1033,6 @@ class TerminologyChecker:
             domain.keep(analysis.text, outside_addresses)
         drop_covered(o for domain in domains for o in domain.written)
         drop_covered(self._inflected_occurrences(analysis, domains))
-        if analysis.language not in CJK_LANGUAGES:
-            for domain in domains:
-                domain.status = without_overlaps(domain.status, _hit_place)
 
     def _inflected_occurrences(
         self, analysis: TextAnalysis, domains: list[_DomainHits]
@@ -1061,6 +1063,8 @@ class TerminologyChecker:
             pairs if around is None else _fitted(pairs, domain.owner, around)
             for pairs in (domain.status, domain.inflected, domain.compounds, domain.casing)
         )
+        if around is not None:  # not for Japanese and Chinese
+            status = without_overlaps(status, _hit_place)
         compound_findings = [f for f, _ in compounds]
         casing_findings = [f for f, _ in casing]
         kept = _taken_back(status + inflected, [*compound_findings, *casing_findings])

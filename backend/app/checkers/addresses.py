@@ -22,7 +22,7 @@ _TARGET_PART = re.compile(r"(?:\\[^\w\s]|[^\s()])*+")
 _MAX_NESTED = 8
 _LINK_END = re.compile(rf"[ \t]*+{_TITLE}?+[ \t]*+\)")
 _DEFINITION = re.compile(
-    rf"^\ {{0,3}}\[(?!\^)[^\]\n]++\]:[ \t]*+(?:{_ANGLE_TARGET}|(\S++))[ \t]*+{_TITLE}?+[ \t\r]*$",
+    rf"^\ {{0,3}}\[(?!\^)[^\]\n]++\]:[ \t]*+(?:{_ANGLE_TARGET}|(?!<)(\S++))[ \t]*+{_TITLE}?+[ \t\r]*$",
     re.MULTILINE,
 )
 

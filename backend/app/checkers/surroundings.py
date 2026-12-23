@@ -31,11 +31,9 @@ def _is_word_char(char: str) -> bool:
     return char != "" and unicodedata.category(char).startswith("M")
 
 
-def equal_in_capitals(a: str, b: str) -> bool:
-    def written(text: str) -> str:
-        return text.replace("ẞ", "SS").replace("ß", "SS")
-
-    return written(a) == written(b)
+def without_sharp_s(capitals: str) -> str:
+    """One spelling for STRASSE, STRAẞE and STRAßE."""
+    return capitals.replace("ẞ", "SS").replace("ß", "SS")
 
 
 class _Word(NamedTuple):

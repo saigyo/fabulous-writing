@@ -65,6 +65,8 @@ CASES: list[tuple[str, list[str]]] = [
     ('[h]: /login "Der Login"', ["/login"]),
     ("[h]: </my login>", ["/my login"]),
     ("[h]: /login\r\nx", ["/login"]),
+    ("[h]: <Login", []),
+    ("[h]: <Login> x", []),
     ("[^1]: Login", []),
     ("[^1]: Login ist nötig.", []),
     ("[Hinweis]: Login ist nötig.", []),

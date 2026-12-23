@@ -1,7 +1,7 @@
 import pytest
 
 from app.checkers import surroundings
-from app.checkers.surroundings import Surroundings, equal_in_capitals, in_capital_letters
+from app.checkers.surroundings import Surroundings, in_capital_letters, without_sharp_s
 
 URL = "https://example.org/seite"
 
@@ -67,8 +67,8 @@ def test_in_capital_letters(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("other", "expected"), [("STRAẞE", True), ("STRAßE", True), ("STRASE", False)]
 )
-def test_equal_in_capitals(other: str, expected: bool) -> None:
-    assert equal_in_capitals("STRASSE", other) is expected
+def test_without_sharp_s(other: str, expected: bool) -> None:
+    assert (without_sharp_s(other) == "STRASSE") is expected
 
 
 @pytest.mark.parametrize(

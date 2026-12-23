@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.checkers import term_forms
+from app.checkers.surroundings import in_capital_letters
 from app.checkers.terminology import TerminologyChecker, _cover_test, find_term
 from app.core.models import Finding, Language
 from app.nlp.analysis import TextAnalysis
@@ -99,6 +100,29 @@ def test_a_protected_hit_does_not_hide_an_overlapping_one_of_its_term(store) -> 
 def test_of_overlapping_hits_of_one_term_the_first_is_reported(store) -> None:
     found = findings(store, [forbidding(store, term("ha ha"))], "Er rief ha ha ha.")
     assert [finding.span.start for finding in found] == [8]
+
+
+def test_an_accepted_hit_in_capitals_does_not_hide_an_overlapping_one(store) -> None:
+    created = store.create_domain("Dev", owner_id=None).id
+    terms = [term("Straße Straße", P), term("Strasse Strasse")]
+    add_concept(store, created, language=DE, terms=terms)
+    (finding,) = findings(store, [created], "STRASSE STRASSE STRASSE weiter")
+    assert finding.span.start == 8
+
+
+def test_approved_terms_are_put_in_capitals_once_per_check(store, monkeypatch) -> None:
+    calls = []
+
+    def counted(text: str) -> str:
+        calls.append(text)
+        return in_capital_letters(text)
+
+    monkeypatch.setattr("app.checkers.terminology.in_capital_letters", counted)
+    created = store.create_domain("Dev", owner_id=None).id
+    admitted = [term(f"Zugang {n}", A) for n in range(50)]
+    add_concept(store, created, language=DE, terms=[*admitted, term("Login")])
+    assert hits(store, [created], "LOGIN PRÜFEN\n" * 3) == ["LOGIN"] * 3
+    assert sum(text == "Zugang 7" for text in calls) <= 1 + 3
 
 
 def test_of_overlapping_casing_hits_of_one_term_the_first_counts(store) -> None:
