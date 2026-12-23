@@ -150,24 +150,29 @@ casing finding, not a second one for a shorter approved "Visual Studio".
 
 **Spelling hits are the exception.** A casing hit, and an exact or
 base-form hit of a case-sensitive term, is about how a word is spelled; a
-compound hit never is. An occurrence covers such a hit only in one of two
-cases:
+compound hit never is. An occurrence covers such a hit only in one of
+three cases, tested in this order:
 
 - the approved term is case-sensitive and the occurrence is a written one:
   its own casing check then judges the text;
+- the approved term's text contains the matched text of the hit in this
+  very case: "Office" in "Microsoft Office" is written as the approved
+  term has it;
 - the approved term does not have the word only in another case. "Only in
   another case" means that its text contains the matched text of the hit,
   or the stored text of the hit's term, when case is ignored but not when
-  case counts (whitespace made single).
+  case counts.
 
-At a sentence start, as the casing check defines it, the capital of a
-matched text whose stored term starts in lower case is no other spelling:
-the matched text is compared with its first letter in lower case. So with
-"user" forbidden and case-sensitive and "user account" approved, "User
-accounts are new." is not reported.
+Whitespace counts as one space in all of these. At a sentence start, as
+the casing check defines it, the capital of a matched text whose stored
+term starts in lower case is no other spelling: the third case compares
+the matched text with its first letter in lower case. So with "user"
+forbidden and case-sensitive and "user account" approved, "User accounts
+are new." is not reported.
 
-For an occurrence in an inflected form only the second applies, since it
-never gets a casing finding. One occurrence that qualifies is enough.
+For an occurrence in an inflected form the first case does not apply,
+since it never gets a casing finding. One occurrence that qualifies is
+enough.
 Without this rule a finding would be lost with nothing in its place: with
 "E-Mail" preferred, "e-mail" forbidden and "E-Mail-Adresse" approved
 without case sensitivity, "e-mail-Adresse" would not be reported at all.
