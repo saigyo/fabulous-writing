@@ -416,6 +416,7 @@ approved and one of those is relevant for a hit.
 
 - **Plan review** (opus, 2026-12-22): built the plan as a prototype. All appendix rows and all rows of the unit tables come out as stated, exactly the nine named golden cases change, and no other existing test changes its expectation. Eleven findings, five of them important (a pending document that Task 3 would break, the record of today's findings at risk of being overwritten, addresses directly after Japanese or Chinese text, a call count that counted nothing, a test for Review Focus 1 that could not fail). All fixed above.
 - **Re-check of the fixes** (same reviewer): all eleven addressed. Two corrections followed: the measurement in Task 6 would have counted the text analysis, and de-063 lacked its hand-written value.
+- **Copilot on the pull request** (2026-12-23): eight findings, all reproduced. Seven fixed as proposed: `&` and `*` in email addresses, five cases of link targets (now one scanner that reads complete links), and same-term overlaps, which are now resolved after protection. The eighth, no-break spaces in the check after a replacement, is fixed less strictly than proposed: Chromium also changes untouched ordinary spaces next to an edit, so these are tolerated too.
 
 ## Self-review
 

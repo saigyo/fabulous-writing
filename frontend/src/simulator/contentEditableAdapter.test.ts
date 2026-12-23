@@ -788,6 +788,25 @@ describe('createContentEditableAdapter: applyReplacement with spaces written as 
     }
   })
 
+  // [name, text, from, to, insert, text in the DOM afterwards, ok]
+  it.each<[string, string, number, number, string, string, boolean]>([
+    ['an untouched space next to the edit', 'a foo b', 2, 5, '', 'a\u00a0 b', true],
+    ['an added space at the end', 'A&', 1, 2, ' and ', 'A and\u00a0', true],
+    ['a no-break space away from the edit', 'A\u00a0B&C', 3, 4, ' and ', 'A B and C', false],
+    ['a space away from the edit', 'A B&C', 3, 4, ' and ', 'A\u00a0B and C', false],
+    ['an inserted no-break space', 'A&C', 1, 2, '\u00a0x\u00a0', 'A x C', false],
+  ])('compares %s', (_name, text, from, to, insert, written, ok) => {
+    const root = rootWith(`<div>${text.replace('&', '&amp;')}</div>`)
+    const adapter = makeAdapter(root)
+    const restore = stubInsert(root, written)
+    try {
+      expect(adapter.applyReplacement(from, to, insert, text.slice(from, to)))
+        .toEqual({ ok, text: written })
+    } finally {
+      restore()
+    }
+  })
+
   it('still reports ok:false for another difference', () => {
     const root = rootWith('<div>Müller&Söhne</div>')
     const adapter = makeAdapter(root)
