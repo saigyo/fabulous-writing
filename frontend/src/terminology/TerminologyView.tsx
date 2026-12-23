@@ -8,6 +8,7 @@ import {
   updateDomain,
 } from '../api/client'
 import { hasFeature } from '../auth/policy'
+import { sessionGeneration } from '../auth/session'
 import { useCrudError } from '../hooks/useCrudError'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { currentMessages, useLocale, useMessages } from '../i18n'
@@ -147,19 +148,33 @@ export function TerminologyView() {
     }
   }, [activeDomainId, loadConcepts, showEntry])
 
+  // After a change the server has made. If only the fetch fails, `apply` puts
+  // the change into the list; `gen` is the session that asked for it.
+  function refreshAfterChange(gen: number, apply: (list: Domain[]) => Domain[]) {
+    return run(async () => {
+      try {
+        await refreshDomains()
+      } catch (e) {
+        if (sessionGeneration() === gen) setDomains(apply(useStore.getState().domains))
+        throw e
+      }
+    }, couldNotLoadDomains)
+  }
+
   const [creating, setCreating] = useState(false)
   function addDomain() {
     const name = newDomain.trim()
     if (!name || creating) return
     leaveEntry(() =>
       void run(async () => {
+        const gen = sessionGeneration()
         setCreating(true)
         try {
           showEntry(null)
           const domain = await createDomain(name, newShared)
           setNewDomain('')
           setNewShared(false)
-          await refreshDomains()
+          await refreshAfterChange(gen, (list) => [...list.filter((d) => d.id !== domain.id), domain])
           if (!useStore.getState().terminologyUnsaved) setActiveDomainId(domain.id)
         } finally {
           setCreating(false)
@@ -183,15 +198,10 @@ export function TerminologyView() {
   async function removeDomain(id: number) {
     if (activeDomainRef.current === id) showEntry(null)
     await run(async () => {
+      const gen = sessionGeneration()
       await deleteDomain(id)
-      try {
-        await refreshDomains()
-      } catch (e) {
-        setDomains(useStore.getState().domains.filter((d) => d.id !== id))
-        throw e
-      } finally {
-        if (activeDomainRef.current === id) setActiveDomainId(null)
-      }
+      await refreshAfterChange(gen, (list) => list.filter((d) => d.id !== id))
+      if (activeDomainRef.current === id) setActiveDomainId(null)
     })
   }
 
@@ -208,9 +218,10 @@ export function TerminologyView() {
     const id = renamingId
     if (id === null || !name) return // empty: stay open until corrected or cancelled
     await run(async () => {
-      await updateDomain(id, name)
+      const gen = sessionGeneration()
+      const renamed = await updateDomain(id, name)
       setRenamingId((current) => (current === id ? null : current))
-      await refreshDomains()
+      await refreshAfterChange(gen, (list) => list.map((d) => (d.id === id ? renamed : d)))
     })
   }
 
@@ -372,7 +383,13 @@ export function TerminologyView() {
               placeholder={m.newDomainPlaceholder}
               disabled={creating}
               onChange={(event) => setNewDomain(event.target.value)}
-              onKeyDown={(event) => event.key === 'Enter' && addDomain()}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return
+                // The leave question may open and focus Cancel, which the
+                // rest of this key press would activate.
+                event.preventDefault()
+                addDomain()
+              }}
             />
             <button className="plain-button" disabled={creating} onClick={addDomain}>
               {m.add}

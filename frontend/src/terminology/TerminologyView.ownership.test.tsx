@@ -1242,7 +1242,8 @@ describe('TerminologyView domain actions and late answers', () => {
     await screen.findByRole('button', { name: 'beta' })
     expect(screen.queryByText('Private A')).toBeNull()
     expect(rowOf('Private B').classList.contains('selected')).toBe(true)
-    screen.getByText(en.changeFailed('offline'))
+    screen.getByText(en.couldNotLoadDomains('offline'))
+    expect(screen.queryByText(en.changeFailed('offline'))).toBeNull()
   })
 
   it('clears the new-domain field once the domain is created', async () => {
@@ -1318,6 +1319,62 @@ describe('TerminologyView domain actions and late answers', () => {
     await renameTo('Private A', 'Renamed')
     await waitFor(() => expect(screen.queryByText(en.couldNotLoadDomains('offline'))).toBeNull())
     expect(rowOf('Renamed')).toBeTruthy()
+  })
+
+  it('shows the new name when the refresh after a rename fails', async () => {
+    vi.mocked(updateDomain).mockImplementation(async () => {
+      vi.mocked(getDomains).mockRejectedValue(new Error('offline'))
+      return { ...privateA, name: 'Renamed' }
+    })
+    render(<TerminologyView />)
+    await screen.findByRole('button', { name: 'alpha' })
+    await renameTo('Private A', 'Renamed')
+    await screen.findByText(en.couldNotLoadDomains('offline'))
+    expect(useStore.getState().domains).toEqual([{ ...privateA, name: 'Renamed' }, privateB])
+    expect(screen.queryByText(en.changeFailed('offline'))).toBeNull()
+  })
+
+  it('shows and selects a new domain when the refresh after creating it fails', async () => {
+    vi.mocked(createDomain).mockImplementation(async () => {
+      vi.mocked(getDomains).mockRejectedValue(new Error('offline'))
+      return added
+    })
+    render(<TerminologyView />)
+    await screen.findByRole('button', { name: 'alpha' })
+    await userEvent.type(screen.getByPlaceholderText(en.newDomainPlaceholder), 'Fresh{Enter}')
+    await screen.findByText(en.couldNotLoadDomains('offline'))
+    expect(useStore.getState().domains).toEqual([privateA, privateB, added])
+    await waitFor(() => expect(rowOf('Fresh').classList.contains('selected')).toBe(true))
+    expect(screen.queryByText(en.changeFailed('offline'))).toBeNull()
+  })
+
+  it('does not put a domain created in an earlier session into the list', async () => {
+    let answerCreate!: (domain: Domain) => void
+    vi.mocked(createDomain).mockReturnValue(new Promise<Domain>((resolve) => (answerCreate = resolve)))
+    render(<TerminologyView />)
+    await screen.findByRole('button', { name: 'alpha' })
+    await userEvent.type(screen.getByPlaceholderText(en.newDomainPlaceholder), 'Fresh{Enter}')
+    vi.mocked(getDomains).mockRejectedValue(new Error('offline'))
+    act(() => {
+      logout()
+      useStore.setState({ domains: [privateB] })
+    })
+    const fetches = vi.mocked(getDomains).mock.calls.length
+    await act(async () => {
+      answerCreate(added)
+      await tick()
+    })
+    expect(getDomains).toHaveBeenCalledTimes(fetches + 1)
+    expect(useStore.getState().domains).toEqual([privateB])
+  })
+
+  it('keeps the leave question open when Enter in the new-domain field asks it', async () => {
+    render(<TerminologyView />)
+    await userEvent.click(await screen.findByRole('button', { name: 'alpha' }))
+    await userEvent.type(screen.getByRole('textbox', { name: en.definitionLabel }), 'A letter')
+    await userEvent.type(screen.getByPlaceholderText(en.newDomainPlaceholder), 'Fresh{Enter}')
+    within(await screen.findByRole('dialog')).getByText(en.leaveUnsavedConfirm)
+    expect(createDomain).not.toHaveBeenCalled()
   })
 
   it('keeps a failure message when the interface language changes', async () => {
