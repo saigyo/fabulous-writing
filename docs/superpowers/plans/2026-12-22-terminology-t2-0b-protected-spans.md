@@ -361,7 +361,23 @@ One pull request against `main`, closing #241, with the counts per mark and docu
 
 ## Rulings during execution
 
-(empty)
+- **Address code** (Task 2): four points differ from the code in this plan, because that code broke
+  spec 7. An unclosed link needs a complete title and a closing bracket, quotes and underscores
+  around an email address are not part of it, a definition may end with `\r`, and `<target>` in a
+  definition is the target without its brackets.
+- **Compound hits** also pass through the rule for approved terms in capitals (8.3). The plan left
+  them out; spec 5 speaks of all hits.
+- **Spelling hits** (6.2, changed after the final review): an approved term no longer hides a
+  casing hit, or a hit of a case-sensitive term, if it has the word only in another case. 6.2 ignored
+  case because "the text gets the casing finding instead", which is not true for an approved term
+  with the default switch. "e-mail-Adresse" would no longer have been reported.
+- **8.3 compares the reported term as well**, so that an inflected or compound hit in capitals is
+  not replaced by the same text ("ALL WEBSITES").
+- **Forbidden host names** inside a full URL are not reported, as the appendix requires.
+- **Cost above the bound** for 10,000 concepts with approved terms only (+40 ms, see Measurements):
+  accepted, about 4 ms per 1,000 concepts.
+- **Suite time:** the two backend suites take several seconds longer than before the branch, for
+  about 240 new tests. Accepted; no single test is slow except the cost test of the addresses.
 
 ## Measurements
 
