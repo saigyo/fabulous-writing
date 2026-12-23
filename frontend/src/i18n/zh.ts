@@ -260,6 +260,7 @@ export const zh: Messages = {
   problemDuplicateText: '同一术语在此语言中出现了两次。',
   problemSecondPreferred: '每种语言只能有一个有效的推荐术语。',
   problemNoTerms: '一种语言至少需要一个术语。要移除该语言，请使用“移除语言”。',
+  problemTooLong: (field, limit) => `${field}:最多 ${limit} 个字符。`,
   changeReason: '此次更改的理由（可选，用于下次保存）',
   unsavedList: (parts) => `未保存：${parts}`,
   unsavedLinks: '领域',

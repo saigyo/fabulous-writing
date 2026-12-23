@@ -263,6 +263,7 @@ export const en: Messages = {
   problemDuplicateText: 'The same term appears twice in this language.',
   problemSecondPreferred: 'Only one active term per language can be preferred.',
   problemNoTerms: 'A language needs at least one term. To remove it, use "Remove language".',
+  problemTooLong: (field, limit) => `${field}: at most ${limit} characters.`,
   changeReason: 'Reason for this change (optional, used by the next save)',
   unsavedList: (parts) => `Unsaved: ${parts}`,
   unsavedLinks: 'domains',

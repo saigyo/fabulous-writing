@@ -274,6 +274,7 @@ export const de: Messages = {
   problemDuplicateText: 'Derselbe Begriff steht in dieser Sprache zweimal.',
   problemSecondPreferred: 'Nur ein aktiver Begriff pro Sprache kann bevorzugt sein.',
   problemNoTerms: 'Eine Sprache braucht mindestens einen Begriff. Um sie zu entfernen, nutze „Sprache entfernen“.',
+  problemTooLong: (field, limit) => `${field}: höchstens ${limit} Zeichen.`,
   changeReason: 'Grund für diese Änderung (optional, gilt für das nächste Speichern)',
   unsavedList: (parts) => `Nicht gespeichert: ${parts}`,
   unsavedLinks: 'Domänen',

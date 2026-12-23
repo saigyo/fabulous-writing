@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { postTermCheck } from '../api/client'
 import type { Language, TermCheckRequest, TermCheckResult } from '../types'
-import type { TermDraft } from './conceptDraft'
+import { isTooLong, TEXT_LIMITS, type TermDraft } from './conceptDraft'
 
 const DEBOUNCE_MS = 400
 
@@ -10,7 +10,11 @@ export type TermCheck = { result: TermCheckResult | null; current: boolean }
 export function useTermCheck(language: Language, term: TermDraft, enabled: boolean): TermCheck {
   const [answer, setAnswer] = useState<{ key: string; result: TermCheckResult } | null>(null)
   const text = term.text.trim()
-  const active = enabled && text !== ''
+  const active =
+    enabled &&
+    text !== '' &&
+    !isTooLong(term.text, TEXT_LIMITS.text) &&
+    !isTooLong(term.context ?? '', TEXT_LIMITS.context)
   const request: TermCheckRequest = {
     language,
     text,

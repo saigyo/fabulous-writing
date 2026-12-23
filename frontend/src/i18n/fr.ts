@@ -280,6 +280,7 @@ export const fr: Messages = {
   problemSecondPreferred: 'Un seul terme actif par langue peut être préféré.',
   problemNoTerms:
     'Une langue doit avoir au moins un terme. Pour la retirer, utilise « Retirer la langue ».',
+  problemTooLong: (field, limit) => `${field} : ${limit} caractères au maximum.`,
   changeReason: 'Motif de cette modification (facultatif, utilisé par le prochain enregistrement)',
   unsavedList: (parts) => `Non enregistré : ${parts}`,
   unsavedLinks: 'domaines',

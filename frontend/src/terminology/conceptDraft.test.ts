@@ -219,6 +219,35 @@ describe('sectionChanges', () => {
   })
 })
 
+describe('texts that are too long', () => {
+  const withText = (field: string, text: string): SectionState => {
+    const s = sectionOf(entryFromConcept(concept()), 'en')
+    return field === 'definition' ? { ...s, definition: text } : editTerm(s, 0, { [field]: text })
+  }
+
+  it.each([
+    ['text', 200],
+    ['context', 1000],
+    ['source', 2000],
+    ['status_reason', 2000],
+    ['definition', 2000],
+  ])('reports a %s over its limit and accepts one at it', (field, limit) => {
+    expect(sectionProblems(withText(field, 'x'.repeat(limit)))).toEqual([])
+    expect(sectionProblems(withText(field, 'x'.repeat(limit + 1)))).toEqual([`${field}_too_long`])
+  })
+  it('counts characters, not UTF-16 units', () => {
+    expect(sectionProblems(withText('text', '😀'.repeat(200)))).toEqual([])
+    expect(sectionProblems(withText('text', '😀'.repeat(201)))).toEqual(['text_too_long'])
+  })
+  it('reports a field once for several terms', () => {
+    const s = editTerm(withText('text', 'x'.repeat(201)), 1, { text: 'y'.repeat(201) })
+    expect(sectionProblems(s)).toEqual(['text_too_long'])
+  })
+  it('reports nothing for a removed section', () => {
+    expect(sectionProblems({ ...withText('definition', 'x'.repeat(2001)), removed: true })).toEqual([])
+  })
+})
+
 describe('a blank added term', () => {
   it('leaves an untouched new entry with nothing unsaved', () => {
     const state = newEntry(1, false, 'en')
