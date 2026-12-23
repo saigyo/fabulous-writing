@@ -796,7 +796,8 @@ describe('createContentEditableAdapter: applyReplacement with spaces written as 
     ['a space away from the edit', 'A B&C', 3, 4, ' and ', 'A\u00a0B and C', false],
     ['an inserted no-break space', 'A&C', 1, 2, '\u00a0x\u00a0', 'A x C', false],
   ])('compares %s', (_name, text, from, to, insert, written, ok) => {
-    const root = rootWith(`<div>${text.replace('&', '&amp;')}</div>`)
+    const root = rootWith('<div></div>')
+    root.firstElementChild!.textContent = text
     const adapter = makeAdapter(root)
     const restore = stubInsert(root, written)
     try {
