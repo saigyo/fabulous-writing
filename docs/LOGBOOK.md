@@ -6159,5 +6159,5 @@ about 16,000 characters (#263).
 
 Backend 2908 passed (Postgres variants in CI), frontend 1500 passed. Rules
 were removed or changed one at a time to see their tests fail. Both
-languages were tried in a real browser on a scratch server before the last
-two fixes, which are covered by tests only.
+languages were tried in a real browser on a scratch server, before the fix
+for Copilot's finding, which is covered by tests only.
