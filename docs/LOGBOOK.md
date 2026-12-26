@@ -6080,3 +6080,46 @@ were removed or changed one at a time to see their tests fail. The branch
 review and Copilot found no defects. Tried in a real browser on a scratch
 server: every field at its limit and one character over, emoji, all seven
 languages, and a stored term over the limit.
+
+## 2026-12-26 — Terminology: a finding names the matched term (PR #259)
+
+Under a terminology finding the sidebar showed the internal rule id (#232).
+It now shows the matched term, its status and its domain, for example
+"Terminologie · leiten (verboten) · Produktdoku".
+
+- **Server.** A terminology finding carries the matched term in the new
+  field `term`. The rule id is unchanged.
+- **Sidebar.** The domain name opens the term in the terminology screen:
+  details open, scrolled into view, focused. The embed page and the browser
+  extension show the line without a link.
+- **Terminology screen.** A note says so if the term or its domain no longer
+  exists. A long list or entry scrolls inside its pane.
+
+**Observations**
+
+The branch review found the note stretched to about 250 pixels above a
+short list; the wrapping flex row shared the free height between them. The
+grid that replaced it first kept another old behaviour on purpose: a long
+list scrolled the whole page and moved the header off the screen. Copilot
+objected, and measuring both versions showed that its one-line change was
+better.
+
+One line of the plan turned out to be dead code: removing it broke no test,
+because selecting or creating a domain already forgets the link target. It
+was left out.
+
+Still open: findings in the sidebar cannot be selected by keyboard, so the
+link cannot be reached that way either, and very long words run out of the
+finding box.
+
+The first Postgres run in CI failed before its tests started, because the
+download of the spelling dictionaries got a 503 from GitHub.
+
+**Verification**
+
+Backend 2846 passed (Postgres variants in CI), frontend 1499 passed. Rules
+were removed or changed one at a time to see their tests fail. Tried in a
+real browser on a scratch server: inflected form, compound, shared
+read-only domain, long term, deleted term, an entry with 31 terms, dark
+mode and the embed page. The layout has no unit test; it was measured in
+the browser.
