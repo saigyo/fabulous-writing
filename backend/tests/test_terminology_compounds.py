@@ -4,10 +4,13 @@ from pathlib import Path
 import pytest
 
 from app.checkers.compounds import is_compound_of, is_word
+from app.checkers import terminology
 from app.checkers.terminology import TerminologyChecker, _compound_hits
+from app.checkers.token_matching import MATCHERS
 from app.core.models import Finding, Language, Severity
 from app.nlp.analysis import TextAnalysis
 from app.nlp.dictionaries import hunspell
+from app.nlp.registry import NlpRegistry
 from app.services.terminology import (
     ConceptTerm,
     ProcessStatus,
@@ -18,7 +21,7 @@ from app.services.terminology import (
 from tests.terminology_helpers import add_concept
 
 P, D, F = UsageStatus.PREFERRED, UsageStatus.DEPRECATED, UsageStatus.FORBIDDEN
-DE, EN = Language.DE, Language.EN
+DE, EN, JA, ZH = Language.DE, Language.EN, Language.JA, Language.ZH
 DICTIONARIES = Path(__file__).parent.parent / "dictionaries"
 PAIRS = json.loads((Path(__file__).parent / "data" / "compound_pairs.json").read_text("utf-8"))
 
@@ -197,25 +200,38 @@ def test_symbol_terms_do_not_break_the_pass(store):
     assert texts(check(store, d, text)) == texts(check(store, switched_off, text))
 
 
-def test_compound_pass_requests_no_analysis(store, nlp_registry):
-    class CountingRegistry:
-        analyze_calls = 0
+class CountingRegistry:
+    def __init__(self, inner: NlpRegistry) -> None:
+        self.inner = inner
+        self.analyze_calls = 0
 
-        def get(self, language: str):
-            return nlp_registry.get(language)
+    def get(self, language: str):
+        return self.inner.get(language)
 
-        def analyze(self, text: str, language: str):
-            self.analyze_calls += 1
-            return nlp_registry.analyze(text, language)
+    def model_name(self, language: str) -> str | None:
+        return self.inner.model_name(language)
 
-    text = "Der Handyvertrag läuft aus."
+    def analyze(self, text: str, language: str):
+        self.analyze_calls += 1
+        return self.inner.analyze(text, language)
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "text", "word"),
+    [
+        (DE, "Handy", "Der Handyvertrag läuft aus.", "Handyvertrag"),
+        (JA, "委員会", "選挙管理委員会が発表した。", "選挙管理委員会"),
+        (ZH, "经理", "请联系总经理。", "总经理"),
+    ],
+)
+def test_compound_pass_requests_no_analysis(store, nlp_registry, language, forbidden, text, word):
     d = domain(store)
-    add_concept(store, d, language=DE, terms=[compound("Handy")])
-    counting = CountingRegistry()
+    add_concept(store, d, language=language, terms=[compound(forbidden)])
+    counting = CountingRegistry(nlp_registry)
     findings = TerminologyChecker(
         store, nlp=counting, dictionaries_dir=DICTIONARIES
-    ).check(text, DE, d, owner_id=1, analysis=TextAnalysis(counting, text, DE))
-    assert texts(findings) == ["Handyvertrag"]
+    ).check(text, language, d, owner_id=1, analysis=TextAnalysis(counting, text, language))
+    assert texts(findings) == [word]
     assert counting.analyze_calls == 0
 
 
@@ -369,3 +385,137 @@ def test_each_term_and_form_is_evaluated_once(monkeypatch):
     text = " ".join(["Handy" + "xHandy" * 9] * 5)
     assert list(_compound_hits(text, [handy_term()], lambda part: False, None)) == []
     assert len(evaluated) == 1
+
+
+def cjk_domain(store, language: Language, *terms: TermInput, name: str = "Dev") -> int:
+    """A domain with one concept per term."""
+    d = domain(store, name)
+    for entry in terms:
+        add_concept(store, d, language=language, terms=[entry])
+    return d
+
+
+def test_cjk_compound_finding(store, nlp_registry):
+    d = domain(store)
+    add_concept(
+        store,
+        d,
+        language=JA,
+        definition="選挙を管理する組織。",
+        terms=[term("コミッティ", P), compound("委員会", status_reason="曖昧。")],
+    )
+    [finding] = check(store, d, "A B\n\n 選挙管理委員会です。", JA, nlp_registry)
+    assert (finding.span.text, finding.span.start) == ("選挙管理委員会", 6)
+    assert finding.message == (
+        "'選挙管理委員会' contains '委員会'. Use 'コミッティ' instead. 曖昧。 選挙を管理する組織。"
+    )
+    assert finding.suggestions == []
+    assert finding.severity == Severity.ERROR
+
+
+@pytest.mark.parametrize(
+    ("language", "entry", "text", "expected"),
+    [
+        (JA, compound("管理"), "管理者が管理する。", ["管理者", "管理"]),
+        (ZH, compound("经理"), "请联系总经理。", ["总经理"]),
+        (JA, term("委員会"), "選挙管理委員会が発表した。", []),
+        (ZH, term("经理"), "请联系总经理。", []),
+        (JA, compound("メール-管理"), "電子メール-管理者", []),
+        (ZH, compound("C++"), "打开C语言教程", []),
+        (ZH, compound("（株）"), "株洲市", []),
+        (JA, compound("委員会"), "", []),
+        (ZH, compound("经理"), "\n", []),
+    ],
+)
+def test_cjk_compounds_in_a_text(store, nlp_registry, language, entry, text, expected):
+    d = cjk_domain(store, language, entry)
+    assert texts(check(store, d, text, language, nlp_registry)) == expected
+
+
+@pytest.mark.parametrize("language", [JA, ZH])
+def test_cjk_symbol_terms_are_found_as_without_the_switch(store, nlp_registry, language):
+    text = "C++と（株）と C++。"
+    on = cjk_domain(store, language, compound("C++"), compound("（株）"), name="On")
+    off = cjk_domain(store, language, term("C++"), term("（株）"), name="Off")
+    found = texts(check(store, on, text, language, nlp_registry))
+    assert found == texts(check(store, off, text, language, nlp_registry))
+    assert found.count("C++") == 2
+
+
+@pytest.mark.parametrize(
+    ("language", "forbidden", "approved", "text", "expected"),
+    [
+        (ZH, "数据", "数据库", "数据库和数据表", ["数据表"]),
+        (JA, "処理技術者", "情報処理技術者試験", "情報処理技術者試験", []),
+    ],
+)
+def test_an_approved_word_of_another_domain_protects_a_cjk_compound(
+    store, nlp_registry, language, forbidden, approved, text, expected
+):
+    ids = [
+        cjk_domain(store, language, compound(forbidden), name="Forbidden"),
+        cjk_domain(store, language, term(approved, P), name="Approved"),
+    ]
+    checker = TerminologyChecker(store, nlp=nlp_registry, dictionaries_dir=DICTIONARIES)
+    found, _ = checker.check_domains(text, language, ids, owner_id=1)
+    assert texts(found) == expected
+
+
+def test_an_approved_word_that_is_cut_differently_alone(store, nlp_registry):
+    d = cjk_domain(store, ZH, compound("数据"), term("数据包", P))
+    assert check(store, d, "请查看数据包的说明。", ZH, nlp_registry) == []
+
+
+def test_an_error_inside_wins_over_a_warning_for_the_whole_word(store, nlp_registry):
+    d = cjk_domain(store, JA, compound("情報"), term("情報処理", D))
+    found = check(store, d, "情報処理", JA, nlp_registry)
+    assert [(f.severity, f.message) for f in found] == [
+        (Severity.ERROR, "'情報処理' contains '情報'.")
+    ]
+
+
+def test_the_whole_word_wins_at_equal_severity(store, nlp_registry):
+    d = cjk_domain(store, JA, compound("情報"), term("情報処理"))
+    found = check(store, d, "情報処理", JA, nlp_registry)
+    assert [f.message for f in found] == ["'情報処理' is forbidden."]
+
+
+def test_two_terms_in_one_word_each_with_its_case_rule(store, nlp_registry):
+    d = cjk_domain(store, ZH, compound("VIP", case_sensitive=True), compound("卡"))
+    found = check(store, d, "超级VIP卡", ZH, nlp_registry)
+    assert sorted(f.message for f in found) == ["'VIP卡' contains 'VIP'.", "'VIP卡' contains '卡'."]
+    found = check(store, d, "超级vip卡", ZH, nlp_registry)
+    assert [f.message for f in found] == ["'vip卡' contains '卡'."]
+
+
+def test_without_a_model_the_cjk_switch_changes_nothing(store):
+    for name, entry in (("On", compound("经理")), ("Off", term("经理"))):
+        d = cjk_domain(store, ZH, entry, name=name)
+        [finding] = check(store, d, "总经理", ZH, NlpRegistry({}))
+        assert (finding.span.text, finding.message) == ("经理", "'经理' is forbidden.")
+
+
+def test_no_cjk_compound_matcher_without_a_switched_on_term(store, nlp_registry, monkeypatch):
+    def refuse(*args):
+        raise AssertionError("built without need")
+
+    monkeypatch.setattr(terminology, "compound_matchers", refuse)
+    MATCHERS.clear()
+    d = cjk_domain(store, ZH, term("经理"))
+    assert check(store, d, "请联系总经理。", ZH, nlp_registry) == []
+
+
+def test_the_cjk_compound_matcher_is_built_once(store, nlp_registry, monkeypatch):
+    built = []
+    original = terminology.compound_matchers
+
+    def counted(*args):
+        built.append(args)
+        return original(*args)
+
+    monkeypatch.setattr(terminology, "compound_matchers", counted)
+    MATCHERS.clear()
+    d = cjk_domain(store, ZH, compound("经理"))
+    assert texts(check(store, d, "请联系总经理。", ZH, nlp_registry)) == ["总经理"]
+    assert texts(check(store, d, "副总经理来了。", ZH, nlp_registry)) == ["副总经理"]
+    assert len(built) == 1
