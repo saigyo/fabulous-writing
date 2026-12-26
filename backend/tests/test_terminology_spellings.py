@@ -123,9 +123,28 @@ def test_inflected_forms_need_their_switch(found) -> None:
     assert finding.span.text == "行なう"
 
 
-def test_the_part_of_speech_limits_inflected_hits(found) -> None:
-    noun = spelled("行う", **INFLECTED, part_of_speech=PartOfSpeech.NOUN)
-    assert found("会議を行なった。", [noun]) == []
+@pytest.mark.parametrize(
+    ("text", "noun"), [("会議を行なった。", "行う"), ("データを読取った。", "読み取り")]
+)
+def test_the_part_of_speech_limits_inflected_hits(found, text, noun) -> None:
+    assert found(text, [spelled(noun, **INFLECTED, part_of_speech=PartOfSpeech.NOUN)]) == []
+    assert len(found(text, [spelled(noun, **INFLECTED)])) == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "noun", "spelling"),
+    [
+        ("ユーザ登録する。", "ユーザー登録", "ユーザ登録"),
+        ("お問合せください。", "問い合わせ", "問合せ"),
+    ],
+)
+@pytest.mark.parametrize("switches", [{}, INFLECTED])
+def test_the_part_of_speech_does_not_limit_the_own_form(
+    found, text, noun, spelling, switches
+) -> None:
+    # the tokenizer reads these nouns as verbs
+    (finding,) = found(text, [spelled(noun, **switches, part_of_speech=PartOfSpeech.NOUN)])
+    assert finding.span.text == spelling
 
 
 def test_the_replacement_can_cover_the_particle(found) -> None:
@@ -199,7 +218,8 @@ def test_a_forbidden_spelling_gives_the_same_findings_with_the_switch(store, nlp
         SectionInput(language=JA, id=section.id, revision=section.revision, terms=terms),
         actor=Actor(user_id=1, is_admin=True),
     )
-    assert not any(t.match_spellings for t in store.get_concept(concept.id, owner_id=1).sections[0].terms)
+    (saved,) = store.get_concept(concept.id, owner_id=1).sections
+    assert not any(t.match_spellings for t in saved.terms)
     assert len(switched_on) == 1
     assert findings() == switched_on
 
@@ -290,6 +310,13 @@ def test_the_longer_preferred_term_wins(found, text, terms, suggestions) -> None
     for order in (terms, terms[::-1]):
         (finding,) = found(text, *([t] for t in order))
         assert finding.suggestions == suggestions
+
+
+def test_a_dropped_preferred_hit_does_not_hide_a_shorter_one(found) -> None:
+    findings = found(
+        "ユーザ登録を行う。", [spelled("ユーザー登録")], [spelled("ユーザー")], [term("登録", F)]
+    )
+    assert [f.span.text for f in findings] == ["ユーザ", "登録"]
 
 
 @pytest.mark.parametrize(

@@ -1411,8 +1411,9 @@ measurements and test pairs:
   short sentence. A run with the text or the dictionary form of the term is no hit.
 - **The other switches widen the search,** also on a preferred term, where they do nothing else.
   Without `match_inflections` a hit must stand in the form in which the term is written
-  (`SpellingHit.same_form`); with it, any form counts, and the stored part of speech limits
-  whole words as in the base-form pass. With `match_compounds` the comparison also runs on the
+  (`SpellingHit.same_form`); with it, any form counts, and the stored part of speech limits the
+  whole words in another form. A hit in the term's own form counts whatever its tag, because
+  the tokenizer reads nouns before する as verbs (ユーザ登録する). With `match_compounds` the comparison also runs on the
   units of the compound pass, for terms without whitespace and hyphen. Both searches are
   needed, because the units miss some whole words; a term gives one finding per place.
 - **What is left out.** A hit whose word, dictionary form or marked text is an approved term of
@@ -1425,10 +1426,11 @@ measurements and test pairs:
   term the finding of an exact or base-form hit. Inside a compound the message names the
   spelling found (`'ウェブサーバ' contains 'サーバ'. Use 'サーバー' instead.`), without a suggestion.
 - **Overlaps.** Hits of forbidden and deprecated terms have rank 2 for whole words and the rank
-  of the compound pass inside a word. Those of preferred terms join the casing findings, after
-  `_longest_preferred` has dropped the ones inside a longer whole-word hit and, of those in
-  compounds, the ones that overlap a whole-word hit. They are never hits about casing for
-  `_protector`.
+  of the compound pass inside a word. Those of preferred terms are dropped where they overlap a
+  kept status finding, like casing findings. Of the rest, `_longest_preferred` drops the ones
+  inside a longer whole-word hit and, of those in compounds, the ones that overlap a whole-word
+  hit. They are never hits about casing for `_protector`.
+- **Thread.** The tokenizer is not thread-safe, so the pass must stay on the thread of the check.
 
 Known limits:
 - Missed, because the dictionary has two words (ごみ and ゴミ, 事 and こと) or two readings
@@ -1443,8 +1445,10 @@ Known limits:
   for the whole word protects it.
 - A noun that is read as a verb alone also finds the verb with `match_inflections`: 読み取り
   reports データを読取った. Storing the part of speech prevents it.
-- Without a model the pass does nothing. The tokenizer is not thread-safe, so the pass must stay
-  on the thread of the check.
+- Upper and lower case do not limit the pass, also for a term marked case-sensitive: Webサーバー
+  reports webサーバ. A wrongly cased preferred term inside such a word is reported separately:
+  with API and APIサーバー preferred, apiサーバ gives both findings.
+- Without a model the pass does nothing.
 
 ### Generated replacements
 
