@@ -43,6 +43,15 @@ class Span(BaseModel):
     text: str
 
 
+class MatchedTerm(BaseModel):
+    """The term a terminology finding is about, as it was at the check."""
+
+    uid: str
+    text: str
+    usage_status: Literal["preferred", "admitted", "deprecated", "forbidden"]
+    domain_id: int
+
+
 class Finding(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     category: Category
@@ -55,6 +64,7 @@ class Finding(BaseModel):
     # True when the suggestions are base forms that may not fit the sentence as they stand.
     suggestions_base_form: bool = False
     advice: list[str] = Field(default_factory=list)
+    term: MatchedTerm | None = None
 
 
 class ScoreDimension(BaseModel):

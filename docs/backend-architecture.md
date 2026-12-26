@@ -109,9 +109,12 @@ TypeScript interface in the frontend (`frontend/src/types.ts`):
   "message": "explanation shown to the writer",
   "span": {"start": 120, "end": 135, "text": "exact flagged text"},
   "suggestions": ["replacement 1", "replacement 2"],
-  "advice": ["non-applicable guidance the LLM wrapped in parentheses"]
+  "advice": ["non-applicable guidance the LLM wrapped in parentheses"],
+  "term": {"uid": "uuid", "text": "log in", "usage_status": "forbidden", "domain_id": 7}
 }
 ```
+
+`term` is the term a terminology finding is about; it is `null` for rule and LLM findings.
 
 Two invariants keep the rest of the system simple:
 
@@ -904,6 +907,11 @@ The **rule id is `terminology.<uid of the matched term>`**, where it was
 new term's id could. Findings already saved on a document keep their old ids (they are
 not rewritten), so the first check of a document after the migration does not carry over
 the selection and cached suggestion of its terminology findings, once.
+
+`Finding.term` (`MatchedTerm`) names the same term for display: uid, text and usage status
+as they were at the check, and the id of the domain whose check produced the finding. For a
+term in several checked domains that is the first one in the request. `check_domains` sets it
+last, after `taken_back_across`, which can put another object in a finding's place.
 
 Matching:
 
