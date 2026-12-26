@@ -6221,3 +6221,53 @@ expected about two seconds.
 Backend 2936 passed (Postgres variants in CI). Texts of 17,000, 48,000 and
 200,000 characters were checked through the API, with a peak of 630 to
 844 MB. 60 random texts gave the same tokens in parts as whole.
+
+## 2026-12-26 — Terminology T2.2: other spellings of Japanese terms (PR #267)
+
+Many Japanese words have several accepted spellings (サーバ and サーバー, 引越し
+and 引っ越し, 行なう and 行う). Until now each one had to be entered as a term.
+A third switch per term now finds them: a preferred term reports every other
+spelling and offers its own as the replacement, a forbidden or deprecated term
+is reported in all its spellings.
+
+**Decisions**
+
+- **What counts as one spelling.** The dictionary's normalized forms must be
+  equal, but they also join words that differ in meaning. The readings must
+  therefore be equal too, apart from the long-vowel mark.
+- **Different kanji** are joined only in words written entirely in kanji. The
+  owner did not want verbs such as 聞く and 聴く treated as one, because the
+  kanji can carry a difference in meaning. Harmless pairs such as 切換え and
+  切り替え are missed for this reason.
+- **The writer's own entries win.** An admitted spelling is never reported,
+  and an entry for a spelling keeps its own status and reason.
+- **Inside compounds** another spelling is reported without a one-click
+  replacement.
+
+**Observations**
+
+The plan let the part of speech limit every hit. A noun term then missed
+ユーザ登録する, because the tokenizer reads the noun as a verb before する. It
+now limits only hits that are not in the term's own form.
+
+Copilot found that a phrase with a space, such as Web サーバを使う, did not
+protect a longer approved phrase when inflected: its dictionary form was
+compared without the space. The same cause made the checker report inflected
+forms of an approved phrase.
+
+Its second comment asked to add the column to the upgrade steps for 0.10.0.
+That version is released without it. The next release needs a note of its own
+in `docs/fly-deployment.md`: `init-db` adds `match_spellings` and must run
+before the deploy.
+
+Two follow-ups: polite requests such as お申込みください are missed for most
+nouns (#268), and the term check calls some uses "not matched" that the
+checker reports (#269, older than this change).
+
+**Verification**
+
+Backend 3046 passed (Postgres variants in CI), frontend 1521 passed. 187 word
+pairs are test data, including those that are missed on purpose. With 1,000
+terms a check of 5,000 characters takes 14.6 ms longer (limit set: 20 ms).
+The editor and the checker were tried in a real browser on a scratch server,
+before the fix for Copilot's finding, which is covered by tests only.
