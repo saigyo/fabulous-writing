@@ -54,6 +54,7 @@ function term(id: number, text: string, usage_status: ConceptTerm['usage_status'
     case_sensitive: false,
     match_inflections: false,
     match_compounds: false,
+    match_spellings: false,
     revision: 1,
     ...STAMPS,
   }

@@ -23,6 +23,7 @@ function term(
     case_sensitive: false,
     match_inflections: false,
     match_compounds: false,
+    match_spellings: false,
     revision: 1,
     created_at: null,
     created_by: null,

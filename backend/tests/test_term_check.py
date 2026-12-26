@@ -346,6 +346,40 @@ def test_cjk_compounds_need_neither_model_nor_german_dictionary(nlp_registry, tm
         assert result.compounds == "supported"
 
 
+@pytest.mark.parametrize(
+    ("text", "context", "matched", "spelling", "part"),
+    [
+        ("サーバー", "サーバを使う。", "サーバ", "サーバ", NOUN),
+        ("サーバー", "サーバとサーバー", "サーバー", "", NOUN),
+        ("行う", "会議を行なった。", "行なっ", "行なっ", VERB),
+        ("サーバー", "ウェブサーバを使う。", "ウェブサーバ", "サーバ", NOUN),
+        ("合わせる", "綿密に打合せる。", "打合せる", "合せる", None),
+    ],
+)
+def test_japanese_example_in_another_spelling(nlp_registry, text, context, matched, spelling, part):
+    example = check(nlp_registry, JA, text, context=context).example
+    assert example is not None and example.found is True
+    assert (example.matched, example.spelling, example.part_of_speech) == (matched, spelling, part)
+
+
+def test_japanese_other_word_with_the_same_reading_is_not_found(nlp_registry):
+    result = check(nlp_registry, JA, "聞く", context="音楽を聴いた。")
+    assert result.example == ExampleResult(found=False)
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"), [(JA, "supported"), (EN, "unsupported"), (ZH, "unsupported")]
+)
+def test_spellings_status(nlp_registry, language, expected):
+    assert check(nlp_registry, language, "file").spellings == expected
+
+
+def test_spellings_status_without_the_japanese_model():
+    result = check(NlpRegistry({}), JA, "サーバー", context="サーバを使う。")
+    assert result.spellings == "no_model"
+    assert result.example == ExampleResult(found=False)
+
+
 def test_missing_model():
     result = check(NlpRegistry({"de": "xx_bogus_model"}), DE, "Datei", context="Die Datei.")
     assert result.inflections == "no_model"
@@ -424,10 +458,17 @@ def test_endpoint_answers_and_leaves_the_store_alone(client):
         ],
         "known": True,
         "base_form": None,
-        "example": {"found": True, "matched": "filed", "part_of_speech": "verb", "base_form": "file"},
+        "example": {
+            "found": True,
+            "matched": "filed",
+            "part_of_speech": "verb",
+            "base_form": "file",
+            "spelling": "",
+        },
         "needs_example": False,
         "inflections": "supported",
         "compounds": "unsupported",
+        "spellings": "unsupported",
         "replacement": None,
     }
     assert _counts(client) == before

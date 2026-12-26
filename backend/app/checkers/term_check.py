@@ -48,6 +48,7 @@ class TermCheckRequest(BaseModel):
     usage_status: UsageStatus
     match_inflections: bool = False
     match_compounds: bool = False
+    match_spellings: bool = False
 
     @field_validator("text")
     @classmethod
@@ -67,6 +68,7 @@ class ExampleResult(BaseModel):
     matched: str = ""
     part_of_speech: PartOfSpeech | None = None
     base_form: str = ""
+    spelling: str = ""
 
 
 class TermCheckResult(BaseModel):
@@ -77,6 +79,7 @@ class TermCheckResult(BaseModel):
     needs_example: bool
     inflections: Literal["supported", "no_model", "unsupported"]
     compounds: Literal["supported", "no_dictionary", "unsupported"]
+    spellings: Literal["supported", "no_model", "unsupported"]
     replacement: Literal["generated", "base_form"] | None = None
 
 
@@ -154,6 +157,7 @@ def _draft(request: TermCheckRequest) -> ConceptTerm:
         part_of_speech=request.part_of_speech,
         match_inflections=True,
         match_compounds=True,
+        match_spellings=True,
     )
 
 
@@ -183,7 +187,11 @@ def _example(
         return ExampleResult(found=False)
     hit = hits[0]
     return ExampleResult(
-        found=True, matched=hit.text, part_of_speech=hit.part_of_speech, base_form=hit.base_form
+        found=True,
+        matched=hit.text,
+        part_of_speech=hit.part_of_speech,
+        base_form=hit.base_form,
+        spelling=hit.spelling,
     )
 
 
@@ -204,6 +212,12 @@ def check_term(
         compounds = "no_dictionary"
     else:
         compounds = "supported"
+    if language != Language.JA:
+        spellings = "unsupported"
+    elif nlp.get(language.value) is None:
+        spellings = "no_model"
+    else:
+        spellings = "supported"
     if language == Language.ZH:
         return TermCheckResult(
             recognised=[],
@@ -213,6 +227,7 @@ def check_term(
             needs_example=False,
             inflections=inflections,
             compounds=compounds,
+            spellings=spellings,
         )
     advice, known, base = _advice(nlp, language, request.text)
     found = (
@@ -229,5 +244,6 @@ def check_term(
         needs_example=not any(entry.source in ("dictionary", "example") for entry in recognised),
         inflections=inflections,
         compounds=compounds,
+        spellings=spellings,
         replacement=_replacement(request, nlp, dictionaries_dir),
     )

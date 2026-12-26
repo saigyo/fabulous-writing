@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Language, TermCheckResult } from '../types'
 import { newTerm, type TermDraft } from './conceptDraft'
-import { showsCompounds, showsInflections, termCheckNotes } from './termCheck'
+import { isSwitchNote, showsCompounds, showsInflections, showsSpellings, termCheckNotes } from './termCheck'
 
 const quiet: TermCheckResult = {
   recognised: [],
@@ -11,6 +11,7 @@ const quiet: TermCheckResult = {
   needs_example: false,
   inflections: 'supported',
   compounds: 'supported',
+  spellings: 'unsupported',
 }
 const result = (over: Partial<TermCheckResult>): TermCheckResult => ({ ...quiet, ...over })
 const term = (over: Partial<TermDraft> = {}): TermDraft => ({ ...newTerm('forbidden'), text: 'file', ...over })
@@ -40,13 +41,13 @@ describe('termCheckNotes', () => {
     ])
   })
   it('5: reports whether the example contains the term', () => {
-    const found = result({ example: { found: true, matched: 'files', part_of_speech: 'verb', base_form: 'file' } })
+    const found = result({ example: { found: true, matched: 'files', part_of_speech: 'verb', base_form: 'file', spelling: '' } })
     expect(termCheckNotes(term(), 'en', found)).toEqual([
       { kind: 'exampleFound', part: 'verb', baseForm: 'file' },
     ])
-    const plain = result({ example: { found: true, matched: 'files', part_of_speech: null, base_form: '' } })
+    const plain = result({ example: { found: true, matched: 'files', part_of_speech: null, base_form: '', spelling: '' } })
     expect(termCheckNotes(term(), 'en', plain)).toEqual([{ kind: 'exampleFound', part: null, baseForm: '' }])
-    const missing = result({ example: { found: false, matched: '', part_of_speech: null, base_form: '' } })
+    const missing = result({ example: { found: false, matched: '', part_of_speech: null, base_form: '', spelling: '' } })
     expect(kinds(term(), missing)).toEqual(['exampleMissing'])
   })
   it('6: lists the recognised parts of speech once each, in order, when the term has none', () => {
@@ -78,7 +79,7 @@ describe('termCheckNotes', () => {
   it('7b: says when the example uses the term as another part of speech than the selected one', () => {
     const r = result({
       recognised: [{ part_of_speech: 'noun', source: 'dictionary' }],
-      example: { found: true, matched: 'file', part_of_speech: 'noun', base_form: 'file' },
+      example: { found: true, matched: 'file', part_of_speech: 'noun', base_form: 'file', spelling: '' },
     })
     expect(termCheckNotes(term({ part_of_speech: 'verb' }), 'en', r)).toEqual([
       { kind: 'exampleFound', part: 'noun', baseForm: 'file' },
@@ -87,7 +88,7 @@ describe('termCheckNotes', () => {
   })
   it('7b: says nothing about the example when the parts agree or none is selected', () => {
     const r = result({
-      example: { found: true, matched: 'file', part_of_speech: 'noun', base_form: 'file' },
+      example: { found: true, matched: 'file', part_of_speech: 'noun', base_form: 'file', spelling: '' },
     })
     expect(kinds(term({ part_of_speech: 'noun' }), r)).toEqual(['exampleFound'])
     expect(kinds(term({ part_of_speech: 'proper_noun' }), r)).toEqual(['exampleFound'])
@@ -105,7 +106,7 @@ describe('termCheckNotes', () => {
   it('9: does not ask for an example sentence when one is entered', () => {
     const r = result({
       needs_example: true,
-      example: { found: true, matched: 'Lösche', part_of_speech: null, base_form: 'löschen' },
+      example: { found: true, matched: 'Lösche', part_of_speech: null, base_form: 'löschen', spelling: '' },
     })
     expect(kinds(term(), r)).toEqual(['exampleFound'])
   })
@@ -133,7 +134,67 @@ describe('the note about replacements', () => {
   })
 })
 
+describe('the switch notes of a Japanese term', () => {
+  const on = {
+    spellings: { match_spellings: true },
+    all: { match_spellings: true, match_inflections: true, match_compounds: true },
+    inflections: { match_inflections: true },
+    compounds: { match_compounds: true },
+    none: {},
+  }
+  it.each([
+    ['preferred', 'spellings', ['reportsSpellings']],
+    ['preferred', 'all', ['reportsSpellings']],
+    ['preferred', 'inflections', ['needsSpellings']],
+    ['preferred', 'compounds', ['needsSpellings']],
+    ['preferred', 'none', []],
+    ['admitted', 'spellings', ['noEffectAdmitted']],
+    ['admitted', 'inflections', ['noEffectAdmitted']],
+    ['admitted', 'compounds', ['noEffectAdmitted']],
+    ['admitted', 'none', []],
+    ['forbidden', 'all', []],
+    ['deprecated', 'all', []],
+  ] as const)('%s with %s on, without an answer', (usage_status, switches, expected) => {
+    const notes = termCheckNotes(term({ usage_status, ...on[switches] }), 'ja', null)
+    expect(notes.map((n) => n.kind)).toEqual(expected)
+    expect(notes.every(isSwitchNote)).toBe(true)
+  })
+
+  it('leaves the other notes out of the switch notes', () => {
+    const notes = termCheckNotes(term({ match_spellings: true }), 'ja', result({ spellings: 'no_model' }))
+    expect(notes.map((n) => n.kind)).toEqual(['noSpellings'])
+    expect(notes.some(isSwitchNote)).toBe(false)
+  })
+
+  it('keeps the general note for the other languages', () => {
+    expect(kinds(term({ usage_status: 'preferred', match_inflections: true }), null, 'de')).toEqual(['noEffect'])
+  })
+})
+
+describe('other spellings in the answer', () => {
+  it('reports a missing language model only while the switch is on', () => {
+    const r = result({ spellings: 'no_model' })
+    expect(kinds(term({ match_spellings: true }), r, 'ja')).toEqual(['noSpellings'])
+    expect(kinds(term(), r, 'ja')).toEqual([])
+  })
+
+  it('names the spelling found in the example, and still the other part of speech', () => {
+    const r = result({
+      example: { found: true, matched: 'ウェブサーバ', part_of_speech: 'noun', base_form: 'ウェブ サーバ', spelling: 'サーバ' },
+    })
+    expect(termCheckNotes(term({ part_of_speech: 'verb' }), 'ja', r)).toEqual([
+      { kind: 'exampleSpelling', spelling: 'サーバ' },
+      { kind: 'exampleOtherPart', part: 'noun', selected: 'verb' },
+    ])
+  })
+})
+
 describe('which switches a language shows', () => {
+  it('shows other spellings for Japanese only', () => {
+    const languages = ['en', 'de', 'fr', 'es', 'it', 'ja', 'zh'] as const
+    expect(languages.filter(showsSpellings)).toEqual(['ja'])
+  })
+
   it('shows inflections everywhere but in Chinese', () => {
     expect(showsInflections('zh')).toBe(false)
     expect(showsInflections('ja')).toBe(true)

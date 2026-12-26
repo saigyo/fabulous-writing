@@ -1577,17 +1577,18 @@ from `TERM_FORMS`, the term-forms cache above. The Japanese table needs no cache
 `app/api/terminology.py`) is open to any signed-in user, reads no stored data and changes
 nothing. The body is the draft of one term: `language`, `text` (1 to 200 characters, at
 least one visible), `part_of_speech`, `context` (up to 1,000 characters), `usage_status`,
-`match_inflections` and `match_compounds`. The answer is a `TermCheckResult`:
+`match_inflections`, `match_compounds` and `match_spellings`. The answer is a `TermCheckResult`:
 
 | Field | Content |
 |---|---|
 | `recognised` | List of `{part_of_speech, source}`, in this order: the part of speech found in the example sentence (`example`); the parts of speech the dictionary lists for a one-token term (`dictionary`); for a term of several tokens, the part of speech of the head of the term analysed alone (`phrase`) |
 | `known` | Whether the dictionary contains the word, for English and Japanese only; otherwise `null`. True also for an inflected form of a listed word |
 | `base_form` | Set when the term text is not itself a listed base form but is an inflected form of a listed word, or, for Japanese, when its one token has a different base form; never for a term of several tokens |
-| `example` | Only when a `context` was sent: `found`, and then `matched`, `part_of_speech` and `base_form` of the first hit by offset |
+| `example` | Only when a `context` was sent: `found`, and then `matched`, `part_of_speech` and `base_form` of the first hit by offset, and `spelling`, the other spelling that was found (empty for every other hit) |
 | `needs_example` | True unless `recognised` holds an entry from `dictionary` or `example` |
 | `inflections` | `supported`, `no_model` (the pipeline is not installed) or `unsupported` (Chinese) |
 | `compounds` | `supported`, `no_dictionary` (German only) or `unsupported` (every language but German, Japanese and Chinese). Japanese and Chinese are `supported` without a model as well, because the substring fallback also finds a term inside a word |
+| `spellings` | `supported`, `no_model` (the Japanese pipeline is not installed) or `unsupported` (every language but Japanese) |
 | `replacement` | Only for a draft that is preferred or admitted, in English or Japanese: `generated` when forms of this term can be generated, `base_form` when they cannot; otherwise `null` |
 
 **Sources per language.**
@@ -1609,8 +1610,9 @@ measured on 200 common terms per language (`tests/data/lone_reading_de.json`,
 sentence.
 
 **The example sentence** is matched with `find_term`, which returns raw hits and builds no
-finding. It treats both switches as on and applies neither the part-of-speech limit, the
-case rule nor accepted wordings, whatever the draft's usage and process status. The hits come
+finding. It treats all three switches as on and applies neither the case rule nor accepted
+wordings, whatever the draft's usage and process status; the part-of-speech limit applies to
+base-form hits and to inflected other spellings, as in the checker. The hits come
 from the same generators the checker uses: the exact hits (the term's words on the plain word split, ignoring case, under
 the whitespace rule; for Japanese and Chinese its tokens), the base-form hits
 (computed without the term-forms cache, with the dictionary as a second source) and, for
@@ -1619,7 +1621,11 @@ form). For Japanese and Chinese the compound hits come from `compound_matches`, 
 marked word as the match; a Japanese one is a noun when the word is tagged as a noun or proper
 noun and has no part of speech otherwise, because the tag describes the whole word and not the
 term (管理 in 在庫管理する is tagged as a verb). A compound hit is reported only when there is no
-exact or base-form hit; otherwise the first hit by offset is reported, a base-form
+exact or base-form hit. For Japanese with a pipeline, the other spellings of the term
+(`japanese_spellings.py`, indexed for the one draft term, without the matcher cache) are
+searched when there is no exact or base-form hit: whole words first, then, when there are
+none, the compound hits, and then the spellings inside a word (single-word terms only; part of
+speech as for a compound hit). Otherwise the first hit by offset is reported, a base-form
 hit before an exact hit at the same offset. The part of speech of a hit is the tag of its
 head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
 `AUX` to verb, `ADJ` to adjective, `ADV` to adverb, anything else to other); a Japanese

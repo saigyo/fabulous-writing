@@ -37,6 +37,7 @@ function term(id: number, text: string, over: Partial<ConceptTerm> = {}): Concep
     case_sensitive: false,
     match_inflections: false,
     match_compounds: false,
+    match_spellings: false,
     revision: 1,
     created_at: null,
     created_by: null,
@@ -162,6 +163,7 @@ describe('sectionChanges', () => {
   it('counts a toggled switch of a saved term as 1', () => {
     expect(sectionChanges(editTerm(en(), 0, { match_inflections: true }))).toBe(1)
     expect(sectionChanges(editTerm(en(), 0, { match_compounds: true }))).toBe(1)
+    expect(sectionChanges(editTerm(en(), 0, { match_spellings: true }))).toBe(1)
   })
   it('counts an added term as 1', () => {
     const s = en()
@@ -308,10 +310,10 @@ describe('toSectionInput', () => {
     const input = toSectionInput({ ...sectionOf(entryFromConcept(concept()), 'en'), removed: true })
     expect(input).toMatchObject({ id: 10, revision: 2, terms: [] })
   })
-  it('sends a toggled switch and gives a new term both switches off', () => {
+  it('sends a toggled switch and gives a new term every switch off', () => {
     const input = toSectionInput(editTerm(sectionOf(entryFromConcept(concept()), 'en'), 0, { match_inflections: true }))
     expect(input.terms[0]).toMatchObject({ match_inflections: true, match_compounds: false })
-    expect(newTerm()).toMatchObject({ match_inflections: false, match_compounds: false })
+    expect(newTerm()).toMatchObject({ match_inflections: false, match_compounds: false, match_spellings: false })
   })
   it('sends every field of a term and no key', () => {
     const input = toSectionInput(sectionOf(entryFromConcept(concept()), 'de'))
@@ -328,6 +330,7 @@ describe('toSectionInput', () => {
         case_sensitive: false,
         match_inflections: false,
         match_compounds: false,
+        match_spellings: false,
       },
     ])
   })

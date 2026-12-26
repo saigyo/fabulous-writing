@@ -92,6 +92,7 @@ export interface ConceptTerm {
   case_sensitive: boolean
   match_inflections: boolean
   match_compounds: boolean
+  match_spellings: boolean
   revision: number
   created_at: string | null
   created_by: number | null
@@ -188,6 +189,7 @@ export interface TermInput {
   case_sensitive?: boolean
   match_inflections?: boolean
   match_compounds?: boolean
+  match_spellings?: boolean
 }
 
 export interface TermCheckRequest {
@@ -198,6 +200,7 @@ export interface TermCheckRequest {
   usage_status: UsageStatus
   match_inflections: boolean
   match_compounds: boolean
+  match_spellings: boolean
 }
 
 export interface TermCheckResult {
@@ -209,10 +212,12 @@ export interface TermCheckResult {
     matched: string
     part_of_speech: PartOfSpeech | null
     base_form: string
+    spelling: string
   } | null
   needs_example: boolean
   inflections: 'supported' | 'no_model' | 'unsupported'
   compounds: 'supported' | 'no_dictionary' | 'unsupported'
+  spellings: 'supported' | 'no_model' | 'unsupported'
   replacement?: 'generated' | 'base_form' | null
 }
 

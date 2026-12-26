@@ -37,6 +37,8 @@ export function TermCheckNotes({
         return note.part && note.baseForm
           ? messages.termCheckExampleFound(messages.partOfSpeechName(note.part), note.baseForm)
           : messages.termCheckExampleFoundPlain
+      case 'exampleSpelling':
+        return messages.termCheckExampleSpelling(note.spelling)
       case 'exampleOtherPart':
         return messages.termCheckExampleOtherPart(
           messages.partOfSpeechName(note.part),
@@ -48,8 +50,16 @@ export function TermCheckNotes({
         return messages.termCheckNoModel
       case 'noDictionary':
         return messages.termCheckNoDictionary
+      case 'noSpellings':
+        return messages.termCheckNoSpellings
       case 'noEffect':
         return messages.termCheckNoEffect
+      case 'noEffectAdmitted':
+        return messages.termCheckNoEffectAdmitted
+      case 'needsSpellings':
+        return messages.termCheckNeedsSpellings(messages.matchSpellingsLabel)
+      case 'reportsSpellings':
+        return messages.termCheckReportsSpellings
       case 'replacementBaseForm':
         return messages.termCheckReplacementBaseForm
     }
