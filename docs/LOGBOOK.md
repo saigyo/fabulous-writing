@@ -6204,12 +6204,15 @@ The first version cut before a space. spaCy keeps a single space with the
 word before it, so a term with a space would have been missed at a cut. The
 comparison with the tokens of the whole text found this.
 
+Copilot found that the first version failed with `ja_core_news_sm`, the
+fallback model named in the settings, which reports no finer splits.
+
 The owner chose to check texts of every length, without a lower limit for
 Japanese. A text of 200,000 characters holds the server for 42 s; #240
 expected about two seconds.
 
 **Verification**
 
-Backend 2931 passed (Postgres variants in CI). Texts of 17,000, 48,000 and
+Backend 2933 passed (Postgres variants in CI). Texts of 17,000, 48,000 and
 200,000 characters were checked through the API, with a peak of 630 to
 844 MB. 60 random texts gave the same tokens in parts as whole.
