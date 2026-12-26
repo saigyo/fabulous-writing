@@ -17,7 +17,7 @@
 - **No new endpoint, no schema change, no new dependency.**
 - **The embed bundle** must not import anything from `frontend/src/terminology/`.
 - **Texts in all seven interface languages** (`en`, `de`, `fr`, `es`, `it`, `ja`, `zh`), informal address.
-- **Gates:** backend, from `backend/`: `uv run pytest -q`. Frontend, from `frontend/`: `npx vitest run`, `npm run lint`, `npx tsc -b` and `npm run build` (runs the embed bundle check).
+- **Gates:** backend, from `backend/`: `uv run pytest -q`. Frontend, from `frontend/`: `npx vitest run`, `npm run lint`, `npx tsc -b`, `npm run build` and then `npm run check:embed`.
 - **Mutation-verify every new behaviour test:** remove the rule by hand, see the test fail, restore. State mutation and failure in the report.
 - **No comments that retell the code.** Comments and documentation that a task makes untrue are corrected in the same task.
 - **Commit trailer:** `Co-Authored-By: <model> <noreply@anthropic.com>`, naming the model that makes the commit.
@@ -151,7 +151,7 @@ def test_every_finding_names_its_term(key: str, tmp_path, nlp_registry) -> None:
   - `does not open the term again on the next visit`: unmount, render again: the list is shown, `termToOpen` is `null`.
 - [ ] **Step 3: Run** `npx vitest run src/state src/App.leave-guard.test.tsx src/terminology/TerminologyView.openTerm.test.tsx`. Expected: the new tests fail.
 - [ ] **Step 4: Implement** as described above; `App` renders `<Sidebar onOpenTerm={openTerm} />`.
-- [ ] **Step 5: Run** the frontend gates. Expected: all pass, including `npm run build` with the embed bundle check.
+- [ ] **Step 5: Run** the frontend gates. Expected: all pass, including `npm run check:embed` after a build.
 - [ ] **Step 6: Mutations:** do not clear the store's target; do not drop the target when another domain becomes active; do not drop it in `showEntry`; do not show the note in the effect that selects the first domain. Each must make its test fail.
 - [ ] **Step 7: Documentation:** a paragraph "Opening a term from a finding" in "Terminology screen", covering how the target travels and when it is dropped.
 - [ ] **Step 8: Commit** `feat(terminology): the finding links to its term (#232)`
