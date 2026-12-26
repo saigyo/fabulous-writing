@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MeResponse } from './api/client'
 import { en } from './i18n/en'
 import { useStore } from './state/store'
+import type { TermTarget } from './types'
+
+const target = vi.hoisted(
+  (): TermTarget => ({ uid: 'u1', text: 'leiten', domainId: 7, domainName: 'Product docs' }),
+)
 
 // The view switch is guarded in the store; the flag it reads is set here
 // directly, so TerminologyView and the workspace are stubbed. AccountMenu
@@ -25,7 +30,11 @@ vi.mock('./documents/documents', () => ({
 }))
 vi.mock('./editor/Editor', () => ({ Editor: () => null }))
 vi.mock('./documents/DocumentSidebar', () => ({ DocumentSidebar: () => null }))
-vi.mock('./sidebar/Sidebar', () => ({ Sidebar: () => null }))
+vi.mock('./sidebar/Sidebar', () => ({
+  Sidebar: ({ onOpenTerm }: { onOpenTerm: (target: TermTarget) => void }) => (
+    <button onClick={() => onOpenTerm(target)}>open the term</button>
+  ),
+}))
 vi.mock('./checking/controller', () => ({ runCheck: vi.fn() }))
 vi.mock('./header/DomainMultiSelect', () => ({ DomainMultiSelect: () => null }))
 vi.mock('./header/LlmSelector', () => ({ LlmSelector: () => null }))
@@ -74,6 +83,16 @@ const ways = [
     await user.click(screen.getByRole('button', { name: en.accountActivity }))
   }],
 ] as const
+
+describe('the term of a finding in the sidebar', () => {
+  it('leads to the terminology view', async () => {
+    useStore.setState({ activeView: 'editor' })
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'open the term' }))
+    expect(useStore.getState().activeView).toBe('terminology')
+    expect(useStore.getState().termToOpen).toEqual(target)
+  })
+})
 
 describe('leaving the terminology view', () => {
   it.each(ways)('switches at once through %s while nothing is unsaved', async (_, view, leave) => {

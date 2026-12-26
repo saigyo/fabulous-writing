@@ -213,6 +213,7 @@ export const de: Messages = {
   changeFailed: (error) => `Änderung fehlgeschlagen: ${error}`,
   couldNotLoadDomains: (error) => `Domänen konnten nicht geladen werden: ${error}`,
   couldNotLoadConcepts: (error) => `Konzepte konnten nicht geladen werden: ${error}`,
+  termNotInDomain: (text, domain) => `Der Begriff „${text}“ ist nicht mehr in der Domäne „${domain}“.`,
   newConceptTitle: 'Neues Konzept',
   alsoInDomains: 'Auch in Domänen',
   addConceptDomain: '+ Domäne hinzufügen',

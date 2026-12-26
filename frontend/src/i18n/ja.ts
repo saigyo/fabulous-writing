@@ -202,6 +202,7 @@ export const ja: Messages = {
   changeFailed: (error) => `変更に失敗しました: ${error}`,
   couldNotLoadDomains: (error) => `ドメインを読み込めませんでした: ${error}`,
   couldNotLoadConcepts: (error) => `概念を読み込めませんでした: ${error}`,
+  termNotInDomain: (text, domain) => `用語「${text}」はドメイン「${domain}」にはもうありません。`,
   newConceptTitle: '新しい概念',
   alsoInDomains: '他のドメイン',
   addConceptDomain: '+ ドメインを追加',

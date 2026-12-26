@@ -1065,6 +1065,22 @@ so it remounts from the fresh concept; a 404, or a concept no longer linked to t
 active domain, closes the entry. Either way the list is reloaded. Any other failure is
 thrown back to the dialog.
 
+**Opening a term from a finding.** The link under a finding calls `openTerm` in the store,
+which sets `termToOpen` (the term's uid and domain id, and both names for the note) and the
+view in one step. `TerminologyView` moves the target into a ref when it mounts and clears the
+store, so a later visit opens as usual. It starts with the target's domain, and when that
+domain's concepts have loaded, `loadConcepts` looks for the uid: `findTerm` finds the term
+wherever it is in the domain by now, renamed or moved. The entry opens in the language of the
+term's section. `OpenConcept.termId` goes down to the term's row, which starts with its details
+open, scrolls into view and takes the focus. `ConceptEntry` passes it to the rows of its first
+render only, and a merge, move or reload does not carry it on, so the details open once.
+
+- If the term is not in the domain, or the domain has left the list, the view shows the note
+  `termNotInDomain` above the domains.
+- `forgetTerm` drops a target that is still waiting and clears the note. It runs when an entry
+  is shown and when the writer selects or creates a domain, so a slow answer never replaces
+  what the writer has chosen meanwhile.
+
 **Leaving with unsaved changes.** `ConceptEntry` reports `hasUnsaved(state)` through
 `onUnsavedChange`, and `TerminologyView` stores it in the store as `terminologyUnsaved`;
 the entry resets it when it unmounts. With the flag set:

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useMessages } from '../i18n'
 import type { Messages } from '../i18n/messages'
 import { languageName } from '../languages'
@@ -19,6 +19,7 @@ import { useTermCheck } from './useTermCheck'
 
 interface LanguageSectionEditorProps {
   section: SectionState
+  openTermId?: number
   readOnly: boolean
   saving: boolean
   /** Another section that this save would also send has a problem (Reading 11). */
@@ -53,6 +54,7 @@ function problemText(problem: SectionProblem, m: Messages): string {
 
 export function LanguageSectionEditor({
   section,
+  openTermId,
   readOnly,
   saving,
   saveBlocked,
@@ -153,6 +155,7 @@ export function LanguageSectionEditor({
               key={term.key}
               language={section.language}
               term={term}
+              initiallyOpen={term.id != null && term.id === openTermId}
               readOnly={readOnly}
               saving={saving}
               onChange={(change) => changeTerm(term.key, change)}
@@ -182,6 +185,7 @@ export function LanguageSectionEditor({
 function TermRow({
   language,
   term,
+  initiallyOpen,
   readOnly,
   saving,
   onChange,
@@ -191,6 +195,7 @@ function TermRow({
 }: {
   language: Language
   term: TermDraft
+  initiallyOpen: boolean
   readOnly: boolean
   saving: boolean
   onChange: (change: Partial<TermDraft>) => void
@@ -199,7 +204,14 @@ function TermRow({
   moveBlocked: boolean
 }) {
   const m = useMessages()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initiallyOpen)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!initiallyOpen) return
+    rowRef.current?.scrollIntoView({ block: 'center' })
+    toggleRef.current?.focus({ preventScroll: true })
+  }, [initiallyOpen])
   const check = useTermCheck(language, term, open)
   const notes = termCheckNotes(term, language, check.result)
   const locked = saving || readOnly
@@ -208,8 +220,9 @@ function TermRow({
   const removeName = text ? m.removeTermNamed(text) : m.removeTerm
 
   return (
-    <div className="term-row">
+    <div ref={rowRef} className="term-row">
       <button
+        ref={toggleRef}
         type="button"
         className="icon-button term-toggle"
         aria-label={detailsName}
