@@ -69,6 +69,7 @@ backend/
 │   │       └── vetting.py       # deterministic vetting of LLM fixes
 │   ├── nlp/registry.py          # lazy per-language spaCy pipelines
 │   ├── nlp/analysis.py          # TextAnalysis: tokens and full analysis of one text, built once per request
+│   ├── nlp/parts.py             # cuts a long Japanese text for the pipeline and joins the results
 │   ├── nlp/dictionaries.py      # Hunspell dictionaries, loaded once (vetting, compound pass), and the cache of word stems
 │   ├── nlp/english_forms.py     # English word forms and lemmas from LemmInflect, the only module that imports it
 │   └── services/
@@ -441,6 +442,19 @@ remembered as failed together with an install hint; callers get `None` and degra
 (rules report `skipped_rules`, terminology falls back to substring matching for CJK).
 Japanese uses GiNZA and carries a config patch for a known GiNZA 5.2 / newer-confection
 incompatibility (`compound_splitter.split_mode`).
+
+**Long Japanese texts are processed in parts** (`app/nlp/parts.py`). Sudachi, the
+tokenizer of the Japanese pipeline, accepts at most 49,149 bytes per call (about 16,000
+characters), and the pipeline needs about 50 KB of memory per character. `in_parts` cuts a
+text of more than 1,900 characters at a line break, else at a sentence end, else at a comma
+or whitespace, else at the limit. It runs the tokenizer or the pipeline on each part and
+joins the results into one `Doc` with the positions of the whole text; `sub_tokens` is
+joined as well, all other `user_data` is dropped. 1,900 characters stay below Sudachi's
+second limit, 65,535 bytes after normalization, for every character. `NlpRegistry.analyze`
+and `TextAnalysis.tokens()` use it, and so does the vetting of suggestions through
+`analyze`. Code that calls `make_doc` directly must pass a short text, such as a term or an
+example sentence. The full analysis takes about 0.2 ms per character on the event loop, so a
+text at the limit of 200,000 characters holds it for about 40 s (#240).
 
 ## Terminology
 

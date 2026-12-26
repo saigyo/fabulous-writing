@@ -230,6 +230,30 @@ def test_check_with_multiple_domains(client_with_two_domains) -> None:
     assert len(findings) == 2
 
 
+def test_long_japanese_text(client_with_two_domains) -> None:
+    client, ids = client_with_two_domains
+    post_concept(client, ids[0], language="ja", forbidden=["ログイン画面"])
+    # Over the 49,149 bytes that the Japanese tokenizer accepts, with few tokens.
+    text = "ログイン画面で食べれる。" + "\u3000" * 17_000 + "\nログイン画面で食べれる。"
+    body = {"text": text, "language": "ja", "domain_ids": ids,
+            "checkers": ["rules", "terminology"]}
+    response = client.post("/api/checks", json=body)
+    assert response.status_code == 202
+    findings = response.json()["findings"]
+    last = text.rindex("ログイン画面")
+    for source, rule, offset, words in [
+        ("terminology", None, 0, "ログイン画面"),
+        ("rule", "grammar.ranuki-split", 7, "食べれる"),
+    ]:
+        spans = [
+            f["span"] for f in findings
+            if f["source"] == source and rule in (None, f["rule_id"])
+        ]
+        assert [(s["start"], s["text"]) for s in spans] == [
+            (offset, words), (last + offset, words)
+        ]
+
+
 def test_check_overlapping_domains_deduped(tmp_path: Path) -> None:
     """Two domains forbidding the same variant yield one finding, not two."""
     settings = Settings(db_path=tmp_path / "t.db", rules_dir=RULES_DIR, seed_terminology=False)
