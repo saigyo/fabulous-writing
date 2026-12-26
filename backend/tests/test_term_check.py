@@ -354,6 +354,8 @@ def test_cjk_compounds_need_neither_model_nor_german_dictionary(nlp_registry, tm
         ("行う", "会議を行なった。", "行なっ", "行なっ", VERB),
         ("サーバー", "ウェブサーバを使う。", "ウェブサーバ", "サーバ", NOUN),
         ("合わせる", "綿密に打合せる。", "打合せる", "合せる", None),
+        # a whole word that the tokenizer cuts differently on its own
+        ("売り上げ高", "今期の売上高を報告する。", "売上高", "売上高", NOUN),
     ],
 )
 def test_japanese_example_in_another_spelling(nlp_registry, text, context, matched, spelling, part):

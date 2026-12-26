@@ -166,6 +166,11 @@ describe('the switch notes of a Japanese term', () => {
     expect(kinds(t, result({ spellings: 'supported' }), 'ja')).toEqual(['reportsSpellings'])
   })
 
+  it('does not say that other spellings are reported for a candidate term', () => {
+    const t = term({ usage_status: 'preferred', process_status: 'candidate', match_spellings: true })
+    expect(kinds(t, null, 'ja')).toEqual([])
+  })
+
   it('leaves the other notes out of the switch notes', () => {
     const notes = termCheckNotes(term({ match_spellings: true }), 'ja', result({ spellings: 'no_model' }))
     expect(notes.map((n) => n.kind)).toEqual(['noSpellings'])

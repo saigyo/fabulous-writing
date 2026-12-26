@@ -54,7 +54,7 @@ export function termCheckNotes(
   const admitted = term.usage_status === 'admitted'
   if (showsSpellings(language)) {
     if (preferred && spellings) {
-      if (result?.spellings !== 'no_model') notes.push({ kind: 'reportsSpellings' })
+      if (term.process_status !== 'candidate' && result?.spellings !== 'no_model') notes.push({ kind: 'reportsSpellings' })
     } else if (preferred && (inflections || compounds)) notes.push({ kind: 'needsSpellings' })
     else if (admitted && (inflections || compounds || spellings)) notes.push({ kind: 'noEffectAdmitted' })
   } else if ((inflections || compounds) && (preferred || admitted)) {
