@@ -44,6 +44,7 @@ backend/
 │   │   ├── surroundings.py      # capitals and spaces around a range of text, for suggestions
 │   │   ├── term_forms.py        # base forms of a term, the cache of them, part-of-speech tables
 │   │   ├── compounds.py         # the German compound rule
+│   │   ├── cjk_compounds.py     # Japanese and Chinese: terms inside a word the tokenizer keeps whole
 │   │   ├── token_matching.py    # word split, cached phrase matchers of the exact and casing passes, `phrase_matches`
 │   │   ├── term_check.py        # POST /api/terminology/term-check: advice for a draft term
 │   │   ├── replacement_forms.py # the generated replacement for an inflected hit; the span a finding grows to
@@ -1080,7 +1081,8 @@ Japanese and Chinese findings are built as before.
 **Matcher cache** (`MATCHERS`, `MatcherCache` in `token_matching.py`). Preparing and
 registering 10,000 terms takes about 70 to 80 ms, so the matchers are kept between checks.
 The key is `(language, source, texts)`: `source` is `"plain"` for the western languages and
-the tokenizer's model name for ja/zh, and `texts` is one tuple of term texts per group in
+the tokenizer's model name for ja/zh (followed by `compounds` for the matcher of the compound
+pass), and `texts` is one tuple of term texts per group in
 registration order. The group is part of the key, because a case-sensitive term that changes
 from forbidden to preferred keeps its text and flag but moves to another group. The key is
 computed from the terms the checker has loaded anyway (about 1.5 ms for 10,000 terms), so a
@@ -1166,8 +1168,8 @@ pass when it is enforced, its usage status is `forbidden` or `deprecated`, and t
 the pass is on. `_entry` sorts a section's terms into the lists `reported`, `approved`,
 `inflected` and `compounded`; it runs for every section, once per domain and check. A pass
 without a qualifying term does nothing. The base-form pass runs for `en`, `de`, `fr`, `es`,
-`it` and `ja`; the compound pass for `de` only, and only for a term whose text has no
-whitespace and no hyphen. A missing pipeline or dictionary skips the pass silently and adds
+`it` and `ja`; the compound pass for `de`, `ja` and `zh` (`COMPOUND_LANGUAGES`), and only for
+a term whose text has no whitespace and no hyphen. A missing pipeline or dictionary skips the pass silently and adds
 nothing to `skipped_rules`; the editor says so through the term check.
 
 **One analysis per request.** `TextAnalysis` (`app/nlp/analysis.py`) holds the outputs for
@@ -1179,7 +1181,8 @@ before. The terminology checker asks for it, for the western languages, in the b
 pass when a section of the selected domains has a term in `inflected`, and in the protection
 step when an approved term is relevant for a hit. For Japanese both use `tokens()`, whose
 tokenizer already reports base forms; for Chinese neither exists. The compound pass never
-asks: it uses the analysis only if one exists. A check without switched-on terms and without
+asks: for German it uses the analysis only if one exists, for Japanese and Chinese it uses
+`tokens()`. A check without switched-on terms and without
 a relevant approved term therefore requests no analysis and runs no extra pass; tests assert
 this (`test_no_analysis_without_qualifying_term`, `test_japanese_requests_no_analysis`,
 `test_compound_pass_requests_no_analysis` and `test_terminology_alone_requests_no_analysis`
@@ -1300,7 +1303,7 @@ same lengths (`TermCheckRequest.text` and `.context`). Only texts from before th
 from `app/services/terminology/model.py`. The editor does not
 send a term check for a term or example over its limit, and shows no notes for it.
 
-**Compound pass** (`_check_compounds`, `compounds.py`; German). A candidate is a maximal run
+**Compound pass for German** (`_check_compounds`, `compounds.py`). A candidate is a maximal run
 of letters in the text (`[^\W\d_]+`), so the parts of a hyphenated word are separate
 candidates. It is tested as written and, when an analysed document already exists for the
 request, also in the base form of the token that starts at the same offset and has the same
@@ -1338,6 +1341,34 @@ derivations with a prefix ("Aufgabe" for "Gabe", "Eingang", "Vorschlag", "Übers
 in the plural ("Handyverträgen" for "Vertrag") is missed. No list of prefixes is excluded:
 it would remove "Aufgabe" and also "Unterordner" for "Ordner". The switch is per term, and
 the writer sees every hit.
+
+**Compound pass for Japanese and Chinese** (`_check_cjk_compounds`, `cjk_compounds.py`). The
+tokenizers keep many compounds as one token, so the exact pass does not find a term in them.
+The pass cuts the tokens of the text and the terms into smaller units, compares the units with
+the phrase matcher and reports the tokens around a hit. Design and measurements:
+`docs/superpowers/specs/2026-12-26-terminology-t2-1-cjk-compounds-design.md`.
+
+| Language | Unit |
+|---|---|
+| Japanese | the finest split the tokenizer reports for a token, `doc.user_data["sub_tokens"][i][0]`; the token itself where that is missing or empty |
+| Chinese | one character; a run of letters and digits outside the East Asian scripts is one unit, so "app" is not found in "WhatsApp" |
+
+A hit counts when it begins or ends inside a token; a hit of whole tokens is left to the exact
+pass. A Chinese hit must also lie inside a single token, because nothing else keeps 和服 from
+being found in 产品和服务. A Japanese hit may cross a token edge: 処理技術者 is found in
+情報処理 + 技術者. A term is reported once per marked word. Unlike in German, `case_sensitive`
+applies (it matters for Latin letters only). The finding, the accepted-wordings rule,
+protection and overlaps are those of the German pass. Without a pipeline the pass does nothing;
+the substring fallback finds the term inside longer words with or without the switch.
+
+Known limits: Chinese also reports words that only contain the characters (数据 in 数据库, 中国
+in 发展中国家), and a term of one character matches very often. Japanese misses compounds the
+tokenizer treats as one unit (学生 in 大学生, データ in データベース). An approved Chinese word
+that is cut differently on its own (数据包 becomes 数据 + 包, but is one token in a sentence) is
+not found by the exact pass, so it protects only within its own domain, through the
+accepted-wordings rule; a term cut in two in the text is not found at all (#262). With a
+tokenizer that reports no finer split, such as the one of `ja_core_news_sm`, tokens are already
+the smallest units: the exact pass finds the term without the switch, and this pass adds nothing.
 
 ### Generated replacements
 
@@ -1622,7 +1653,8 @@ given term.
   dictionary shares with another verb ("ouvrent" for the rare "ouvrer").
 - The guard costs hits where the tagger is wrong in the middle of a sentence outside
   German: "Tú guardas el texto." (`NOUN`), "Lei salva il testo." (`ADJ`).
-- The accepted errors of the compound rule above.
+- The accepted errors of the German compound rule and the limits of the Japanese and Chinese
+  pass, both above.
 - The part-of-speech limit depends on the tagger being right in the sentence.
 - A base-form suggestion is the term's base form and may not fit the sentence (the sidebar
   says so, see [the frontend document](frontend-architecture.md#terminology-screen)).
@@ -3809,7 +3841,8 @@ each API router, anchoring, vetting, providers, profiles, seeding, …). Convent
   and their order](#locks-and-their-order)). `test_terminology_checker_statuses.py` covers
   the checker's status, replacement, message, casing and overlap rules.
   `test_terminology_inflections.py` and `test_terminology_compounds.py` cover the two
-  passes, `test_addresses.py`, `test_surroundings.py` and `test_terminology_protection.py`
+  passes, `test_cjk_compounds.py` the matching inside Japanese and Chinese words with the pairs
+  of `tests/data/cjk_compound_pairs.json`, `test_addresses.py`, `test_surroundings.py` and `test_terminology_protection.py`
   the address recogniser, the capitals and spaces of suggestions and protected spans,
   `test_term_check.py` the term check, `test_text_analysis.py` the one-analysis-per-request
   holder; they use the language pipelines from one session-scoped fixture in `conftest.py`.

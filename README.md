@@ -657,7 +657,10 @@ domain is only created when no domains exist (`seed_terminology: false` disables
 For Japanese and Chinese, forbidden and deprecated wordings are matched over spaCy tokens
 (PhraseMatcher) — `\b` word boundaries don't exist in CJK scripts. Without the
 language's model, matching falls back to plain substring search, which may over-match
-inside longer words.
+inside longer words. A term with "Also match inside compounds" switched on is also found
+inside a word the tokenizer keeps whole (委員会 in 選挙管理委員会, 经理 in 总经理). For Chinese
+this includes words that merely contain the characters; adding the whole word as an approved
+term keeps it from being reported.
 
 ### API
 

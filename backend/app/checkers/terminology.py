@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from app.checkers.addresses import address_spans
+from app.checkers.cjk_compounds import compound_matchers, compound_matches
 from app.checkers.compounds import is_compound_of, is_word
 from app.checkers.replacement_forms import Generated, article_adjusted, generate
 from app.checkers.surroundings import Surroundings, in_capital_letters, without_sharp_s
@@ -48,6 +49,7 @@ if TYPE_CHECKING:
 # Matched on the tokens of the language's tokenizer (or substrings without a
 # model); the other languages are matched on the plain word split.
 CJK_LANGUAGES = {Language.JA, Language.ZH}
+COMPOUND_LANGUAGES = CJK_LANGUAGES | {Language.DE}
 
 # Positions where an initial capital is conventional: text start, after
 # sentence-ending punctuation (+ optional closing quotes/brackets), or after
@@ -295,7 +297,7 @@ def _entry(section: LanguageSection) -> _Entry | None:
     )
     compounded = (
         [t for t in reported if t.match_compounds and _is_single_word(t.text)]
-        if section.language == Language.DE
+        if section.language in COMPOUND_LANGUAGES
         else []
     )
     approved = _by_text(preferred) + _by_text(admitted)
@@ -1130,10 +1132,12 @@ class TerminologyChecker:
         owners = [(entry, term) for entry in entries for term in entry.compounded]
         if not owners:
             return []
+        accepted = _accepted(sections)
+        if analysis.language in CJK_LANGUAGES:
+            return self._check_cjk_compounds(analysis, owners, accepted)
         dictionary = hunspell("de", self.dictionaries_dir)
         if dictionary is None:
             return []
-        accepted = _accepted(sections)
         entry_of = {term.uid: entry for entry, term in owners}
         hits = _compound_hits(
             analysis.text,
@@ -1145,6 +1149,36 @@ class TerminologyChecker:
             _compound_finding(entry_of[term.uid], term, analysis.text[start:end], start, end)
             for term, start, end in hits
             if not _is_accepted(analysis.text[start:end], accepted)
+        ]
+
+    def _check_cjk_compounds(
+        self,
+        analysis: TextAnalysis,
+        owners: _Group,
+        accepted: tuple[frozenset[str], frozenset[str]],
+    ) -> list[Finding]:
+        pipeline, language = analysis.pipeline(), analysis.language
+        if pipeline is None:
+            return []
+        exact = [(entry, term) for entry, term in owners if term.case_sensitive]
+        folded = [(entry, term) for entry, term in owners if not term.case_sensitive]
+        groups = (exact, folded)
+        matchers = MATCHERS.get(
+            _matcher_key(language, f"{analysis.model_name()} compounds", groups),
+            len(owners),
+            lambda: compound_matchers(
+                pipeline, language, *([term.text for _, term in group] for group in groups)
+            ),
+        )
+        doc = analysis.tokens()
+        spans = [
+            (*groups[group][index], doc[start:end])
+            for group, index, start, end in compound_matches(matchers, doc, language)
+        ]
+        return [
+            _compound_finding(entry, term, span.text, span.start_char, span.end_char)
+            for entry, term, span in spans
+            if not _is_accepted(span.text, accepted)
         ]
 
     def _check_plain(
