@@ -58,7 +58,7 @@ The term is cut in the same way as the text. 委員会 becomes 委員 + 会 on b
 
 A Japanese hit may cross a token edge: 処理技術者 is found in 情報処理 + 技術者 + 試験.
 
-A Japanese hit may also consist of whole tokens. 正社員 is one token alone, but 正 + 社員 in 女性正社員, so the exact pass misses it there. Such a hit is the term itself: it gets the finding of the exact pass, with its replacement. Where the exact pass has found the same word, one finding remains. (Added after the final review; the first version dropped these hits.)
+A Japanese hit may also consist of whole tokens. 正社員 is one token alone, but 正 + 社員 in 女性正社員, so the exact pass misses it there. Such a hit is the term itself: it is treated like a hit of the exact pass in every respect, including its replacement and the rules for overlaps and approved terms. Where the exact pass has found the same word, one finding remains. (Added after the final review; the first version dropped these hits.)
 
 | Text | Term | Result |
 |---|---|---|
