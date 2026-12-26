@@ -44,6 +44,13 @@ def _vocab(lower: Callable[[str], str]) -> Any:
     return Vocab(lex_attr_getters={LOWER: lower})
 
 
+def words_doc(words: Sequence[str], lower: Callable[[str], str] = str.lower) -> Any:
+    """On a vocabulary of its own, so that a cached matcher does not collect the words."""
+    from spacy.tokens import Doc
+
+    return Doc(_vocab(lower), words=list(words))
+
+
 class TokenMatchers:
     def __init__(
         self,
@@ -103,12 +110,10 @@ class PlainMatchers:
 
     def hits(self, text: str) -> list[list[tuple[int, int, int]]]:
         """Per group (term, start, end), sorted; hits of a short term can overlap."""
-        from spacy.tokens import Doc
-
         words = plain_words(text)
         if not words:
             return [[] for _ in self._gaps]
-        doc = Doc(_vocab(ignore_case), words=[word.text for word in words])
+        doc = words_doc([word.text for word in words], ignore_case)
         spaced = [b.start != a.end for a, b in zip(words, words[1:])]
         result = []
         for group, gaps in enumerate(self._gaps):
