@@ -362,6 +362,12 @@ def test_japanese_example_in_another_spelling(nlp_registry, text, context, match
     assert (example.matched, example.spelling, example.part_of_speech) == (matched, spelling, part)
 
 
+def test_japanese_other_spelling_is_found_whatever_the_stored_part_of_speech(nlp_registry):
+    example = check(nlp_registry, JA, "行う", context="会議を行なった。", part_of_speech=NOUN).example
+    assert example is not None and example.found is True
+    assert (example.spelling, example.part_of_speech) == ("行なっ", VERB)
+
+
 def test_japanese_other_word_with_the_same_reading_is_not_found(nlp_registry):
     result = check(nlp_registry, JA, "聞く", context="音楽を聴いた。")
     assert result.example == ExampleResult(found=False)

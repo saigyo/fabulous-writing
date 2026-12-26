@@ -1610,9 +1610,8 @@ measured on 200 common terms per language (`tests/data/lone_reading_de.json`,
 sentence.
 
 **The example sentence** is matched with `find_term`, which returns raw hits and builds no
-finding. It treats all three switches as on and applies neither the case rule nor accepted
-wordings, whatever the draft's usage and process status; the part-of-speech limit applies to
-base-form hits and to inflected other spellings, as in the checker. The hits come
+finding. It treats all three switches as on and applies neither the part-of-speech limit, the
+case rule nor accepted wordings, whatever the draft's usage and process status. The hits come
 from the same generators the checker uses: the exact hits (the term's words on the plain word split, ignoring case, under
 the whitespace rule; for Japanese and Chinese its tokens), the base-form hits
 (computed without the term-forms cache, with the dictionary as a second source) and, for
