@@ -88,7 +88,7 @@
   - `shows the same line without a link when there is no onOpenTerm`: same text, no button in the line.
   - `shows neither domain nor link for a domain that is not in the list`: with `onOpenTerm` and `domains: []`, the text is `terminology · leiten (forbidden)`, no button in the line.
   - `shows no id for a terminology finding without a term`: for `term` missing and for `term: null`, the text is `terminology`.
-  - In `src/embed/EmbedApp.test.tsx`, which renders the real sidebar, `names the term of a finding without a link`: a selected finding with a term and its domain in the store; the line has the full text and no button.
+  - In `src/embed/EmbedApp.test.tsx`, which renders the real sidebar, `names the term of a finding without a link`: a selected finding with a term, and `getDomains` answering with its domain (`mockResolvedValueOnce`), because the page fetches the list on mount; once the domain name is shown, the line has the full text and no button.
   - `keeps the rule id of a rule finding`: `source: 'rule'`, `rule_id: 'style.test'`, text `rule · style.test`, no button.
   - `cuts a long term but hands on the whole text`: a term of 80 `x`; the line has 60 `x` and `…`, the target's `text` has 80.
 - [ ] **Step 2: Run** `npx vitest run src/sidebar/Sidebar.source.test.tsx src/embed/EmbedApp.test.tsx`. Expected: all new tests but the rule finding's fail.
@@ -131,7 +131,7 @@
 - `showEntry(next)` with `next !== null` also drops the target and clears the note. `showEntry(null)` does neither: the effect on `activeDomainId` calls it on mount and on every change of domain.
 - The effect on `activeDomainId` drops a target of another domain. It never clears the note.
 - If the effect that selects the first remaining domain runs while the target is pending, it sets the note and drops the target before it selects.
-- The writer's click on a domain row and the creation of a domain clear the note, inside their `leaveEntry` action.
+- The writer's click on a domain row and the creation of a domain clear the note and drop the target, inside their `leaveEntry` action. The creation has to do it itself, because the domain changes only after the server has answered.
 - `loadConcepts` keeps its empty dependency list; the note's state holds text and domain name and is formatted when rendered.
 - The note is a `<p role="status" className="term-note">` above the domain list, like the error line.
 - The term is opened once: `ConceptEntry` keeps `openTermId` in state and clears it in a mount effect, and `conceptTransferred` and `conceptReloaded` pass `termId: undefined` on. Otherwise a row that mounts again, for example after "Remove language" and "Discard", would take the focus.
@@ -150,12 +150,14 @@
   - `says so when the domain is gone`: the store still lists both domains, `getDomains` answers with domain 1 only, `getConcepts(2)` rejects with a 404 `HttpError`; domain 1's list and the note are shown.
   - `stays with the domain the writer selects meanwhile`: `getConcepts(2)` is pending, the writer selects domain 1, then the answer arrives, then the writer selects domain 2 again: its list is shown and no entry opens.
   - `opens nothing when the writer has opened an entry meanwhile`: `getConcepts(2)` is pending; with `custom_domains` the writer uses "+ Concept" and goes back with `← Private Domain`; then the answer arrives: the list is shown and no entry opens.
+  - `opens nothing while a new domain is being created`: `getConcepts(2)` and `createDomain` are pending; the writer adds a domain, then the concepts arrive: no entry opens; with an answer that lacks the term, no note is shown.
+  - `does not open the details again after a move`: with the entry opened from the target and its details closed, a move of the other term that keeps the source: the toggle has `aria-expanded="false"`.
   - `opens the details only once`: after opening, close the details, "Remove language", "Discard": the toggle has `aria-expanded="false"`.
   - `does not open the term again on the next visit`: unmount, render again: the list is shown, `termToOpen` is `null`.
 - [ ] **Step 3: Run** `npx vitest run src/state src/App.leave-guard.test.tsx src/terminology/TerminologyView.openTerm.test.tsx`. Expected: the new tests fail.
 - [ ] **Step 4: Implement** as described above; `App` renders `<Sidebar onOpenTerm={openTerm} />`.
 - [ ] **Step 5: Run** the frontend gates. Expected: all pass, including `npm run check:embed` after a build.
-- [ ] **Step 6: Mutations:** do not clear the store's target; do not drop the target when another domain becomes active; do not drop it in `showEntry`; do not show the note in the effect that selects the first domain; look the term up by text instead of `uid`; keep `openTermId` after mounting; leave out the scrolling. Each must make its test fail.
+- [ ] **Step 6: Mutations:** do not clear the store's target; do not drop the target when another domain becomes active; do not drop it in `showEntry`; do not drop it when a domain is created; pass `termId` on after a move; do not show the note in the effect that selects the first domain; look the term up by text instead of `uid`; keep `openTermId` after mounting; leave out the scrolling. Each must make its test fail.
 - [ ] **Step 7: Documentation:** a paragraph "Opening a term from a finding" in "Terminology screen", covering how the target travels and when it is dropped.
 - [ ] **Step 8: Commit** `feat(terminology): the finding links to its term (#232)`
 
@@ -167,4 +169,4 @@
 
 ## Plan review
 
-One round on 2026-12-26 by an independent reviewer, who built Task 1 and the store and view part of Task 3 in a scratch copy. Three important and five minor findings, all applied: a test that could not fail, when the note is cleared, the toggle's name, opening the details only once, the source of the entry's domain, missing tests (scrolling, renamed term, embed page), a stricter golden test inside `test_document`, and the wording of the embed rule.
+One round and a re-check on 2026-12-26 by an independent reviewer, who built Task 1 and the store and view part of Task 3 in a scratch copy. Three important and five minor findings, all applied: a test that could not fail, when the note is cleared, the toggle's name, opening the details only once, the source of the entry's domain, missing tests (scrolling, renamed term, embed page), a stricter golden test inside `test_document`, and the wording of the embed rule. The re-check found two more minor points, also applied: creating a domain drops the target, and the embed test needs its domain from `getDomains`.
