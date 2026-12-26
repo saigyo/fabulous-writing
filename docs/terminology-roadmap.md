@@ -85,11 +85,12 @@ Follow-ups, each a sub-issue of #150 with its own spec, plan and PR:
 
 | Issue | Content |
 |---|---|
-| #227 | Japanese compounds: terms inside a compound the tokenizer keeps as one token |
+| #227 | Japanese and Chinese compounds: terms inside a compound the tokenizer keeps as one token |
 | #228 | Japanese spelling variants: one term covers all spellings of a word |
 | #229 | LLM-based replacements for German, French, Spanish and Italian: check of the result against the termbase, agreement of surrounding words |
 | #230 | Delivered: exact and casing matching for the western languages on cached phrase matchers over a plain word split, replacing the per-term regex scan; Japanese and Chinese on the same cached matchers. A check of 10,000 terms went from about 460 ms to about 50 ms. Known limits and the follow-ups #237 and #240 are in the backend architecture |
 | #237 | Inflected forms inside hyphenated words ("Mails" in "E-Mails", "Verträge" in "Handy-Verträge") and of multi-word terms across line breaks |
+| #262 | Chinese terms that stand alone but are missed, because the tokenizer splits the same word differently depending on its neighbours |
 | #241 | Delivered: preferred and admitted terms of every checked domain protect their text, also in an inflected form ("&" in "AT&T"); no findings inside URLs, email addresses and Markdown link targets; a word that replaces a symbol standing directly beside a letter or digit is inserted with spaces; a replacement in a line of capitals keeps the capitals, and an approved term written in capitals in such a line is not reported. Open: the same address protection for the rules and LLM checks, file paths, inline code and HTML attributes, and the known limits in the backend architecture |
 
 ### T3 — Term extraction
