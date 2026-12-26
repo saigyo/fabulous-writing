@@ -134,7 +134,10 @@ Existing terms get the value off. As with the two earlier switches, an installat
 - **Some okurigana spellings are still missed,** because the dictionary reads one side differently: 貼付け and 貼り付け, 割込 and 割り込み, 受取り and 受け取り.
 - **Words with kana and different kanji are missed on purpose,** including harmless ones: 総て and 全て, 永らく and 長らく, 切換え and 切り替え, 淋しい and 寂しい. The remedy is a forbidden term for the other spelling.
 - **A few words written entirely in kanji are matched although they differ in meaning:** 回復 and 快復, 皮靴 and 革靴, 足 and 脚. The remedy is an admitted term.
+- **A word in kana is reported for the kanji the dictionary assigns to it.** That can be another word (駅につく for 付く, 写真をとる for 取る) or a helper verb (食べてみた for 見る, 増えていく for 行く), and the one-click replacement is then wrong. The remedy is an admitted term in kana.
 - **Grammatical words are reported like any other.** A preferred 時 reports そのとき.
+- **The request お〜ください is missed for many nouns:** お申込みください and お支払ください for 申し込み and 支払い, because the tokenizer reads the noun as a verb there. The remedy is a forbidden term for the other spelling.
+- **A reading in brackets after the term can be reported:** 手続き（てつづき）, 問い合わせ（といあわせ）. The remedy is an admitted term in kana.
 - **Upper and lower case do not limit the search,** also for a term marked case-sensitive: Webサーバー reports webサーバ. A wrongly cased preferred term inside such a word is reported separately: with API and APIサーバー preferred, apiサーバ gives both findings.
 - **Okurigana dropped by convention is reported:** 引越 in 引越業者, and with the compound switch 申込 in 申込書. The remedy is an approved term for the whole word.
 - **Some inflected forms get the base form as their replacement,** marked as such: the generator declines 行なわれる, among others.
