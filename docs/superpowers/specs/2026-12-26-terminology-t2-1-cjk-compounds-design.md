@@ -92,7 +92,7 @@ The existing rules apply unchanged:
 
 - The switch is shown for German, Japanese and Chinese (`showsCompounds`). The label exists in all interface languages.
 - Term check: `compounds` is `supported` for Japanese and Chinese, with or without a model, because the plain search also matches inside words. No new note is needed.
-- The example sentence is searched for a compound hit when the term is not found otherwise. The matched text is the marked word. Its part of speech comes from the tokenizer for Japanese and stays empty for Chinese.
+- The example sentence is searched for a compound hit when the term is not found otherwise. The matched text is the marked word. Its part of speech comes from the tokenizer for Japanese, with a proper noun reported as a noun because the tag describes the whole compound and not the term. For Chinese it stays empty.
 
 No schema change and no migration: the switch is already stored for every language. A term for which it was set through the API or a transfer from another language takes effect with this change.
 
