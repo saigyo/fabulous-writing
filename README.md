@@ -663,10 +663,12 @@ this includes words that merely contain the characters; adding the whole word as
 term keeps it from being reported.
 
 A Japanese term with "Also match other spellings" switched on also covers the other spellings
-of the word (サーバ for サーバー, 引越し for 引っ越し). On a preferred term every other spelling is reported;
-on a forbidden or deprecated term the word is reported in all its spellings. This needs the
-Japanese model. Spellings the dictionary treats as different words (ごみ and ゴミ) are missed;
-an approved term keeps a spelling from being reported.
+of the word (サーバ for サーバー, 引越し for 引っ越し). This covers the
+spellings the dictionary knows as the same word; an example sentence in the editor shows whether
+it knows a pair. On a preferred term these other spellings are reported; on a forbidden or
+deprecated term the word is reported in all its spellings. This needs the Japanese model.
+Spellings the dictionary treats as different words (ごみ and ゴミ) are missed; an approved term
+keeps a spelling from being reported.
 
 ### API
 
