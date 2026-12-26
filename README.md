@@ -662,6 +662,12 @@ inside a word the tokenizer keeps whole (委員会 in 選挙管理委員会, 经
 this includes words that merely contain the characters; adding the whole word as an approved
 term keeps it from being reported.
 
+A Japanese term with "Also match other spellings" switched on also covers the other spellings
+of the word (サーバ for サーバー, 引越し for 引っ越し). On a preferred term every other spelling is reported;
+on a forbidden or deprecated term the word is reported in all its spellings. This needs the
+Japanese model. Spellings the dictionary treats as different words (ごみ and ゴミ) are missed;
+an approved term keeps a spelling from being reported.
+
 ### API
 
 Interactive OpenAPI docs at `http://localhost:8000/docs`. The essentials:

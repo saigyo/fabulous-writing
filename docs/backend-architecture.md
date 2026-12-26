@@ -39,12 +39,13 @@ backend/
 │   │   └── admin.py             # /api/admin/users list/create/patch, /api/admin/tiers list (require_admin)
 │   ├── checkers/
 │   │   ├── pipeline.py          # duplicate-diagnosis dedup between checkers
-│   │   ├── terminology.py       # terminology checker (exact, base-form and compound passes, casing, protected spans)
+│   │   ├── terminology.py       # terminology checker (exact, base-form, compound and spelling passes, casing, protected spans)
 │   │   ├── addresses.py         # the URLs, email addresses and link targets of a text
 │   │   ├── surroundings.py      # capitals and spaces around a range of text, for suggestions
 │   │   ├── term_forms.py        # base forms of a term, the cache of them, part-of-speech tables
 │   │   ├── compounds.py         # the German compound rule
 │   │   ├── cjk_compounds.py     # Japanese and Chinese: terms inside a word the tokenizer keeps whole
+│   │   ├── japanese_spellings.py # the other spellings of a Japanese word (サーバ for サーバー)
 │   │   ├── token_matching.py    # word split, cached phrase matchers of the exact and casing passes, `phrase_matches`
 │   │   ├── term_check.py        # POST /api/terminology/term-check: advice for a draft term
 │   │   ├── replacement_forms.py # the generated replacement for an inflected hit; the span a finding grows to
@@ -887,13 +888,13 @@ candidates are not matched, not checked for casing and never offered as a replac
 |---|---|
 | `forbidden` | error |
 | `deprecated` | warning |
-| `preferred`, `admitted` | none, except a casing finding (below); they protect their text (below) |
+| `preferred`, `admitted` | none, except a casing finding (below) and, for a preferred Japanese term with `match_spellings`, one for another spelling ([Spelling pass for Japanese](#inflected-forms-and-compounds)); they protect their text (below) |
 
 **Order of a check.**
 
 1. Load the sections of every domain.
-2. Find the hits of every domain: exact and casing, base form, compound. A hit is a term and
-   a character range.
+2. Find the hits of every domain: exact and casing, base form, compound, other spelling. A
+   hit is a term and a character range.
 3. Drop the hits that touch an address, and those that an approved term of any of the
    domains covers.
 4. Per domain, fit the suggestions to the surrounding text, dropping the hits that are an
@@ -985,13 +986,14 @@ Matching:
   - In the western languages, an approved term written in capitals is not a finding (see
     "Suggestions fit their surroundings").
 - **Overlaps within one domain**: every status finding has the rank of its pass: exact 0,
-  base form 1, compound 2 (see [Inflected forms and compounds](#inflected-forms-and-compounds)).
+  base form 1, another spelling of a Japanese term 2, compound 3 (see [Inflected forms and compounds](#inflected-forms-and-compounds)).
   `_resolve_overlaps` applies, in this order: a finding is dropped when it overlaps a finding
   of the same term (same rule id) from a pass of lower rank; a warning that overlaps an error
   is dropped; of two overlapping findings of the same severity the one with the higher rank is
   dropped, counting only the findings that survived the two steps before; two of the same
   rank and severity are both kept. A casing finding that overlaps any kept status finding is
-  dropped, also when that status finding is a warning. Each test merges the intervals of the
+  dropped, also when that status finding is a warning; the findings for other spellings of a
+  preferred term are treated like casing findings there. Each test merges the intervals of the
   findings it compares against and looks each finding up by bisection, so it is linear in
   the number of findings (sorting aside).
 
@@ -1032,7 +1034,10 @@ An approved term also protects where it stands in an inflected form ("user accou
 not depend on `match_inflections`. Only the approved terms that matter for the hits left
 over are analysed (`_needles`, `_containing`): those that contain the stored or the matched
 text of such a hit and are longer, as a run of whole words; for a compound hit as a part of
-a word, with the stems of the compound pass; for Japanese anywhere in the approved term. The
+a word, with the stems of the compound pass; for Japanese anywhere in the approved term. For
+a hit in another spelling the dictionary form of that spelling counts too (`_DomainHits.lemmas`),
+because the stored text does not occur in the approved term: 会議を行なう protects 会議を行なった
+against a hit of 行う. The
 selection is a text search over the joined, case-folded term texts. Without a selected term
 no analysis is requested. Otherwise `_base_form_hits` looks for the selected terms, and an
 occurrence counts under the part-of-speech and dictionary guards of the base-form pass,
@@ -1098,7 +1103,7 @@ Japanese and Chinese findings are built as before.
 registering 10,000 terms takes about 70 to 80 ms, so the matchers are kept between checks.
 The key is `(language, source, texts)`: `source` is `"plain"` for the western languages and
 the tokenizer's model name for ja/zh (followed by `compounds` for the matcher of the compound
-pass), and `texts` is one tuple of term texts per group in
+pass, and by `spellings` or `spelling units` for the two indexes of the spelling pass), and `texts` is one tuple of term texts per group in
 registration order. The group is part of the key, because a case-sensitive term that changes
 from forbidden to preferred keeps its text and flag but moves to another group. The key is
 computed from the terms the checker has loaded anyway (about 1.5 ms for 10,000 terms), so a
@@ -1167,23 +1172,25 @@ protected spans and fitted suggestions
 ### Inflected forms and compounds
 
 Two per-term switches, `match_inflections` and `match_compounds` (both default off), add
-passes to the checker. A term with neither switch gives exactly the findings, messages and
-order of the exact and casing passes above; `test_terminology_baseline.py` pins this. The
+passes to the checker. A third, `match_spellings`, adds one for Japanese (below). A term with
+none of them gives exactly the findings, messages and order of the exact and casing passes
+above; `test_terminology_baseline.py` pins this. The
 design is `docs/superpowers/specs/2026-11-28-terminology-t2-morphology-design.md`.
 
 **Saving the switches.** `apply_sections` keeps the stored value of a switch that the request
 did not set (`model_fields_set`) on an existing term, so a client that does not know the switches
 cannot switch them off; an explicit false switches off and is logged, and a new term gets false.
-Other term fields are replaced as before. A third switch, `match_spellings` (Japanese spelling
-variants), is stored the same way.
+Other term fields are replaced as before.
 
 **The passes and their order.** For one domain and language, the checker runs the exact pass
-and the casing pass (as above), then the base-form pass, then the compound pass. After the
-hits of all domains are protected and fitted (above), it gives the findings of the three
+and the casing pass (as above), then the base-form pass, then the compound pass, and for
+Japanese the spelling pass last, because it leaves out what the others have found. After the
+hits of all domains are protected and fitted (above), it gives the findings of the
 passes of a domain, with their pass rank, to `_resolve_overlaps`. A term takes part in a
-pass when it is enforced, its usage status is `forbidden` or `deprecated`, and the switch of
+pass when it is enforced, its usage status is `forbidden` or `deprecated` (for the spelling
+pass also `preferred`), and the switch of
 the pass is on. `_entry` sorts a section's terms into the lists `reported`, `approved`,
-`inflected` and `compounded`; it runs for every section, once per domain and check. A pass
+`inflected`, `compounded` and `spelled`; it runs for every section, once per domain and check. A pass
 without a qualifying term does nothing. The base-form pass runs for `en`, `de`, `fr`, `es`,
 `it` and `ja`; the compound pass for `de`, `ja` and `zh` (`COMPOUND_LANGUAGES`), and only for
 a term whose text has no whitespace and no hyphen. A missing pipeline or dictionary skips the pass silently and adds
@@ -1199,7 +1206,7 @@ pass when a section of the selected domains has a term in `inflected`, and in th
 step when an approved term is relevant for a hit. For Japanese both use `tokens()`, whose
 tokenizer already reports base forms; for Chinese neither exists. The compound pass never
 asks: for German it uses the analysis only if one exists, for Japanese and Chinese it uses
-`tokens()`. A check without switched-on terms and without
+`tokens()`, as the spelling pass does. A check without switched-on terms and without
 a relevant approved term therefore requests no analysis and runs no extra pass; tests assert
 this (`test_no_analysis_without_qualifying_term`, `test_japanese_requests_no_analysis`,
 `test_compound_pass_requests_no_analysis` and `test_terminology_alone_requests_no_analysis`
@@ -1389,6 +1396,56 @@ accepted-wordings rule; a term cut in two in the text is not found at all (#262)
 tokenizer that reports no finer split, such as the one of `ja_core_news_sm`, tokens are already
 the smallest units: the exact pass finds the term without the switch, and this pass adds nothing.
 
+**Spelling pass for Japanese** (`_check_spellings`, `japanese_spellings.py`). It finds a term
+with `match_spellings` in its other spellings: サーバ for サーバー, 引越し for 引っ越し. Design,
+measurements and test pairs:
+`docs/superpowers/specs/2026-12-26-terminology-t2-2-japanese-spellings-design.md`.
+
+- **Same word.** `spelling_index` prepares the terms and `spelling_hits` compares them with the
+  document, token by token. Two tokens match when the tokenizer's normalized forms are equal
+  (a final ー is ignored in a katakana form of more than three characters), the Latin letters
+  and digits are the same, the readings of the dictionary forms are equal without ー (two
+  katakana words are exempt), and, unless both words are written entirely in kanji, the kanji
+  of one occur in the other in the same order. The last rule keeps 聴く apart from 聞く. A term
+  the tokenizer reads as a verb on its own (読み取り) is also prepared as the noun it is in a
+  short sentence. A run with the text or the dictionary form of the term is no hit.
+- **The other switches widen the search,** also on a preferred term, where they do nothing else.
+  Without `match_inflections` a hit must stand in the form in which the term is written
+  (`SpellingHit.same_form`); with it, any form counts, and the stored part of speech limits
+  whole words as in the base-form pass. With `match_compounds` the comparison also runs on the
+  units of the compound pass, for terms without whitespace and hyphen. Both searches are
+  needed, because the units miss some whole words; a term gives one finding per place.
+- **What is left out.** A hit whose word, dictionary form or marked text is an approved term of
+  the domain; a hit at the place of an exact or base-form hit, whose finding carries the
+  writer's own reason; and a hit inside a compound where the compound pass has reported another
+  term with exactly this spelling. That test asks for the finding, not for the entry: 読込み is
+  cut differently on its own, so its entry does not find 再読込み.
+- **Findings** (`_spelling_finding`). For a preferred term an error, `Use '引っ越し' instead of
+  '引越し'.` and the definition, with this term as the replacement; for a forbidden or deprecated
+  term the finding of an exact or base-form hit. Inside a compound the message names the
+  spelling found (`'ウェブサーバ' contains 'サーバ'. Use 'サーバー' instead.`), without a suggestion.
+- **Overlaps.** Hits of forbidden and deprecated terms have rank 2 for whole words and the rank
+  of the compound pass inside a word. Those of preferred terms join the casing findings, after
+  `_longest_preferred` has dropped the ones inside a longer whole-word hit and, of those in
+  compounds, the ones that overlap a whole-word hit. They are never hits about casing for
+  `_protector`.
+
+Known limits:
+- Missed, because the dictionary has two words (ごみ and ゴミ, 事 and こと) or two readings
+  (若しくは and もしくは; 言う and いう in some sentences), or reads one okurigana spelling
+  differently (貼付け and 貼り付け, 割込 and 割り込み).
+- Missed on purpose: words with kana and different kanji (総て and 全て, 淋しい and 寂しい). A
+  forbidden term for the other spelling reports them.
+- Reported although the meaning differs: a few words written entirely in kanji (回復 and 快復, 足
+  and 脚). An admitted term keeps them from being reported.
+- Reported like any other word: grammatical words (そのとき for a preferred 時) and okurigana
+  dropped by convention (引越 in 引越業者; 申込 in 申込書 with `match_compounds`). An approved term
+  for the whole word protects it.
+- A noun that is read as a verb alone also finds the verb with `match_inflections`: 読み取り
+  reports データを読取った. Storing the part of speech prevents it.
+- Without a model the pass does nothing. The tokenizer is not thread-safe, so the pass must stay
+  on the thread of the check.
+
 ### Generated replacements
 
 For an inflected hit of the base-form pass in English or Japanese, each replacement of the
@@ -1399,6 +1456,10 @@ generated form or else the base form into `suggestions`. `suggestions_base_form`
 exactly when at least one replacement stayed a base form. Other languages, hits that only the
 spelling dictionary supports (`via_dictionary`: the tag of such a head is a reading the guard
 distrusts), and entries without replacements are as before.
+
+**Another spelling of a preferred Japanese term** (spelling pass) is replaced by the term itself
+in the form of the hit: 行なわない gives 行わ. Where the generator declines (行なわれる), the
+suggestion is the term as stored and the flag is true.
 
 **Declining.** Every generator returns nothing when it is not sure; the replacement then stays
 the base form. A call into the library that raises counts as no form and never fails a check; the first
@@ -1474,7 +1535,9 @@ untouched.
 - **Round trip.** The suggestion is tokenized together with what follows it in the text, up to
   the end of the next token, so that 書け in 書けば is read as a form of 書く and not of 書ける.
   The token that ends where the replacement's own part ends must have the replacement's last
-  token as its base form.
+  token as its base form. With `same_word`, which only a hit of a preferred term in another
+  spelling sets, this is skipped if both words have the same conjugation class: 行って for
+  行なって would be rejected, because 行って alone is read as a form of 行く.
 
 **One span per finding** (`_one_span`). A finding has one span for all its suggestions. It
 grows (for the article or for a Japanese particle) only when every replacement was generated
@@ -1483,7 +1546,7 @@ have needed the growth stays a base form, and the flag is true.
 
 **A grown span is taken back** when the word added to it overlaps another finding. Within
 one domain, `_taken_back` runs after all passes and before `_resolve_overlaps`, against the
-exact, base-form, compound and casing findings; a finding of a term without the switch never
+exact, base-form, spelling, compound and casing findings; a finding of a term without the switch never
 disappears because another one grew. Across the domains of one request, `check_domains`
 records the original finding of each grown one and calls `taken_back_across` after all
 domains were checked, whatever the order of the domains; duplicates are dropped after that.
@@ -3864,7 +3927,9 @@ each API router, anchoring, vetting, providers, profiles, seeding, …). Convent
   the checker's status, replacement, message, casing and overlap rules.
   `test_terminology_inflections.py` and `test_terminology_compounds.py` cover the two
   passes, `test_cjk_compounds.py` the matching inside Japanese and Chinese words with the pairs
-  of `tests/data/cjk_compound_pairs.json`, `test_addresses.py`, `test_surroundings.py` and `test_terminology_protection.py`
+  of `tests/data/cjk_compound_pairs.json`, `test_japanese_spellings.py` the comparison of
+  Japanese spellings with the pairs of `tests/data/japanese_spelling_pairs.json`,
+  `test_terminology_spellings.py` the spelling pass, `test_addresses.py`, `test_surroundings.py` and `test_terminology_protection.py`
   the address recogniser, the capitals and spaces of suggestions and protected spans,
   `test_term_check.py` the term check, `test_text_analysis.py` the one-analysis-per-request
   holder; they use the language pipelines from one session-scoped fixture in `conftest.py`.

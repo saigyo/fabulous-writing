@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from app.checkers.addresses import address_spans
 from app.checkers.cjk_compounds import compound_matchers, compound_matches
 from app.checkers.compounds import is_compound_of, is_word
+from app.checkers.japanese_spellings import SpellingHit, spelling_hits, spelling_index
 from app.checkers.replacement_forms import Generated, article_adjusted, generate
 from app.checkers.surroundings import Surroundings, in_capital_letters, without_sharp_s
 from app.checkers.term_forms import (
@@ -209,6 +210,7 @@ class _Entry:
     reported: list[ConceptTerm]
     inflected: list[ConceptTerm]
     compounded: list[ConceptTerm]
+    spelled: list[ConceptTerm]
     approved: list[ConceptTerm]
     accepted: frozenset[str]
     replacements: list[str]
@@ -300,6 +302,11 @@ def _entry(section: LanguageSection) -> _Entry | None:
         if section.language in COMPOUND_LANGUAGES
         else []
     )
+    spelled = (
+        [t for t in preferred + reported if t.match_spellings]
+        if section.language == Language.JA
+        else []
+    )
     approved = _by_text(preferred) + _by_text(admitted)
     if not reported and not approved:
         return None
@@ -311,6 +318,7 @@ def _entry(section: LanguageSection) -> _Entry | None:
         reported,
         inflected,
         compounded,
+        spelled,
         approved,
         accepted,
         replacements,
@@ -369,8 +377,8 @@ class _BaseFormHit(NamedTuple):
     term: ConceptTerm
     span: Any
     sequence: tuple[str, ...]
-    via_dictionary: bool
-    forms: TermForms
+    via_dictionary: bool = False
+    forms: TermForms | None = None
 
 
 def _is_inflected(hit: _BaseFormHit) -> bool:
@@ -426,14 +434,18 @@ def _base_form_finding(
         return finding, None
     if not _is_inflected(hit):
         return _article_finding(finding, text) if language == Language.EN else (finding, None)
-    finding.suggestions_base_form = True
     if hit.via_dictionary:
+        finding.suggestions_base_form = True
         return finding, None
     forms = [
         generate(hit, replacement, text=text, language=language, nlp=nlp, dictionary=dictionary)
         for replacement in entry.replacement_terms
     ]
-    own = (span.start_char, span.end_char)
+    return _generated_finding(finding, forms, text)
+
+
+def _generated_finding(finding: Finding, forms: list[Generated | None], text: str) -> _Pair:
+    own = (finding.span.start, finding.span.end)
     finding.suggestions_base_form = any(
         form is None or (form.start, form.end) != own for form in forms
     )
@@ -642,9 +654,15 @@ def _compound_hits(
 
 
 def _compound_finding(
-    entry: _Entry, term: ConceptTerm, matched: str, start: int, end: int
+    entry: _Entry,
+    term: ConceptTerm,
+    matched: str,
+    start: int,
+    end: int,
+    *,
+    part: str | None = None,
 ) -> Finding:
-    lead = f"'{matched}' contains '{term.text}'."
+    lead = f"'{matched}' contains '{term.text if part is None else part}'."
     if entry.replacements:
         quoted = " or ".join(f"'{text}'" for text in entry.replacements)
         lead = f"{lead} Use {quoted} instead."
@@ -801,6 +819,31 @@ def _casing_finding(
     return _finding(term, Severity.ERROR, message, [term.text], matched, start, end)
 
 
+def _spelling_finding(
+    entry: _Entry, term: ConceptTerm, hit: SpellingHit, span: Any, *, text: str, nlp: "NlpRegistry"
+) -> _Pair:
+    found = (entry, term, span.text, span.start_char, span.end_char)
+    preferred = term.usage_status == UsageStatus.PREFERRED
+    if hit.inside:
+        if not preferred:
+            return _compound_finding(*found, part=hit.text), None
+        lead = f"'{span.text}' contains '{hit.text}'. Use '{term.text}' instead."
+        message = _message(lead, entry.definition)
+        return _finding(term, Severity.ERROR, message, [], *found[2:]), None
+    if hit.same_form:
+        finding = _casing_finding(*found, span.text) if preferred else _status_finding(*found)
+        return finding, None
+    word = _BaseFormHit(term, span, tuple(token.lemma_.casefold() for token in span))
+    if not preferred:
+        return _base_form_finding(
+            entry, word, text=text, language=Language.JA, nlp=nlp, dictionary=None
+        )
+    form = generate(
+        word, term, text=text, language=Language.JA, nlp=nlp, dictionary=None, same_word=True
+    )
+    return _generated_finding(_casing_finding(*found, span.text), [form], text)
+
+
 def _unchanged(text: str) -> str:
     return text
 
@@ -871,16 +914,26 @@ class _DomainHits:
     inflected: list[_Pair] = field(default_factory=list)
     compounds: list[_Pair] = field(default_factory=list)
     casing: list[_Pair] = field(default_factory=list)
+    # other spellings: whole words, and for preferred terms those inside a longer word;
+    # those of the other terms are in `compounds`
+    spelled: list[_Pair] = field(default_factory=list)
+    spelled_preferred: list[_Pair] = field(default_factory=list)
+    spelled_preferred_inside: list[_Pair] = field(default_factory=list)
+    # the dictionary form of each other spelling, by `_hit_place`
+    lemmas: dict[tuple[str, int, int], str] = field(default_factory=dict)
     written: list[_Occurrence] = field(default_factory=list)
 
     def keep(self, text: str, kept: Callable[[Finding, bool, _Spelling | None], bool]) -> None:
         """Keeps the hits for which `kept` is true, given the hit's own finding, the
         compound flag and, for a hit about spelling, how it is written."""
-        for pairs, compound in (
-            (self.status, False),
-            (self.inflected, False),
-            (self.compounds, True),
-            (self.casing, False),
+        for pairs, compound, other_spelling in (
+            (self.status, False, False),
+            (self.inflected, False, False),
+            (self.compounds, True, False),
+            (self.casing, False, False),
+            (self.spelled, False, True),
+            (self.spelled_preferred, False, True),
+            (self.spelled_preferred_inside, True, True),
         ):
             left = []
             for pair in pairs:
@@ -888,7 +941,7 @@ class _DomainHits:
                 term = self.owner[finding.rule_id][1]
                 # casing hits are found for case-sensitive terms only
                 spelling = None
-                if not compound and term.case_sensitive:
+                if not compound and not other_spelling and term.case_sensitive:
                     spelling = _spelling(text, finding, term.text)
                 if kept(finding, compound, spelling):
                     left.append(pair)
@@ -911,6 +964,36 @@ def _needles(domains: list[_DomainHits], language: Language) -> Iterator[tuple[s
         for finding, _ in domain.compounds:
             for stem in _stems(domain.owner[finding.rule_id][1].text):
                 yield stem, False
+        for pair in (
+            *domain.compounds,
+            *domain.spelled,
+            *domain.spelled_preferred,
+            *domain.spelled_preferred_inside,
+        ):
+            place = _hit_place(pair)
+            if place in domain.lemmas:
+                yield domain.lemmas[place], False
+                yield (pair[1] or pair[0]).span.text, False
+
+
+def _longest_preferred(domain: _DomainHits) -> tuple[list[_Pair], list[_Pair]]:
+    """The other spellings of preferred terms without those inside a longer one,
+    and those in compounds without the ones that overlap a whole word."""
+    whole = domain.spelled_preferred
+    places = [_hit_place(pair) for pair in whole]
+    covered = _cover_test(
+        _Occurrence(start, end, domain.owner[rule_id][1], written=True)
+        for rule_id, start, end in places
+    )
+    overlaps = _range_test((start, end) for _, start, end in places)
+    return (
+        [
+            pair
+            for pair, (_, start, end) in zip(whole, places)
+            if not covered(start, end, False, lambda _: True)
+        ],
+        [pair for pair in domain.spelled_preferred_inside if not overlaps(*_hit_place(pair)[1:])],
+    )
 
 
 _TWO_WORD_CHARS = re.compile(r"\w\w")
@@ -1031,6 +1114,7 @@ class TerminologyChecker:
         hits.casing = [(f, None) for f in casing]
         hits.inflected = self._check_base_forms(analysis, entries, sections)
         hits.compounds = [(f, None) for f in compounds]
+        self._check_spellings(analysis, entries, sections, hits)
         return hits
 
     def _drop_protected(
@@ -1101,13 +1185,18 @@ class TerminologyChecker:
         if around is not None:  # not for Japanese and Chinese
             status = without_overlaps(status, _hit_place)
         compound_findings = [f for f, _ in compounds]
-        casing_findings = [f for f, _ in casing]
-        kept = _taken_back(status + inflected, [*compound_findings, *casing_findings])
+        preferred, preferred_inside = _longest_preferred(domain)
+        casing_findings = [f for f, _ in casing + preferred_inside]
+        ranked = [status, inflected, domain.spelled]
+        kept = _taken_back(
+            [*status, *inflected, *domain.spelled, *preferred],
+            [*compound_findings, *casing_findings],
+        )
+        in_order = iter(kept)
+        reported = [(next(in_order)[0], rank) for rank, pairs in enumerate(ranked) for _ in pairs]
         findings = _resolve_overlaps(
-            [(f, 0) for f, _ in kept[: len(status)]]
-            + [(f, 1) for f, _ in kept[len(status) :]]
-            + [(f, 2) for f in compound_findings],
-            casing_findings,
+            reported + [(f, len(ranked)) for f in compound_findings],
+            [*casing_findings, *(f for f, _ in in_order)],
         )
         fallbacks.update((f.id, fallback) for f, fallback in kept if fallback is not None)
         findings.sort(key=lambda f: (f.span.start, f.span.end))
@@ -1144,6 +1233,69 @@ class TerminologyChecker:
             and _guard_ok(hit, analysis.text, language)
             and not _is_accepted(hit.span.text, accepted)
         ]
+
+    def _check_spellings(
+        self,
+        analysis: TextAnalysis,
+        entries: list[_Entry],
+        sections: list[LanguageSection],
+        hits: _DomainHits,
+    ) -> None:
+        """Adds the other spellings of Japanese terms to `hits`, except where the
+        hits already there report the same word."""
+        owners = [(entry, term) for entry in entries for term in entry.spelled]
+        pipeline, language = analysis.pipeline(), analysis.language
+        if not owners or pipeline is None:
+            return
+        doc, accepted = analysis.tokens(), _accepted(sections)
+        taken = {_hit_place(pair)[1:] for pair in (*hits.status, *hits.inflected)}
+        seen = {_hit_place(pair) for pair in hits.compounds}
+        own_parts = {(hits.owner[rule_id][1].text.casefold(), *place) for rule_id, *place in seen}
+        in_compounds = [
+            (entry, term)
+            for entry, term in owners
+            if term.match_compounds and _is_single_word(term.text)
+        ]
+        for source, group, in_units in (
+            ("spellings", owners, False),
+            ("spelling units", in_compounds, True),
+        ):
+            if not group:
+                continue
+            index = MATCHERS.get(
+                _matcher_key(language, f"{analysis.model_name()} {source}", [group]),
+                len(group),
+                lambda: spelling_index(
+                    pipeline, [term.text for _, term in group], in_units=in_units
+                ),
+            )
+            for hit in spelling_hits(pipeline, index, doc):
+                entry, term = group[hit.term]
+                span = doc[hit.start : hit.end]
+                place = (span.start_char, span.end_char)
+                key = (f"terminology.{term.uid}", *place)
+                if term.match_inflections:
+                    fits = hit.inside or accepts_pos(
+                        term.part_of_speech, head(span, language).pos_, language
+                    )
+                else:
+                    fits = hit.same_form
+                if (
+                    not fits
+                    or key in seen
+                    or place in taken
+                    or (hit.inside and (hit.text.casefold(), *place) in own_parts)
+                    or any(_is_accepted(t, accepted) for t in (hit.text, hit.lemma, span.text))
+                ):
+                    continue
+                seen.add(key)
+                hits.lemmas[key] = hit.lemma
+                pair = _spelling_finding(entry, term, hit, span, text=analysis.text, nlp=self.nlp)
+                if term.usage_status == UsageStatus.PREFERRED:
+                    kind = hits.spelled_preferred_inside if hit.inside else hits.spelled_preferred
+                else:
+                    kind = hits.compounds if hit.inside else hits.spelled
+                kind.append(pair)
 
     def _check_compounds(
         self,
