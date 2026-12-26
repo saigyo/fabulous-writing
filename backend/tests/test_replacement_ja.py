@@ -1,9 +1,10 @@
 from itertools import count
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from app.checkers.replacement_ja import STEM, can_generate, inflect
+from app.checkers.replacement_ja import STEM, can_generate, generate_japanese, inflect
 from app.checkers.terminology import TerminologyChecker
 from app.core.models import Finding, Language
 from app.services.terminology import PartOfSpeech, TermInput, TerminologyStore, UsageStatus
@@ -259,8 +260,6 @@ def test_can_generate(nlp_registry, term, expected):
 
 
 def test_can_generate_needs_the_token_to_end_where_the_own_form_ends(nlp_registry):
-    from types import SimpleNamespace
-
     real = nlp_registry.get("ja")
 
     def token(idx, text, lemma):
@@ -277,3 +276,22 @@ def test_can_generate_needs_the_token_to_end_where_the_own_form_ends(nlp_registr
     assert can_generate(nlp_reading([token(0, "書き", "書く"), token(2, "ます", "ます")]), "書く")
     elsewhere = [token(0, "あ", "あ"), token(1, "書き", "書く"), token(3, "ます", "ます")]
     assert can_generate(nlp_reading(elsewhere), "書く") is False
+
+
+@pytest.mark.parametrize(
+    ("text", "word", "same_word", "expected"),
+    [
+        ("行なって、", "行なっ", False, None),
+        ("行なって、", "行なっ", True, ("行っ", 3)),
+        # another conjugation class, so the result is confirmed
+        ("書いて、", "書い", True, None),
+    ],
+)
+def test_the_same_word_needs_no_confirmation(nlp_registry, text, word, same_word, expected):
+    doc = nlp_registry.get("ja").make_doc(text)
+    hit = SimpleNamespace(span=doc[:1])
+    assert hit.span.text == word
+    replacement = SimpleNamespace(text="行う")
+    assert expected == generate_japanese(
+        hit, replacement, text=text, nlp=nlp_registry, same_word=same_word
+    )

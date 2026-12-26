@@ -172,8 +172,14 @@ def _position(hit: _Word, after: Any | None) -> str | None:
 
 
 def generate_japanese(
-    hit: Any, replacement: ConceptTerm, *, text: str, nlp: "NlpRegistry"
+    hit: Any,
+    replacement: ConceptTerm,
+    *,
+    text: str,
+    nlp: "NlpRegistry",
+    same_word: bool = False,
 ) -> tuple[str, int] | None:
+    """With `same_word`, hit and replacement are two spellings of one word."""
     pipeline = nlp.get("ja")
     span, doc = hit.span, hit.span.doc
     word = _word(span[-1])
@@ -195,6 +201,9 @@ def generate_japanese(
         plain = _PLAIN_PARTICLE[after.text]
         suggestion += _VOICED_PARTICLE[plain] if voiced else plain
         end, next_index = after.idx + len(after.text), span.end + 1
+    # 行って alone is read as a form of 行く, not of 行う.
+    if same_word and target.word.klass == word.klass:
+        return suggestion, end
     following = doc[next_index] if next_index < len(doc) else None
     context = text[end : following.idx + len(following.text)] if following is not None else ""
     if not any(

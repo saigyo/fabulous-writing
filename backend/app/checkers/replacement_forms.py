@@ -49,6 +49,7 @@ def generate(
     language: Language,
     nlp: "NlpRegistry",
     dictionary: Any | None,
+    same_word: bool = False,
 ) -> Generated | None:
     if language not in (Language.EN, Language.JA):
         return None
@@ -58,7 +59,7 @@ def generate(
     if part is None:
         return None
     if language == Language.JA:
-        japanese = generate_japanese(hit, replacement, text=text, nlp=nlp)
+        japanese = generate_japanese(hit, replacement, text=text, nlp=nlp, same_word=same_word)
         if japanese is None:
             return None
         suggestion, end = japanese

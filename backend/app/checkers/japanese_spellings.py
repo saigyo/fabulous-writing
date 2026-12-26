@@ -182,6 +182,6 @@ def _occurs_in(part: str, whole: str) -> bool:
 
 
 def _same_form(term: _Word, word: _Word) -> bool:
-    if _KATAKANA.fullmatch(term.text) and _KATAKANA.fullmatch(word.text):
+    if _KATAKANA.fullmatch(term.lemma) and _KATAKANA.fullmatch(word.lemma):
         return True
     return _without_long_marks(term.reading) == _without_long_marks(word.reading)
