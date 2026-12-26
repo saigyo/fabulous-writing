@@ -16,8 +16,8 @@ mkdir -p dictionaries
 for lang in "$@"; do
   case "$lang" in
     en|de|fr|es|it)
-      curl -fsSL -o "dictionaries/$lang.aff" "$BASE/$lang/index.aff"
-      curl -fsSL -o "dictionaries/$lang.dic" "$BASE/$lang/index.dic"
+      curl -fsSL --retry 5 -o "dictionaries/$lang.aff" "$BASE/$lang/index.aff"
+      curl -fsSL --retry 5 -o "dictionaries/$lang.dic" "$BASE/$lang/index.dic"
       echo "installed dictionaries/$lang.{aff,dic}"
       ;;
     *) echo "No dictionary configured for language: $lang" >&2; exit 1 ;;
