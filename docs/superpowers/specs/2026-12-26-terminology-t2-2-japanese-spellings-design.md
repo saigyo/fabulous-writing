@@ -130,7 +130,7 @@ Existing terms get the value off. As with the two earlier switches, an installat
 ## 9. Known limits, documented for the writer
 
 - **Pairs the dictionary treats as different words are missed:** ごみ and ゴミ, 鍵 and カギ, 事 and こと, 様 and よう.
-- **Pairs with different readings in the dictionary are missed:** 若しくは and もしくは, 私 and わたし.
+- **Pairs with different readings in the dictionary are missed:** 若しくは and もしくは, 私 and わたし. The reading can depend on the sentence: 言う and いう are matched in some and missed in others.
 - **Some okurigana spellings are still missed,** because the dictionary reads one side differently: 貼付け and 貼り付け, 割込 and 割り込み, 受取り and 受け取り.
 - **Words with kana and different kanji are missed on purpose,** including harmless ones: 総て and 全て, 永らく and 長らく, 切換え and 切り替え, 淋しい and 寂しい. The remedy is a forbidden term for the other spelling.
 - **A few words written entirely in kanji are matched although they differ in meaning:** 回復 and 快復, 皮靴 and 革靴, 足 and 脚. The remedy is an admitted term.
