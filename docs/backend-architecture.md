@@ -1725,6 +1725,27 @@ median of 20 runs, in milliseconds, on an Apple-silicon laptop with a load avera
   because each such section gets an entry: a check of it together with a domain of one
   forbidden term took 115 to 117 ms against 76 ms on `main` (English; two runs per side, each
   the median of 9 following checks).
+- **Other spellings of Japanese terms** (2026-12-26, `--spellings-only`: the terminology checker
+  alone with an analysis that was run before; preferred terms; median of 20 runs; two runs at a
+  load average of 5 to 9 agreed within 4 %, the second is shown). "All" means `match_spellings`
+  with `match_inflections` and `match_compounds`. The normal text has 18 other spellings (11
+  without the two other switches), the dense one has one in every sentence (521 and 313).
+  Times are first check (matcher cache cleared) / following check.
+
+  | Text | Terms | Switches off | `match_spellings` | All |
+  |---|---|---|---|---|
+  | normal | 0 | 0.2 / 0.2 | 0.2 / 0.2 | 0.2 / 0.2 |
+  | normal | 10 | 0.6 / 0.4 | 8.1 / 7.7 | 13.8 / 13.1 |
+  | normal | 1,000 | 33.3 / 9.4 | 68.9 / 18.5 | 102.0 / 24.0 |
+  | dense | 0 | 0.2 / 0.2 | 0.2 / 0.2 | 0.2 / 0.2 |
+  | dense | 10 | 0.6 / 0.3 | 11.0 / 10.4 | 21.4 / 20.4 |
+  | dense | 1,000 | 33.4 / 9.3 | 72.5 / 21.6 | 111.1 / 32.2 |
+
+  With 1,000 terms and all switches on, a following check of the normal text takes 14.6 ms
+  longer than with the switches off (limit set before the measurement: 20 ms), and 22.9 ms
+  longer for the dense text. Most of that does not depend on the number of terms: with 10
+  terms it is 12.7 and 20.1 ms. A first check with 1,000 terms also prepares them, once per
+  set of term texts and process: 69 ms more than with the switches off for the normal text.
 
 ### Known limits
 

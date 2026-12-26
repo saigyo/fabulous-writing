@@ -1,7 +1,7 @@
 """Measures what switched-on terms add to the rules and terminology steps of a check.
 
 Run by hand from backend/:  uv run python scripts/measure_terminology_check.py [--runs N]
-[--exact-only]
+[--exact-only | --spellings-only]
 
 For German and English it times the same steps as `create_check` (the rules
 checker, then the terminology checker on one shared `TextAnalysis`) on a text
@@ -20,8 +20,13 @@ these checks get an analysis that was run before the timer started, as the rules
 is in a normal check. A variant with 1,000 and 10,000 terms makes every second term an approved
 (admitted) two-word term, one of which contains a term that occurs in the text, so that check
 searches it in the analysed text; the row "not analysed" gives the same check the text to
-analyse itself. `--exact-only` prints the third table alone. It uses a temporary database and
-touches neither backend/data/fabulous.db nor backend/config.yaml.
+analyse itself. `--exact-only` prints the third table alone. A fourth table, "spellings", times
+the terminology checker alone on two Japanese texts of 5,000 characters, a normal one with a few
+other spellings and a dense one with one in every sentence, with 0, 10 and 1,000 preferred terms,
+with `match_spellings` off, on, and on together with `match_inflections` and `match_compounds`:
+the first check (matcher cache cleared before each sample) and a following one, both with an
+analysis that was run before. `--spellings-only` prints the fourth table alone. The script uses a
+temporary database and touches neither backend/data/fabulous.db nor backend/config.yaml.
 """
 
 import argparse
@@ -364,11 +369,108 @@ def print_exact_terms(rows: list[tuple], runs: int) -> None:
         )
 
 
+SPELLING_COUNTS = (0, 10, 1000)
+# match_spellings, then match_inflections and match_compounds
+SPELLING_SWITCHES = {"off": (False, False), "on": (True, False), "all": (True, True)}
+SPELLING_TERMS = ["サーバー", "行う", "引っ越し", "メモリー"]
+# Every sentence has another spelling of one of the terms above.
+SPELLING_HITS = [
+    "サーバを再起動する。",
+    "メモリが足りない。",
+    "会議を行なった。",
+    "引越しの準備を進める。",
+    "ウェブサーバを使う。",
+]
+# No other spellings, but some of the terms as they are preferred.
+SPELLING_PLAIN = [
+    "来週の予定を確認してください。",
+    "サーバーの設定を見直した。",
+    "新しい画面はとても使いやすい。",
+    "会議を行った後で資料を送る。",
+    "担当者が手順を詳しく説明した。",
+    "利用者から多くの意見が届いた。",
+]
+# In the normal text every such sentence is one with a hit.
+SPELLING_HIT_EVERY = 20
+
+
+def japanese_text(dense: bool) -> str:
+    text = ""
+    index = 0
+    while len(text) < TEXT_CHARS:
+        if dense:
+            text += SPELLING_HITS[index % len(SPELLING_HITS)]
+        elif index % SPELLING_HIT_EVERY == SPELLING_HIT_EVERY // 2:
+            text += SPELLING_HITS[index // SPELLING_HIT_EVERY % len(SPELLING_HITS)]
+        else:
+            text += SPELLING_PLAIN[index % len(SPELLING_PLAIN)]
+        index += 1
+    return text[:TEXT_CHARS]
+
+
+def fill_spellings(store: TerminologyStore, count: int, switch: str) -> int:
+    spellings, others = SPELLING_SWITCHES[switch]
+    domain = store.create_domain(f"Spellings {count} {switch}", owner_id=None)
+    texts = (SPELLING_TERMS + [f"用語{i}サーバー" for i in range(count)])[:count]
+    for text in texts:
+        term = TermInput(
+            text=text,
+            usage_status=UsageStatus.PREFERRED,
+            process_status=ProcessStatus.ACTIVE,
+            match_spellings=spellings,
+            match_inflections=others,
+            match_compounds=others,
+        )
+        concept = store.create_concept(
+            domain.id, [SectionInput(language=Language.JA, terms=[term])], actor=OWNER
+        )
+        assert concept is not None
+    return domain.id
+
+
+def measure_spellings(store: TerminologyStore, nlp: NlpRegistry, runs: int) -> list[tuple]:
+    checker = TerminologyChecker(store, nlp=nlp)
+    domains = {
+        (count, switch): fill_spellings(store, count, switch)
+        for count in SPELLING_COUNTS
+        for switch in SPELLING_SWITCHES
+    }
+    nlp.analyze("ウォームアップ", Language.JA.value)
+    rows = []
+    for name, dense in (("normal", False), ("dense", True)):
+        text = japanese_text(dense)
+        analysis = TextAnalysis(nlp, text, Language.JA)
+        analysis.analysed()
+        for count in SPELLING_COUNTS:
+            for switch in SPELLING_SWITCHES:
+                check = partial(
+                    checker.check, text, Language.JA, domains[count, switch],
+                    owner_id=1, analysis=analysis,
+                )
+                MATCHERS.clear()
+                findings = len(check())
+                first_ms = median_ms(check, runs, before=MATCHERS.clear)
+                rows.append((name, count, switch, first_ms, median_ms(check, runs), findings))
+    return rows
+
+
+def print_spellings(rows: list[tuple], runs: int) -> None:
+    print(f"spellings: Japanese, preferred terms, text {TEXT_CHARS} chars, "
+          f"median of {runs} runs, ms")
+    print("all: match_spellings with match_inflections and match_compounds")
+    print(
+        f"{'text':<8}{'terms':>6}{'switch':>8}{'first ms':>10}{'following ms':>14}{'findings':>10}"
+    )
+    for name, count, switch, first_ms, following_ms, findings in rows:
+        print(f"{name:<8}{count:>6}{switch:>8}{first_ms:>10.1f}{following_ms:>14.1f}{findings:>10}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=20)
     parser.add_argument("--cold-runs-large", type=int, default=20)
     parser.add_argument("--exact-only", action="store_true")
+    parser.add_argument("--spellings-only", action="store_true")
     args = parser.parse_args()
 
     if args.exact_only:
@@ -376,6 +478,13 @@ def main() -> None:
             store = TerminologyStore(SqliteDatabase(Path(tmp) / "exact.db"))
             nlp = NlpRegistry(NlpSettings().models)
             print_exact_terms(measure_exact_terms(store, nlp, args.runs), args.runs)
+        return
+
+    if args.spellings_only:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TerminologyStore(SqliteDatabase(Path(tmp) / "spellings.db"))
+            nlp = NlpRegistry(NlpSettings().models)
+            print_spellings(measure_spellings(store, nlp, args.runs), args.runs)
         return
 
     first_use_ms = import_time_ms()
@@ -428,6 +537,9 @@ def main() -> None:
         exact_rows = measure_exact_terms(
             TerminologyStore(SqliteDatabase(Path(tmp) / "exact.db")), nlp, args.runs
         )
+        spelling_rows = measure_spellings(
+            TerminologyStore(SqliteDatabase(Path(tmp) / "spellings.db")), nlp, args.runs
+        )
 
     print(f"text {TEXT_CHARS} chars, median of {args.runs} runs, milliseconds")
     print("cold: term forms cleared; words cold: dictionary stems cleared, term forms warm")
@@ -455,6 +567,8 @@ def main() -> None:
 
     print()
     print_exact_terms(exact_rows, args.runs)
+    print()
+    print_spellings(spelling_rows, args.runs)
 
 
 if __name__ == "__main__":
