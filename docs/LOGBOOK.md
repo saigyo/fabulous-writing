@@ -6182,3 +6182,34 @@ and the new one installs the files; with a permanent 503 it still fails. In
 CI the first run downloaded and saved, the second restored and skipped the
 download in both jobs. When both jobs save at the same time, one of them logs
 "Failed to save"; this is harmless.
+
+## 2026-12-26 — Checks of long Japanese texts (PR #266)
+
+A check of a Japanese text over about 16,000 characters failed with a server
+error, because the tokenizer accepts only 49,149 bytes per call (#263). Such
+texts are now processed in parts of at most 1,900 characters and the results
+joined.
+
+**Observations**
+
+The issue proposed to split the text for the tokenizer. That alone would have
+been worse than the error: the language pipeline needs about 50 KB of memory
+per character, so a text of 48,000 characters takes 2.7 GB, on a server with
+2 GB. The pipeline therefore runs on the parts too.
+
+The tokenizer has a second limit, after normalization, which a text of
+unusual characters can reach earlier. The part size stays below both.
+
+The first version cut before a space. spaCy keeps a single space with the
+word before it, so a term with a space would have been missed at a cut. The
+comparison with the tokens of the whole text found this.
+
+The owner chose to check texts of every length, without a lower limit for
+Japanese. A text of 200,000 characters holds the server for 42 s; #240
+expected about two seconds.
+
+**Verification**
+
+Backend 2931 passed (Postgres variants in CI). Texts of 17,000, 48,000 and
+200,000 characters were checked through the API, with a peak of 630 to
+844 MB. 60 random texts gave the same tokens in parts as whole.
