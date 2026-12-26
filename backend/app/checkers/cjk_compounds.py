@@ -27,11 +27,15 @@ class Match(NamedTuple):
     inside: bool
 
 
-def _finest_split(doc: Any, index: int) -> list[str]:
+def finest_parts(doc: Any, index: int) -> list[Any]:
+    """The smallest units of a Japanese token, none where the tokenizer reports no split."""
     # one entry per token: None, or lists of parts, the finest first and possibly empty
     splits = doc.user_data.get("sub_tokens")
-    finest = splits[index][0] if splits and splits[index] else []
-    return [part.surface for part in finest] or [doc[index].text]
+    return splits[index][0] if splits and splits[index] else []
+
+
+def _finest_split(doc: Any, index: int) -> list[str]:
+    return [part.surface for part in finest_parts(doc, index)] or [doc[index].text]
 
 
 def units(doc: Any, language: Language) -> list[Unit]:
