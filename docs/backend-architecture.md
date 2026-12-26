@@ -1630,10 +1630,11 @@ term (管理 in 在庫管理する is tagged as a verb). A compound hit is repor
 exact or base-form hit. For Japanese with a pipeline, the other spellings of the term
 (`japanese_spellings.py`, indexed for the one draft term, without the matcher cache) are
 searched when there is no exact or base-form hit: whole words first, then, when there are
-none, the compound hits, and then the spellings inside a word (single-word terms only; part of
-speech as for a compound hit). Otherwise the first hit by offset is reported, a base-form
-hit before an exact hit at the same offset. The part of speech of a hit is the tag of its
-head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
+none, the compound hits, and then the search over the smaller units, which finds spellings
+inside a word and whole words that are cut differently on their own (single-word terms only;
+inside a word, part of speech as for a compound hit). Otherwise the first hit by offset is
+reported, a base-form hit before an exact hit at the same offset. The part of speech of a hit
+is the tag of its head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
 `AUX` to verb, `ADJ` to adjective, `ADV` to adverb, anything else to other); a Japanese
 proper noun from the dictionary is listed as noun. A base-form hit whose head matched only
 through a dictionary stem must pass the same guard as in the checker (`_dictionary_hit_ok`),
