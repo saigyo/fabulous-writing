@@ -117,7 +117,7 @@ Existing terms get the value off. As with the two earlier switches, an installat
 - A checkbox "Also match other spellings" below "Also match inflected forms", for Japanese only, in all interface languages.
 - With the switch on, a preferred term shows the note "Other spellings of this term are reported." The same switch means the opposite of what it means on a forbidden term, and the note says so.
 - The note that a switch has no effect remains for admitted terms; for Japanese it names only them, because the spelling switch does work on preferred terms. On a preferred Japanese term a note appears only when the inflection or compound switch is on without the spelling switch, and says that they work there only together with it.
-- Term check: a new field `spellings` with `supported`, `no_model` or `unsupported` (every language but Japanese). With `no_model` and the switch on, a note says that spellings cannot be matched.
+- Term check: a new field `spellings` with `supported`, `no_model` or `unsupported` (every language but Japanese). With `no_model` and the switch on, a note says that spellings cannot be matched. It takes the place of the note that other spellings are reported.
 - The example sentence is also searched for another spelling, treating the switch as on, like the other two. Exact and inflected hits come first, then spellings, then compounds. The note names the spelling: "Found in your example in another spelling: サーバ." This is how the writer finds out whether the dictionary knows a pair.
 
 ## 8. Performance
