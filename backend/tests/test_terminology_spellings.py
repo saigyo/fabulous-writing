@@ -389,6 +389,32 @@ def test_switch_has_no_effect(store, nlp_registry, language, word, text, models)
     assert on == off != []
 
 
+@pytest.mark.parametrize(
+    ("language", "word", "text"),
+    [
+        (Language.DE, "Foto", "Das Foto."),
+        (Language.FR, "photo", "La photo."),
+        (JA, "サーバー", "サーバーを使う。"),
+    ],
+)
+def test_the_pass_loads_no_pipeline_without_a_term(
+    store, nlp_registry, monkeypatch, language, word, text
+) -> None:
+    d = domain(store, [term(word, F)], language=language)
+    loaded = []
+    get = nlp_registry.get
+    monkeypatch.setattr(nlp_registry, "get", lambda code: loaded.append(code) or get(code))
+
+    def loads() -> int:
+        loaded.clear()
+        assert len(check(store, nlp_registry, text, d, language=language)) == 1
+        return len(loaded)
+
+    with_the_pass = loads()
+    monkeypatch.setattr(TerminologyChecker, "_check_spellings", lambda *args: None)
+    assert with_the_pass == loads()
+
+
 def test_index_is_built_once_and_only_when_needed(store, nlp_registry, monkeypatch) -> None:
     built = []
     original = terminology.spelling_index

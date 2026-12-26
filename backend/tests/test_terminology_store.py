@@ -940,7 +940,8 @@ def test_switches_are_stored_and_returned(store):
     d = store.create_domain("Cloud", owner_id=1)
     created = store.create_concept(
         d.id,
-        [section(Language.DE, term("Anmeldung", match_inflections=True, match_compounds=True,
+        [section(Language.DE,
+                 term("Anmeldung", match_inflections=True, match_compounds=True,
                       match_spellings=True),
                  term("Login", UsageStatus.ADMITTED))],
         actor=ME,

@@ -780,22 +780,20 @@ def _in_compound(hit: TermHit) -> TermHit:
 
 
 def _spelling_term_hits(
-    analysis: TextAnalysis, term: ConceptTerm, *, inside: bool
+    analysis: TextAnalysis, term: ConceptTerm, *, in_units: bool
 ) -> list[TermHit]:
-    """The other spellings of a Japanese term: whole words, or those inside a word."""
+    """The other spellings of a Japanese term, compared by tokens or by smaller units."""
     pipeline = analysis.pipeline()
-    if pipeline is None or (inside and not _is_single_word(term.text)):
+    if pipeline is None or (in_units and not _is_single_word(term.text)):
         return []
-    index = spelling_index(pipeline, [term.text], in_units=inside)
+    index = spelling_index(pipeline, [term.text], in_units=in_units)
     doc = analysis.tokens()
     hits = []
     for found in spelling_hits(pipeline, index, doc):
         span = doc[found.start : found.end]
-        if found.inside != inside:
-            continue
         hit = _span_hit(span.text, span.start_char, span.end_char, span, analysis.language)
         hit = replace(hit, spelling=found.text)
-        hits.append(_in_compound(hit) if inside else hit)
+        hits.append(_in_compound(hit) if found.inside else hit)
     return hits
 
 
@@ -825,9 +823,9 @@ def find_term(
         return sorted(hits, key=lambda hit: hit.start)
     if language == Language.JA:
         return (
-            _spelling_term_hits(analysis, term, inside=False)
+            _spelling_term_hits(analysis, term, in_units=False)
             or _cjk_compound_hits(analysis, term)
-            or _spelling_term_hits(analysis, term, inside=True)
+            or _spelling_term_hits(analysis, term, in_units=True)
         )
     if language in CJK_LANGUAGES:
         return _cjk_compound_hits(analysis, term)
@@ -1283,9 +1281,9 @@ class TerminologyChecker:
         """Adds the other spellings of Japanese terms to `hits`, except where the
         hits already there report the same word."""
         owners = [(entry, term) for entry in entries for term in entry.spelled]
-        pipeline, language = analysis.pipeline(), analysis.language
-        if not owners or pipeline is None:
+        if not owners or (pipeline := analysis.pipeline()) is None:
             return
+        language = analysis.language
         doc, accepted = analysis.tokens(), _accepted(sections)
         taken = {_hit_place(pair)[1:] for pair in (*hits.status, *hits.inflected)}
         seen = {_hit_place(pair) for pair in hits.compounds}
