@@ -134,10 +134,13 @@ describe('the note about replacements', () => {
 })
 
 describe('which switches a language shows', () => {
-  it('shows inflections everywhere but in Chinese and compounds only in German', () => {
+  it('shows inflections everywhere but in Chinese', () => {
     expect(showsInflections('zh')).toBe(false)
     expect(showsInflections('ja')).toBe(true)
-    expect(showsCompounds('en')).toBe(false)
-    expect(showsCompounds('de')).toBe(true)
+  })
+
+  it('shows compounds in German, Japanese and Chinese', () => {
+    const languages = ['en', 'de', 'fr', 'es', 'it', 'ja', 'zh'] as const
+    expect(languages.filter(showsCompounds)).toEqual(['de', 'ja', 'zh'])
   })
 })

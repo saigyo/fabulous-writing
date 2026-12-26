@@ -11,7 +11,7 @@ from app.checkers.term_forms import (
     part_of_speech_of,
     stem_dictionary,
 )
-from app.checkers.terminology import find_term
+from app.checkers.terminology import CJK_LANGUAGES, COMPOUND_LANGUAGES, find_term
 from app.core.models import Language
 from app.nlp.dictionaries import hunspell
 from app.services.terminology import (
@@ -198,9 +198,9 @@ def check_term(
         inflections = "no_model"
     else:
         inflections = "supported"
-    if language != Language.DE:
+    if language not in COMPOUND_LANGUAGES:
         compounds = "unsupported"
-    elif hunspell("de", dictionaries_dir) is None:
+    elif language not in CJK_LANGUAGES and hunspell("de", dictionaries_dir) is None:
         compounds = "no_dictionary"
     else:
         compounds = "supported"

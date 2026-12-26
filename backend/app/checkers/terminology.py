@@ -1,7 +1,7 @@
 import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache, cached_property
 from itertools import accumulate
 from pathlib import Path
@@ -714,6 +714,22 @@ def _exact_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
     return [_span_hit(s.text, s.start_char, s.end_char, s, language) for s in spans]
 
 
+def _cjk_compound_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHit]:
+    pipeline, language = analysis.pipeline(), analysis.language
+    if pipeline is None or not _is_single_word(term.text):
+        return []
+    matchers = compound_matchers(pipeline, language, [], [term.text])
+    doc = analysis.tokens()
+    hits = []
+    for _, _, start, end in compound_matches(matchers, doc, language):
+        span = doc[start:end]
+        hit = _span_hit(span.text, span.start_char, span.end_char, span, language)
+        # The tag describes the whole compound, not the term in it.
+        noun = hit.part_of_speech in (PartOfSpeech.NOUN, PartOfSpeech.PROPER_NOUN)
+        hits.append(replace(hit, part_of_speech=PartOfSpeech.NOUN if noun else None))
+    return hits
+
+
 def find_term(
     text: str,
     language: Language,
@@ -738,6 +754,8 @@ def find_term(
     hits.extend(_exact_hits(analysis, term))
     if hits:
         return sorted(hits, key=lambda hit: hit.start)
+    if language in CJK_LANGUAGES:
+        return _cjk_compound_hits(analysis, term)
     dictionary = hunspell("de", dictionaries_dir) if language == Language.DE else None
     if dictionary is None or not _is_single_word(term.text):
         return []
