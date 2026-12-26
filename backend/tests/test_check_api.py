@@ -75,6 +75,7 @@ def test_rules_only_check_returns_findings_inline(client: TestClient) -> None:
     body = response.json()
     assert body["status"] == "done"
     assert any(f["rule_id"] == "style.weasel-words" for f in body["findings"])
+    assert all(f["term"] is None for f in body["findings"])
 
 
 def test_check_with_llm_completes_and_merges(client: TestClient) -> None:
@@ -155,8 +156,26 @@ def test_concept_shared_by_two_domains_is_reported_once(client: TestClient) -> N
         )
         return response.json()["findings"]
 
-    assert len(findings([first, second])) == 1
-    assert len(findings([second])) == 1
+    def named(domain_id: int) -> list[dict]:
+        uid = concept.sections[0].terms[0].uid
+        return [
+            {"uid": uid, "text": "login", "usage_status": "forbidden", "domain_id": domain_id}
+        ]
+
+    assert [f["term"] for f in findings([first, second])] == named(first)
+    assert [f["term"] for f in findings([second, first])] == named(second)
+    assert [f["term"] for f in findings([second])] == named(second)
+
+
+def test_casing_finding_names_the_approved_term(client: TestClient) -> None:
+    domain_id = client.post("/api/domains", json={"name": "Names"}).json()["id"]
+    assert post_concept(
+        client, domain_id, preferred="GitHub", case_sensitive=True
+    ).status_code == 201
+    body = {"text": "We use github.", "language": "en",
+            "domain_ids": [domain_id], "checkers": ["terminology"]}
+    (finding,) = client.post("/api/checks", json=body).json()["findings"]
+    assert (finding["term"]["text"], finding["term"]["usage_status"]) == ("GitHub", "preferred")
 
 
 def test_check_request_ignores_foreign_domain_ids(tmp_path: Path) -> None:
@@ -259,6 +278,9 @@ def test_grown_span_is_taken_back_across_domains(
         (6, {"start": 6, "end": 7, "text": "a"}, [], False),
         (8, {"start": 8, "end": 14, "text": "faster"}, ["easy"], True),
     ]
+    assert sorted(
+        (f["span"]["start"], f["term"]["text"], f["term"]["domain_id"]) for f in findings
+    ) == [(6, "a", first), (8, "fast", second)]
 
 
 def test_check_with_rule_config(client: TestClient) -> None:

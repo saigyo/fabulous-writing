@@ -10,6 +10,7 @@ from tests.terminology_golden import (
     check,
     compose,
     documents,
+    domains_of,
     golden_client,
     hits_per_case,
     project,
@@ -75,8 +76,14 @@ def test_document(key: str, tmp_path, nlp_registry) -> None:
     assert project(findings) == recorded("findings-expected")[key]
     assert hits_per_case(findings, ranges) == [case["finds"] for case in document["cases"]]
     assert all(f["advice"] == [] for f in findings)
+    texts = term_texts(client, ids)
+    checked = {ids[name] for name in domains_of(document)}
+    for finding in findings:
+        term = finding["term"]
+        assert finding["rule_id"] == f"terminology.{term['uid']}"
+        assert term["text"] == texts[finding["rule_id"]]
+        assert term["domain_id"] in checked
     if key in EXACT_DOMAIN:
-        texts = term_texts(client, ids)
         for finding in findings:
             assert finding["suggestions_base_form"] is False
             assert _norm(finding["span"]["text"]) == _norm(texts[finding["rule_id"]]), finding

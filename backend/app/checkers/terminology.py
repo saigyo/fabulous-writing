@@ -30,7 +30,7 @@ from app.checkers.token_matching import (
     phrase_matches,
     without_overlaps,
 )
-from app.core.models import Category, Finding, Language, Severity, Source, Span
+from app.core.models import Category, Finding, Language, MatchedTerm, Severity, Source, Span
 from app.nlp.analysis import TextAnalysis
 from app.nlp.dictionaries import MAX_LOOKUP_WORD, hunspell
 from app.services.terminology import (
@@ -963,8 +963,19 @@ class TerminologyChecker:
         self._drop_protected(analysis, domains, addresses)
         around = None if language in CJK_LANGUAGES else Surroundings(text, addresses)
         fallbacks: dict[str, Finding] = {}
-        per_domain = [self._findings(domain, around, fallbacks) for domain in domains]
-        return taken_back_across(per_domain, fallbacks)
+        per_domain = taken_back_across(
+            [self._findings(domain, around, fallbacks) for domain in domains], fallbacks
+        )
+        for domain_id, domain, findings in zip(domain_ids, domains, per_domain):
+            for finding in findings:
+                _, term = domain.owner[finding.rule_id]
+                finding.term = MatchedTerm(
+                    uid=term.uid,
+                    text=term.text,
+                    usage_status=term.usage_status.value,
+                    domain_id=domain_id,
+                )
+        return per_domain
 
     def _find(self, analysis: TextAnalysis, domain_id: int, owner_id: int) -> _DomainHits:
         text, language = analysis.text, analysis.language
