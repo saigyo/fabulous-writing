@@ -901,7 +901,7 @@ The notes are:
 |---|---|
 | This only has an effect on forbidden and deprecated terms | not Japanese: the inflection or compound switch is on and the term is preferred or admitted (needs no answer) |
 | This has no effect on admitted terms | Japanese: a switch is on and the term is admitted (needs no answer) |
-| Other spellings of this term are reported | Japanese: the spelling switch is on and the term is preferred (needs no answer) |
+| Other spellings of this term are reported | Japanese: the spelling switch is on and the term is preferred (needs no answer; left out when the answer has `spellings` `no_model`) |
 | On a preferred term, the switches for inflected forms and compounds only have an effect together with "Also match other spellings" | Japanese: the inflection or compound switch is on without the spelling switch and the term is preferred (needs no answer) |
 | The language model is not installed | the inflection switch is on and `inflections` is `no_model` |
 | The German dictionary is not installed | the compound switch is on and `compounds` is `no_dictionary` |

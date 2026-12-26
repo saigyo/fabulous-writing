@@ -791,13 +791,7 @@ def _spelling_term_hits(
     hits = []
     for found in spelling_hits(pipeline, index, doc):
         span = doc[found.start : found.end]
-        if found.inside != inside or not (
-            inside
-            or found.same_form
-            or accepts_pos(
-                term.part_of_speech, head(span, analysis.language).pos_, analysis.language
-            )
-        ):
+        if found.inside != inside:
             continue
         hit = _span_hit(span.text, span.start_char, span.end_char, span, analysis.language)
         hit = replace(hit, spelling=found.text)

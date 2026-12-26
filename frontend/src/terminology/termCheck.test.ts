@@ -160,6 +160,12 @@ describe('the switch notes of a Japanese term', () => {
     expect(notes.every(isSwitchNote)).toBe(true)
   })
 
+  it('does not say that other spellings are reported when they cannot be matched', () => {
+    const t = term({ usage_status: 'preferred', match_spellings: true, match_inflections: true })
+    expect(kinds(t, result({ spellings: 'no_model' }), 'ja')).toEqual(['noSpellings'])
+    expect(kinds(t, result({ spellings: 'supported' }), 'ja')).toEqual(['reportsSpellings'])
+  })
+
   it('leaves the other notes out of the switch notes', () => {
     const notes = termCheckNotes(term({ match_spellings: true }), 'ja', result({ spellings: 'no_model' }))
     expect(notes.map((n) => n.kind)).toEqual(['noSpellings'])
