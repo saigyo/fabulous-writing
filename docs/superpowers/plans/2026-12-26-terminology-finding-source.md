@@ -15,7 +15,7 @@
 - **Branch:** `feat/terminology-finding-source`. Never commit to `main`. Stage files by name.
 - **The rule id does not change**, and neither do `frontend/src/findings/equivalence.ts` and the recorded golden data.
 - **No new endpoint, no schema change, no new dependency.**
-- **The embed bundle** must not import anything from `frontend/src/terminology/`.
+- **`Sidebar.tsx`** must not import anything from `frontend/src/terminology/`: it is part of the embed page, which has no terminology screen.
 - **Texts in all seven interface languages** (`en`, `de`, `fr`, `es`, `it`, `ja`, `zh`), informal address.
 - **Gates:** backend, from `backend/`: `uv run pytest -q`. Frontend, from `frontend/`: `npx vitest run`, `npm run lint`, `npx tsc -b`, `npm run build` and then `npm run check:embed`.
 - **Mutation-verify every new behaviour test:** remove the rule by hand, see the test fail, restore. State mutation and failure in the report.
@@ -44,25 +44,19 @@
 **Interfaces:**
 - Produces: `MatchedTerm(BaseModel)` in `app/core/models.py` with `uid: str`, `text: str`, `usage_status: Literal["preferred", "admitted", "deprecated", "forbidden"]`, `domain_id: int`; `Finding.term: MatchedTerm | None = None`. `Literal`, because `core` cannot import `UsageStatus` from the terminology package.
 
-- [ ] **Step 1: Write the failing golden test** in `test_terminology_golden.py`:
+- [ ] **Step 1: Extend the golden test.** At the end of `test_document` in `test_terminology_golden.py`, which already runs the check (a test of its own would run all 15 documents again), with `domains_of` imported from `tests.terminology_golden`:
 
 ```python
-@pytest.mark.parametrize("key", KEYS)
-def test_every_finding_names_its_term(key: str, tmp_path, nlp_registry) -> None:
-    document = BY_KEY[key]
-    client, ids = golden_client(tmp_path, nlp_registry)
-    text, _ = compose(document)
-    findings = check(client, ids, document, text)
     texts = term_texts(client, ids)
-    assert findings
+    checked = {ids[name] for name in domains_of(document)}
     for finding in findings:
         term = finding["term"]
         assert finding["rule_id"] == f"terminology.{term['uid']}"
         assert term["text"] == texts[finding["rule_id"]]
-        assert term["domain_id"] in ids.values()
+        assert term["domain_id"] in checked
 ```
 
-  If this adds more than about two seconds to the suite, put the loop into `test_document` instead, which already runs the same check.
+  `test_document` computes `texts` only for some documents, inside its `if`; move that line in front of the `if` instead of computing it twice.
 - [ ] **Step 2: Write the failing API tests** in `test_check_api.py`:
   - In `test_concept_shared_by_two_domains_is_reported_once`: for `[first, second]` the finding's `term` equals `{"uid": <uid of the term>, "text": "login", "usage_status": "forbidden", "domain_id": first}`; for `[second, first]` and for `[second]` its `domain_id` is `second`.
   - In `test_grown_span_is_taken_back_across_domains`: the findings' `(term["text"], term["domain_id"])` in order of position are `("a", first)`, `("fast", second)`, for both parameters.
@@ -70,7 +64,7 @@ def test_every_finding_names_its_term(key: str, tmp_path, nlp_registry) -> None:
   - In `test_rules_only_check_returns_findings_inline`: every finding has `term` equal to `None`.
 - [ ] **Step 3: Run** `uv run pytest -q tests/test_terminology_golden.py tests/test_check_api.py`. Expected: the new assertions fail with `KeyError: 'term'`.
 - [ ] **Step 4: Implement.** Add the model and the field. In `check_domains`, after `taken_back_across`, set `term` on each finding from `domain.owner[finding.rule_id]` and the domain id, then return the lists. Nothing is set where findings are built.
-- [ ] **Step 5: Run** the full backend gate. Expected: all pass. Tests that compare whole findings may need the new field; report each one changed.
+- [ ] **Step 5: Run** the full backend gate. Expected: all pass, without a change to any other test.
 - [ ] **Step 6: Mutation:** set the field before `taken_back_across` instead of after it. The grown-span test must fail.
 - [ ] **Step 7: Documentation:** the field in the JSON example, with one sentence that it is `null` for rule and LLM findings; next to the rule id, where `term` is set and which domain a shared term names.
 - [ ] **Step 8: Commit** `feat(terminology): a finding carries the term it matched (#232)`
@@ -80,6 +74,7 @@ def test_every_finding_names_its_term(key: str, tmp_path, nlp_registry) -> None:
 **Files:**
 - Modify: `frontend/src/types.ts`, `frontend/src/sidebar/Sidebar.tsx`, `frontend/src/i18n/messages.ts` and the seven catalogs
 - Create: `frontend/src/sidebar/Sidebar.source.test.tsx`
+- Test: `frontend/src/embed/EmbedApp.test.tsx`
 - Modify: `docs/frontend-architecture.md` (the paragraph on the sidebar, about line 396; the section on the embed surface)
 
 **Interfaces:**
@@ -93,9 +88,10 @@ def test_every_finding_names_its_term(key: str, tmp_path, nlp_registry) -> None:
   - `shows the same line without a link when there is no onOpenTerm`: same text, no button in the line.
   - `shows neither domain nor link for a domain that is not in the list`: with `onOpenTerm` and `domains: []`, the text is `terminology · leiten (forbidden)`, no button in the line.
   - `shows no id for a terminology finding without a term`: for `term` missing and for `term: null`, the text is `terminology`.
+  - In `src/embed/EmbedApp.test.tsx`, which renders the real sidebar, `names the term of a finding without a link`: a selected finding with a term and its domain in the store; the line has the full text and no button.
   - `keeps the rule id of a rule finding`: `source: 'rule'`, `rule_id: 'style.test'`, text `rule · style.test`, no button.
   - `cuts a long term but hands on the whole text`: a term of 80 `x`; the line has 60 `x` and `…`, the target's `text` has 80.
-- [ ] **Step 2: Run** `npx vitest run src/sidebar/Sidebar.source.test.tsx`. Expected: all but the rule finding's test fail.
+- [ ] **Step 2: Run** `npx vitest run src/sidebar/Sidebar.source.test.tsx src/embed/EmbedApp.test.tsx`. Expected: all new tests but the rule finding's fail.
 - [ ] **Step 3: Implement** a component `FindingSource({ finding, onOpenTerm })` in `Sidebar.tsx` that replaces the `finding-source` paragraph; `FindingRow` passes the prop on. The link is a `<button type="button" className="link-button">` that stops the click from reaching the row. Give a long term in the button room to wrap (`text-align: left` for `.finding-source .link-button` in `App.css`).
 - [ ] **Step 4: Run** the frontend gates. Expected: all pass.
 - [ ] **Step 5: Mutations:** remove `stopPropagation`; render the button without checking `onOpenTerm`; show `rule_id` when `term` is missing. Each must make its test fail.
@@ -131,28 +127,35 @@ def test_every_finding_names_its_term(key: str, tmp_path, nlp_registry) -> None:
 **How the view uses the target:**
 - It keeps the target in a ref, read from the store when it mounts, and a mount effect calls `clearTermToOpen`. The initial `activeDomainId` is the target's domain.
 - When the concepts of the target's domain have arrived (in `loadConcepts`, after `setConcepts`), it looks for the concept that has a term with this `uid`. Found: `showEntry` with the concept, the language of the term's section and the term's `id`. Not found: the note. Either way the target is dropped.
-- The target is also dropped when any entry is shown, and when a domain other than its own becomes active. If the effect that selects the first remaining domain runs while the target is pending, it shows the note first.
+- The `domain` of the opened entry comes from `useStore.getState().domains`. If it is not there, the term counts as not found.
+- `showEntry(next)` with `next !== null` also drops the target and clears the note. `showEntry(null)` does neither: the effect on `activeDomainId` calls it on mount and on every change of domain.
+- The effect on `activeDomainId` drops a target of another domain. It never clears the note.
+- If the effect that selects the first remaining domain runs while the target is pending, it sets the note and drops the target before it selects.
+- The writer's click on a domain row and the creation of a domain clear the note, inside their `leaveEntry` action.
 - `loadConcepts` keeps its empty dependency list; the note's state holds text and domain name and is formatted when rendered.
-- The note is a `<p role="status" className="term-note">` above the domain list, like the error line. Selecting a domain or showing an entry clears it.
-- `TermRow` with `initiallyOpen` starts with its details open and, in an effect after mounting, scrolls its row into view (`block: 'center'`) and focuses its toggle with `preventScroll`.
+- The note is a `<p role="status" className="term-note">` above the domain list, like the error line.
+- The term is opened once: `ConceptEntry` keeps `openTermId` in state and clears it in a mount effect, and `conceptTransferred` and `conceptReloaded` pass `termId: undefined` on. Otherwise a row that mounts again, for example after "Remove language" and "Discard", would take the focus.
+- `TermRow` with `initiallyOpen` starts with its details open and, in an effect after mounting, scrolls its row into view (`{ block: 'center' }`) and focuses its toggle with `preventScroll`.
 
 - [ ] **Step 1: Write the failing store and app tests:**
   - `store.test.ts`: `openTerm` sets view and target; `clearTermToOpen` removes the target and leaves the view.
   - `App.leave-guard.test.tsx`: change the `Sidebar` stub to render a button that calls `onOpenTerm` with a target; a click in the editor view leads to `activeView === 'terminology'` and `termToOpen` equal to the target.
 - [ ] **Step 2: Write the failing view tests** in `TerminologyView.openTerm.test.tsx`, with the mocks and builders of `TerminologyView.ownership.test.tsx`. Two domains, global 1 and private 2; the target `{ uid: 't201', text: 'widget', domainId: 2, domainName: 'Private Domain' }` is set in the store before rendering:
-  - `opens the concept with the details of the term open`: the domain's concepts are `conceptOf(200, …)` and `conceptOf(201, 'widget', [2])`, where 201 has a second term; `getConcepts` was called with 2 and not with 1; the way back `← Private Domain` is there; the toggle "Details of widget" has `aria-expanded="true"` and the focus; the other term's toggle has `aria-expanded="false"`.
+  - `opens the concept with the details of the term open`: the domain's concepts are `conceptOf(200, …)` and `conceptOf(201, 'widget', [2])`, where 201 has a second term; `getConcepts` was called with 2 and not with 1; the way back `← Private Domain` is there; the toggle `en.termDetailsOf('widget')` has `aria-expanded="true"` and the focus; a spy on `scrollIntoView` was called with `{ block: 'center' }`; the other term's toggle has `aria-expanded="false"`.
   - `opens it in StrictMode too`: the same inside `<StrictMode>`.
+  - `opens a term that was renamed since the check`: the target's `text` is "gadget", the stored term with uid `t201` is "widget".
   - `opens a term of another language section`: the term is in the German section; the heading uses the German label.
   - `opens a term of a global domain read-only`: target in domain 1, no admin; the term field is disabled and the details are open.
   - `says so when the term is no longer in the domain`: the list of domain 2 is shown with `en.termNotInDomain('widget', 'Private Domain')`; the note is gone after opening an entry, and, in a second test, after selecting another domain.
   - `says so when the domain is gone`: the store still lists both domains, `getDomains` answers with domain 1 only, `getConcepts(2)` rejects with a 404 `HttpError`; domain 1's list and the note are shown.
   - `stays with the domain the writer selects meanwhile`: `getConcepts(2)` is pending, the writer selects domain 1, then the answer arrives, then the writer selects domain 2 again: its list is shown and no entry opens.
-  - `opens nothing when the writer has started a new concept meanwhile`: `getConcepts(2)` is pending, with `custom_domains` the writer uses "+ Concept", then the answer arrives: the new concept's entry stays.
+  - `opens nothing when the writer has opened an entry meanwhile`: `getConcepts(2)` is pending; with `custom_domains` the writer uses "+ Concept" and goes back with `← Private Domain`; then the answer arrives: the list is shown and no entry opens.
+  - `opens the details only once`: after opening, close the details, "Remove language", "Discard": the toggle has `aria-expanded="false"`.
   - `does not open the term again on the next visit`: unmount, render again: the list is shown, `termToOpen` is `null`.
 - [ ] **Step 3: Run** `npx vitest run src/state src/App.leave-guard.test.tsx src/terminology/TerminologyView.openTerm.test.tsx`. Expected: the new tests fail.
 - [ ] **Step 4: Implement** as described above; `App` renders `<Sidebar onOpenTerm={openTerm} />`.
 - [ ] **Step 5: Run** the frontend gates. Expected: all pass, including `npm run check:embed` after a build.
-- [ ] **Step 6: Mutations:** do not clear the store's target; do not drop the target when another domain becomes active; do not drop it in `showEntry`; do not show the note in the effect that selects the first domain. Each must make its test fail.
+- [ ] **Step 6: Mutations:** do not clear the store's target; do not drop the target when another domain becomes active; do not drop it in `showEntry`; do not show the note in the effect that selects the first domain; look the term up by text instead of `uid`; keep `openTermId` after mounting; leave out the scrolling. Each must make its test fail.
 - [ ] **Step 7: Documentation:** a paragraph "Opening a term from a finding" in "Terminology screen", covering how the target travels and when it is dropped.
 - [ ] **Step 8: Commit** `feat(terminology): the finding links to its term (#232)`
 
@@ -161,3 +164,7 @@ def test_every_finding_names_its_term(key: str, tmp_path, nlp_registry) -> None:
 1. A check in the running app against a scratch server (`docs/scratch-server.md`), never the owner's ports or database: a German text with an inflected and a compound finding, the link for both, a global domain as a non-admin user, a deleted term, the embed page without a link, light and dark mode, and a narrow sidebar with a long term.
 2. A final review of the whole branch, then the pull request with "Closes #232".
 3. The logbook entry as the last commit, on the owner's cue.
+
+## Plan review
+
+One round on 2026-12-26 by an independent reviewer, who built Task 1 and the store and view part of Task 3 in a scratch copy. Three important and five minor findings, all applied: a test that could not fail, when the note is cleared, the toggle's name, opening the details only once, the source of the entry's domain, missing tests (scrolling, renamed term, embed page), a stricter golden test inside `test_document`, and the wording of the embed rule.
