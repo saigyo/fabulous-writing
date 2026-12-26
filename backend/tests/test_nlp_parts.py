@@ -18,14 +18,16 @@ def short_parts(monkeypatch: pytest.MonkeyPatch) -> None:
     [
         ("短い文。", ["短い文。"]),
         ("", [""]),
-        ("一二。三\n四五。六七八九", ["一二。三", "\n四五。六七八九"]),
-        ("一二。三\n四五六七八九十一二三", ["一二。三", "\n", "四五六七八九十一二三"]),
-        ("一二三四 \n\n五六七八九十", ["一二三四 ", "\n\n五六七八九十"]),
+        ("一二。三\n四五。六七八九", ["一二。三\n四五。", "六七八九"]),
         ("一二。三四。五六七八九十", ["一二。三四。", "五六七八九十"]),
-        ("一二三四五六七八。」九十", ["一二三四五六七八。」", "九十"]),
-        ("一。二三四五六七八。」九十", ["一。", "二三四五六七八。」", "九十"]),
-        ("一二、三四 五六七八九十", ["一二、三四 ", "五六七八九十"]),
         ("一二。 三四五六七八九十", ["一二。 ", "三四五六七八九十"]),
+        ("一。二三四五六七。」九十", ["一。", "二三四五六七。」九十"]),
+        ("一二。四五六七八九。」十", ["一二。", "四五六七八九。」十"]),
+        ("一二三四五「六七八。」九十", ["一二三四五「六七八。", "」九十"]),
+        ("一二、三\n四五六七八九十", ["一二、三", "\n四五六七八九十"]),
+        ("一二三四 \n\n五六七八九十", ["一二三四 ", "\n\n五六七八九十"]),
+        ("一二。三\n四五六七八九十一二三", ["一二。", "三", "\n", "四五六七八九十一二三"]),
+        ("一二、三四 五六七八九十", ["一二、三四 ", "五六七八九十"]),
         ("一二、三四五六七八九十", ["一二、", "三四五六七八九十"]),
         ("一二三四五六七八九十一二", ["一二三四五六七八九十", "一二"]),
         ("一二三四五六七八九十\n一", ["一二三四五六七八九十", "\n一"]),
@@ -73,6 +75,13 @@ def test_the_joined_analysis_covers_the_whole_text(nlp_registry, short_parts) ->
 
     assert words(joined) == words(whole)
     assert [s.text.strip() for s in joined.sents] == [s.text.strip() for s in whole.sents]
+
+
+def test_a_line_break_inside_a_sentence_is_no_cut(nlp_registry, short_parts) -> None:
+    sentence = "この資料は担当者が\n昨日の会議のために準備したものです。"
+    text = sentence * 6
+    joined = nlp_registry.analyze(text, "ja")
+    assert [s.text for s in joined.sents] == [sentence] * 6
 
 
 # U+3000 takes three bytes and makes few tokens; U+FDFA grows from 3 bytes to 33

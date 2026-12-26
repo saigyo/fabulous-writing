@@ -8,11 +8,12 @@ from typing import Any
 # character, so running it on a whole long document can exhaust the server.
 PART_CHARS = {"ja": 1_900}
 
-# Where to cut, best first. The parts must give the tokens of the whole text: a line
-# break starts the next part, but a single space belongs to the token before it.
+# Where to cut, best first. A sentence end comes before a line break, which can lie
+# inside a sentence: the parser sees one part at a time. A single space stays with
+# the token before it, as in the tokens of the whole text.
 _CUTS = (
+    re.compile(r"[。！？]+(?![。！？」』）]) ?"),
     re.compile(r"(?<=\S) ?(?=\s*\n)"),
-    re.compile(r"[。！？]+[」』）]* ?"),
     re.compile(r"[、\s]"),
 )
 

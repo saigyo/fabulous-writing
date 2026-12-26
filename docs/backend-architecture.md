@@ -446,8 +446,10 @@ incompatibility (`compound_splitter.split_mode`).
 **Long Japanese texts are processed in parts** (`app/nlp/parts.py`). Sudachi, the
 tokenizer of the Japanese pipeline, accepts at most 49,149 bytes per call (about 16,000
 characters), and the pipeline needs about 50 KB of memory per character. `in_parts` cuts a
-text of more than 1,900 characters at a line break, else at a sentence end, else at a comma
-or whitespace, else at the limit. It runs the tokenizer or the pipeline on each part and
+text of more than 1,900 characters at a sentence end, else at a line break, else at a comma
+or whitespace, else at the limit. The parser sees one part at a time, so a cut inside a
+sentence can change its boundaries and the findings of sentence-based rules; this is accepted
+for a stretch of 1,900 characters without a sentence end. It runs the tokenizer or the pipeline on each part and
 joins the results into one `Doc` with the positions of the whole text; `sub_tokens` is
 joined as well where the tokenizer reports it, all other `user_data` is dropped. 1,900 characters stay below Sudachi's
 second limit, 65,535 bytes after normalization, for every character. `NlpRegistry.analyze`
