@@ -460,17 +460,20 @@ def test_term_endpoints_are_gone(client: TestClient) -> None:
 def test_term_switches_round_trip_and_default_to_false(client: TestClient) -> None:
     concept = _concept(client, _domain(client), preferred="sign in")
     [existing] = concept["sections"][0]["terms"]
-    assert (existing["match_inflections"], existing["match_compounds"]) == (False, False)
+    assert (existing["match_inflections"], existing["match_compounds"], existing["match_spellings"]) == (
+        False, False, False)
     body = _en_body(concept, [
         _term("sign in", "preferred", id=existing["id"],
-              match_inflections=True, match_compounds=True),
+              match_inflections=True, match_compounds=True, match_spellings=True),
         _term("login", "forbidden"),
     ])
     response = _save_language(client, concept, "en", body)
     assert response.status_code == 200, response.text
     on, off = response.json()["sections"][0]["terms"]
-    assert (on["match_inflections"], on["match_compounds"]) == (True, True)
-    assert (off["match_inflections"], off["match_compounds"]) == (False, False)
+    assert (on["match_inflections"], on["match_compounds"], on["match_spellings"]) == (
+        True, True, True)
+    assert (off["match_inflections"], off["match_compounds"], off["match_spellings"]) == (
+        False, False, False)
 
 
 def test_a_save_without_the_switch_fields_keeps_them(client: TestClient) -> None:
@@ -478,14 +481,16 @@ def test_a_save_without_the_switch_fields_keeps_them(client: TestClient) -> None
     [existing] = concept["sections"][0]["terms"]
     body = _en_body(concept, [
         _term("sign in", "preferred", id=existing["id"],
-              match_inflections=True, match_compounds=True),
+              match_inflections=True, match_compounds=True, match_spellings=True),
     ])
     concept = _save_language(client, concept, "en", body).json()
     omitted = _en_body(concept, [_term("sign in", "preferred", id=existing["id"])])
     for term in omitted["terms"]:
         term.pop("match_inflections", None)
         term.pop("match_compounds", None)
+        term.pop("match_spellings", None)
     response = _save_language(client, concept, "en", omitted)
     assert response.status_code == 200, response.text
     [kept] = response.json()["sections"][0]["terms"]
-    assert (kept["match_inflections"], kept["match_compounds"]) == (True, True)
+    assert (kept["match_inflections"], kept["match_compounds"], kept["match_spellings"]) == (
+        True, True, True)

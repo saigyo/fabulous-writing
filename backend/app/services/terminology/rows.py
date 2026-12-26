@@ -36,6 +36,7 @@ def _term_from_row(row: Any) -> ConceptTerm:
         case_sensitive=bool(row["case_sensitive"]),
         match_inflections=bool(row["match_inflections"]),
         match_compounds=bool(row["match_compounds"]),
+        match_spellings=bool(row["match_spellings"]),
         revision=row["revision"],
         created_at=row["created_at"],
         created_by=row["created_by"],
@@ -192,7 +193,7 @@ def _term_values(term: TermInput | ConceptTerm) -> tuple:
 def _keeping_unset_switches(term: TermInput, stored: ConceptTerm) -> TermInput:
     omitted = {
         field: getattr(stored, field)
-        for field in ("match_inflections", "match_compounds")
+        for field in ("match_inflections", "match_compounds", "match_spellings")
         if field not in term.model_fields_set
     }
     return term.model_copy(update=omitted) if omitted else term

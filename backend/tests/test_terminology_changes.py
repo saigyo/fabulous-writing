@@ -61,7 +61,7 @@ def test_created_lists_every_initial_value():
     second = entries[1]
     assert second.term_text == "sign in"
     assert second.term_language == "en"
-    assert len(second.changes) == 10
+    assert len(second.changes) == 11
     assert all(c["old"] is None for c in second.changes)
     assert {"field": "case_sensitive", "old": None, "new": False} in second.changes
     assert {"field": "part_of_speech", "old": None, "new": ""} in second.changes
