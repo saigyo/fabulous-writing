@@ -191,7 +191,28 @@ def _lower_rank_test(
     return beaten
 
 
-def _resolve_overlaps(status: list[tuple[Finding, int]], casing: list[Finding]) -> list[Finding]:
+def _longest_preferred(whole: list[Finding], inside: list[Finding]) -> list[Finding]:
+    """The other spellings of preferred terms without those within a longer one,
+    and those in compounds without the ones that overlap a whole word."""
+    longest: set[tuple[int, int]] = set()
+    reach = -1
+    spans = {(f.span.start, f.span.end) for f in whole}
+    for start, end in sorted(spans, key=lambda span: (span[0], -span[1])):
+        if end > reach:
+            longest.add((start, end))
+            reach = end
+    hits_whole = _overlap_test(whole)
+    return [f for f in whole if (f.span.start, f.span.end) in longest] + [
+        f for f in inside if not hits_whole(f)
+    ]
+
+
+def _resolve_overlaps(
+    status: list[tuple[Finding, int]],
+    casing: list[Finding],
+    preferred: Sequence[Finding] = (),
+    preferred_inside: Sequence[Finding] = (),
+) -> list[Finding]:
     same_term = _lower_rank_test(status, lambda f: f.rule_id)
     status = [(f, rank) for f, rank in status if not same_term(f, rank)]
     hits_error = _overlap_test([f for f, _ in status if f.severity == Severity.ERROR])
@@ -199,7 +220,11 @@ def _resolve_overlaps(status: list[tuple[Finding, int]], casing: list[Finding]) 
     same_severity = _lower_rank_test(status, lambda f: f.severity)
     kept = [f for f, rank in status if not same_severity(f, rank)]
     hits_kept = _overlap_test(kept)
-    return kept + [c for c in casing if not hits_kept(c)]
+    casing, whole, inside = (
+        [f for f in findings if not hits_kept(f)]
+        for findings in (casing, preferred, preferred_inside)
+    )
+    return kept + casing + _longest_preferred(whole, inside)
 
 
 _SEVERITY = {UsageStatus.FORBIDDEN: Severity.ERROR, UsageStatus.DEPRECATED: Severity.WARNING}
@@ -976,26 +1001,6 @@ def _needles(domains: list[_DomainHits], language: Language) -> Iterator[tuple[s
                 yield (pair[1] or pair[0]).span.text, False
 
 
-def _longest_preferred(domain: _DomainHits) -> tuple[list[_Pair], list[_Pair]]:
-    """The other spellings of preferred terms without those inside a longer one,
-    and those in compounds without the ones that overlap a whole word."""
-    whole = domain.spelled_preferred
-    places = [_hit_place(pair) for pair in whole]
-    covered = _cover_test(
-        _Occurrence(start, end, domain.owner[rule_id][1], written=True)
-        for rule_id, start, end in places
-    )
-    overlaps = _range_test((start, end) for _, start, end in places)
-    return (
-        [
-            pair
-            for pair, (_, start, end) in zip(whole, places)
-            if not covered(start, end, False, lambda _: True)
-        ],
-        [pair for pair in domain.spelled_preferred_inside if not overlaps(*_hit_place(pair)[1:])],
-    )
-
-
 _TWO_WORD_CHARS = re.compile(r"\w\w")
 
 
@@ -1185,18 +1190,20 @@ class TerminologyChecker:
         if around is not None:  # not for Japanese and Chinese
             status = without_overlaps(status, _hit_place)
         compound_findings = [f for f, _ in compounds]
-        preferred, preferred_inside = _longest_preferred(domain)
-        casing_findings = [f for f, _ in casing + preferred_inside]
+        casing_findings = [f for f, _ in casing]
+        preferred_inside = [f for f, _ in domain.spelled_preferred_inside]
         ranked = [status, inflected, domain.spelled]
         kept = _taken_back(
-            [*status, *inflected, *domain.spelled, *preferred],
-            [*compound_findings, *casing_findings],
+            [*status, *inflected, *domain.spelled, *domain.spelled_preferred],
+            [*compound_findings, *casing_findings, *preferred_inside],
         )
         in_order = iter(kept)
         reported = [(next(in_order)[0], rank) for rank, pairs in enumerate(ranked) for _ in pairs]
         findings = _resolve_overlaps(
             reported + [(f, len(ranked)) for f in compound_findings],
-            [*casing_findings, *(f for f, _ in in_order)],
+            casing_findings,
+            [f for f, _ in in_order],
+            preferred_inside,
         )
         fallbacks.update((f.id, fallback) for f, fallback in kept if fallback is not None)
         findings.sort(key=lambda f: (f.span.start, f.span.end))
@@ -1274,12 +1281,13 @@ class TerminologyChecker:
                 span = doc[hit.start : hit.end]
                 place = (span.start_char, span.end_char)
                 key = (f"terminology.{term.uid}", *place)
-                if term.match_inflections:
-                    fits = hit.inside or accepts_pos(
-                        term.part_of_speech, head(span, language).pos_, language
+                fits = hit.same_form or (
+                    term.match_inflections
+                    and (
+                        hit.inside
+                        or accepts_pos(term.part_of_speech, head(span, language).pos_, language)
                     )
-                else:
-                    fits = hit.same_form
+                )
                 if (
                     not fits
                     or key in seen
