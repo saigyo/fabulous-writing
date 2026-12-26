@@ -96,6 +96,7 @@ class ConceptTerm(BaseModel):
     case_sensitive: bool = False
     match_inflections: bool = False
     match_compounds: bool = False
+    match_spellings: bool = False
     revision: int = 1
     created_at: str | None = None
     created_by: int | None = None
@@ -145,6 +146,7 @@ class TermInput(BaseModel):
     case_sensitive: bool = False
     match_inflections: bool = False
     match_compounds: bool = False
+    match_spellings: bool = False
 
     @field_validator("text")
     @classmethod
@@ -167,6 +169,7 @@ class TermInput(BaseModel):
             case_sensitive=term.case_sensitive,
             match_inflections=term.match_inflections,
             match_compounds=term.match_compounds,
+            match_spellings=term.match_spellings,
         )
 
 

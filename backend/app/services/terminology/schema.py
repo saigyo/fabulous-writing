@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS concept_terms (
     case_sensitive INTEGER NOT NULL DEFAULT 0,
     match_inflections INTEGER NOT NULL DEFAULT 0,
     match_compounds INTEGER NOT NULL DEFAULT 0,
+    match_spellings INTEGER NOT NULL DEFAULT 0,
     revision INTEGER NOT NULL DEFAULT 1,
     created_at TEXT, created_by INTEGER, modified_at TEXT, modified_by INTEGER
 );
@@ -78,6 +79,7 @@ CREATE INDEX IF NOT EXISTS idx_terminology_changes_term ON terminology_changes(t
 TERM_COLUMNS: list[tuple[str, str]] = [
     ("match_inflections", "INTEGER NOT NULL DEFAULT 0"),
     ("match_compounds", "INTEGER NOT NULL DEFAULT 0"),
+    ("match_spellings", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 # Tables (and post-release columns) this store needs; checked instead of

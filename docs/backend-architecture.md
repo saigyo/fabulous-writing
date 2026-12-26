@@ -498,8 +498,8 @@ these names.
   modified_*)`, unique on `(concept_id, language)`. This is the language section.
 - `concept_terms(id, uid, section_id, text, usage_status, process_status, status_reason,
   context, source, part_of_speech, case_sensitive, match_inflections, match_compounds,
-  revision, created_*, modified_*)`. The two `match_*` columns are `INTEGER NOT NULL
-  DEFAULT 0`, listed in `TERM_COLUMNS` of `schema.py`, which both adds them to an existing
+  match_spellings, revision, created_*, modified_*)`. The three `match_*` columns are
+  `INTEGER NOT NULL DEFAULT 0`, listed in `TERM_COLUMNS` of `schema.py`, which both adds them to an existing
   table and is what `manage_schema=false` verifies. They are fields of `TermInput` and
   `ConceptTerm`, and part of `TERM_FIELDS` in `changes.py`, so a change of a switch is logged
   like any other field.
@@ -1174,7 +1174,8 @@ design is `docs/superpowers/specs/2026-11-28-terminology-t2-morphology-design.md
 **Saving the switches.** `apply_sections` keeps the stored value of a switch that the request
 did not set (`model_fields_set`) on an existing term, so a client that does not know the switches
 cannot switch them off; an explicit false switches off and is logged, and a new term gets false.
-Other term fields are replaced as before.
+Other term fields are replaced as before. A third switch, `match_spellings` (Japanese spelling
+variants), is stored the same way.
 
 **The passes and their order.** For one domain and language, the checker runs the exact pass
 and the casing pass (as above), then the base-form pass, then the compound pass. After the
