@@ -44,7 +44,7 @@ The pairs are hand-picked. They show that the rules work, not how often a real t
 
 ## 3. When two words are spellings of one word
 
-The comparison is made token by token; a term of several tokens needs a match for each, in order. Two tokens match when they are written the same (ignoring case), or when all of these conditions hold:
+The comparison is made token by token; a term of several tokens needs a match for each, in order. Two tokens match when all of these conditions hold:
 
 1. **Same word.** The tokenizer's normalized forms are equal. Before the comparison, a final ー is removed from a normalized form that is entirely katakana, if at least three characters remain. カバ and カバー therefore stay apart.
 2. **Same Latin letters and digits,** ignoring case. Webサーバ matches Webサーバー; "server" does not match サーバー, and 一 does not match 1.
@@ -92,7 +92,7 @@ The switch works on enforced terms:
 - A spelling that is a preferred or admitted term of the same domain, in any concept, is not reported. The written form and the dictionary form are both compared, so 行なった is not reported while 行なう is admitted. This holds whether or not that term has a switch on.
 - Where an exact or inflected hit of another term in the domain marks the same place, that finding stays and the spelling finding is dropped. A domain that prefers サーバー with the switch and has サーバ as deprecated still gives the warning for サーバ, with its reason.
 
-**Overlaps.** Findings from a preferred term rank with casing findings: they are dropped where they overlap a finding of a forbidden or deprecated term. Findings from a forbidden or deprecated term rank after inflected hits and before compound hits. One place gives one finding per term.
+**Overlaps.** Findings from a preferred term rank with casing findings: they are dropped where they overlap a finding of a forbidden or deprecated term. Findings from a forbidden or deprecated term rank after inflected hits and before compound hits. One place gives one finding per term. Of the findings from preferred terms, one for a whole word wins over one for a word inside it: with ウェブサーバー and サーバー both preferred, ウェブサーバ gives only the finding of the first.
 
 **Protection** is unchanged: a longer approved term of any selected domain protects its text, and there are no findings inside URLs and email addresses.
 
@@ -115,7 +115,7 @@ Existing terms get the value off. As with the two earlier switches, an installat
 
 - A checkbox "Also match other spellings" below "Also match inflected forms", for Japanese only, in all interface languages.
 - With the switch on, a preferred term shows the note "Other spellings of this term are reported." The same switch means the opposite of what it means on a forbidden term, and the note says so.
-- The note that a switch has no effect remains for admitted terms. On a preferred Japanese term it appears only when the inflection or compound switch is on without the spelling switch, and says that they work there only together with it.
+- The note that a switch has no effect remains for admitted terms; for Japanese it names only them, because the spelling switch does work on preferred terms. On a preferred Japanese term a note appears only when the inflection or compound switch is on without the spelling switch, and says that they work there only together with it.
 - Term check: a new field `spellings` with `supported`, `no_model` or `unsupported` (every language but Japanese). With `no_model` and the switch on, a note says that spellings cannot be matched.
 - The example sentence is also searched for another spelling, treating the switch as on, like the other two. Exact and inflected hits come first, then spellings, then compounds. The note names the spelling: "Found in your example in another spelling: サーバ." This is how the writer finds out whether the dictionary knows a pair.
 
