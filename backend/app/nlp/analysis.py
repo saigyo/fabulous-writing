@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from app.core.models import Language
+from app.nlp.parts import in_parts
 
 if TYPE_CHECKING:
     from app.nlp.registry import NlpRegistry
@@ -30,7 +31,7 @@ class TextAnalysis:
         if self._tokens is None:
             pipeline = self.pipeline()
             if pipeline is not None:
-                self._tokens = pipeline.make_doc(self.text)
+                self._tokens = in_parts(pipeline.make_doc, self.text, self.language.value)
         return self._tokens
 
     def analysed(self) -> Any | None:

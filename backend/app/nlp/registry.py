@@ -2,6 +2,8 @@ import threading
 from dataclasses import dataclass
 from typing import Any
 
+from app.nlp.parts import in_parts
+
 
 @dataclass
 class NlpStatus:
@@ -81,7 +83,7 @@ class NlpRegistry:
 
     def analyze(self, text: str, language: str) -> Any | None:
         pipeline = self.get(language)
-        return pipeline(text) if pipeline is not None else None
+        return in_parts(pipeline, text, language) if pipeline is not None else None
 
     def availability(self) -> dict[str, NlpStatus]:
         return {
