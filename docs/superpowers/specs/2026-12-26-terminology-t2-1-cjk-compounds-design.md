@@ -92,7 +92,7 @@ The existing rules apply unchanged:
 
 - The switch is shown for German, Japanese and Chinese (`showsCompounds`). The label exists in all interface languages.
 - Term check: `compounds` is `supported` for Japanese and Chinese, with or without a model, because the plain search also matches inside words. No new note is needed.
-- The example sentence is searched for a compound hit when the term is not found otherwise. The matched text is the marked word. Its part of speech comes from the tokenizer for Japanese, with a proper noun reported as a noun because the tag describes the whole compound and not the term. For Chinese it stays empty.
+- The example sentence is searched for a compound hit when the term is not found otherwise. The matched text is the marked word. For Japanese its part of speech is noun when the tokenizer tags the compound as a noun or proper noun, and empty otherwise: the tag describes the compound, not the term (管理 in 在庫管理する is tagged as a verb). For Chinese it stays empty.
 
 No schema change and no migration: the switch is already stored for every language. A term for which it was set through the API or a transfer from another language takes effect with this change.
 
@@ -106,7 +106,7 @@ No schema change and no migration: the switch is already stored for every langua
 
 - **Chinese reports too much.** It cannot tell a compound from a word that merely contains the characters: 数据 in 数据库, 服务 in 服务器 (server), 中国 in 发展中国家. A term of one character matches very often, for example 日 in 26日. The remedy is an approved term for the whole word, or leaving the switch off.
 - **Japanese misses compounds that the tokenizer treats as one unit:** 学生 in 大学生 and 留学生, データ in データベース.
-- **Chinese misses a term that the tokenizer cuts in two,** such as 订单 in 订 + 单号 (#262). For the same reason an approved Chinese term can fail to protect its text.
+- **Chinese misses a term that the tokenizer cuts in two,** such as 订单 in 订 + 单号 (#262). For the same reason an approved Chinese word can fail to protect its text: 数据包 alone is cut into 数据 + 包, but is one token in a sentence. Such a word protects only within its own domain, where its text is compared as well, and not in another domain of the same check.
 - **`ja_core_news_sm`,** the lighter alternative to GiNZA, is not installed here and was not measured. spaCy's Japanese tokenizer cuts into the smallest units by default and then reports no finer split. With such a model the exact pass finds 委員会 in 選挙管理委員会 without the switch, and the compound pass finds nothing further.
 
 ## 8. Tests

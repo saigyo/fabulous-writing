@@ -141,6 +141,10 @@ def test_an_approved_word_protects_its_cjk_compound: ...
     # 数据 switched on, 数据库 preferred, "数据库和数据表" → ["数据表"]
     # 処理技術者 switched on, 情報処理技術者試験 preferred in another domain → []
 
+def test_an_approved_word_that_is_cut_differently_alone: ...
+    # one domain: 数据 switched on, 数据包 preferred, "请查看数据包的说明。" → []
+    # only the _is_accepted filter does this: 数据包 alone is cut into 数据 + 包
+
 def test_an_error_inside_wins_over_a_warning_for_the_whole_word: ...
     # 情報 forbidden and switched on, 情報処理 deprecated, "情報処理"
     assert [(f.severity, f.message) for f in found] == [(Severity.ERROR, "'情報処理' contains '情報'.")]
@@ -151,9 +155,11 @@ def test_the_whole_word_wins_at_equal_severity: ...
 def test_two_terms_in_one_word: ...
     # ZH, VIP (case_sensitive) and 卡, both switched on, "超级VIP卡"
     assert sorted(f.message for f in found) == ["'VIP卡' contains 'VIP'.", "'VIP卡' contains '卡'."]
+    # "超级vip卡": only "'vip卡' contains '卡'."
 
 def test_cjk_symbol_terms: ...
     # "C++" and "（株）" in JA and ZH: the same spans with the switch on and off, for "C++と（株）と C++。"
+    # ZH, switched on: "C++" in "打开C语言教程" and "（株）" in "株洲市" → []
 
 def test_cjk_without_a_model: ...
     # NlpRegistry({}): 经理 in "总经理" gives span "经理", "'经理' is forbidden.", with the switch on and off
@@ -164,6 +170,9 @@ def test_cjk_compound_pass_requests_no_analysis: ...        # like test_compound
 
 def test_no_compound_matcher_without_a_switched_on_term(monkeypatch): ...
     # app.checkers.terminology.compound_matchers replaced by a function that raises; a term without the switch
+
+def test_the_compound_matcher_is_built_once(monkeypatch): ...
+    # MATCHERS.clear(), then two checks of different texts in one domain; compound_matchers was called once
 ```
 
   The class `CountingRegistry` in this file has no `model_name`; add it, as in `test_terminology_inflections.py`. If a case is already covered by a parametrized German test, extend that test instead.
@@ -174,7 +183,7 @@ def test_no_compound_matcher_without_a_switched_on_term(monkeypatch): ...
   - takes the matcher from `MATCHERS` with `_matcher_key(language, f"{analysis.model_name()} compounds", groups)` and `len(owners)` as its size;
   - matches on `analysis.tokens()` and builds `_compound_finding` with the text and character offsets of `doc[start:end]`, leaving out texts for which `_is_accepted` is true.
 - [ ] **Step 4: Run** `uv run pytest tests/test_terminology*.py -q`, then the mutations.
-- [ ] **Step 5: Documentation.** Backend architecture: the new module in the tree; the compound pass runs for `de`, `ja` and `zh`; a paragraph for the two languages with the units, the three conditions, the case rule and the cache key; the known limits of spec section 7. README: two sentences on the switch for Japanese and Chinese.
+- [ ] **Step 5: Documentation.** Backend architecture: the new module in the tree; the compound pass runs for `de`, `ja` and `zh`; a paragraph for the two languages with the units, the three conditions, the case rule and the cache key; the known limits of spec section 7, including that an approved word which the tokenizer cuts differently on its own protects only within its own domain. README: two sentences on the switch for Japanese and Chinese.
 - [ ] **Step 6: Commit** `feat(terminology): report Japanese and Chinese compounds (#227)`.
 
 ---
@@ -197,9 +206,11 @@ def test_no_compound_matcher_without_a_switched_on_term(monkeypatch): ...
 # (language, term, context, matched, part_of_speech, base_form)
     (JA, "委員会", "選挙管理委員会が発表した。", "選挙管理委員会", NOUN, "選挙管理委員会")
     (JA, "委員会", "選挙管理委員会と委員会", "委員会", NOUN, "委員会")   # the exact hit comes first
+    (JA, "管理", "在庫管理する。", "在庫管理", None, "在庫管理")       # tagged as a verb
     (ZH, "经理", "请联系总经理。", "总经理", None, "")
 
-def test_cjk_example_without_the_term: ...     # 京都, "東京都の人口" → found is False
+def test_cjk_example_without_the_term: ...     # found is False:
+    # JA 京都, "東京都の人口"; JA メール-管理, "電子メール-管理者"; ZH 经理, "没有。" with NlpRegistry({})
 def test_cjk_compounds_are_supported: ...      # JA and ZH, with nlp_registry and with NlpRegistry({})
 ```
 
@@ -207,11 +218,11 @@ def test_cjk_compounds_are_supported: ...      # JA and ZH, with nlp_registry an
 - [ ] **Step 2: Write the failing frontend tests.** In `termCheck.test.ts`, `showsCompounds` is true for `de`, `ja` and `zh` and false for `en`, `fr`, `es` and `it`; the test's title names the three. In `ConceptEntry.test.tsx`, the Chinese section has the compound checkbox and still no inflection checkbox.
 - [ ] **Step 3: Run both.** Expected: failures only in the new and changed assertions.
 - [ ] **Step 4: Implement.**
-  - **`find_term`:** after the exact and base-form hits, as for German: only when there are none, a pipeline exists and the term is a single word (`_is_single_word`). The term goes into the group its `case_sensitive` asks for. Each range becomes a `_span_hit`; for Japanese, `PROPER_NOUN` is reported as `NOUN`, because the tag describes the whole compound (選挙管理委員会) and not the term.
+  - **`find_term`:** after the exact and base-form hits, as for German: only when there are none, a pipeline exists and the term is a single word (`_is_single_word`). The term always goes into the `folded` group: `find_term` does not apply the case rule. Each range becomes a `_span_hit`. For Japanese, a part of speech of `NOUN` or `PROPER_NOUN` is reported as `NOUN` and any other as `None`, because the tag describes the whole compound and not the term; otherwise the editor would say that such uses are not matched.
   - **`check_term`:** `supported` for `CJK_LANGUAGES`.
   - **`showsCompounds`:** the three languages.
 - [ ] **Step 5: Run** all gates, backend and frontend.
-- [ ] **Step 6: Documentation.** The `compounds` row and the paragraph on the example sentence in the backend document; the sentence on which languages show the switch in the frontend document. Search both documents and the README for "German only" and correct what is no longer true.
+- [ ] **Step 6: Documentation.** The `compounds` row and the paragraph on the example sentence in the backend document; the sentence on which languages show the switch in the frontend document. Search both documents and the README for "German only" and correct what is no longer true. Roadmap (`docs/terminology-roadmap.md`): the row of #227 begins with "Delivered:", like those of #230 and #241, and result T2 in the milestone table names Japanese and Chinese compounds as well.
 - [ ] **Step 7: Commit** `feat(terminology): offer the compound switch for Japanese and Chinese (#227)`.
 
 ---
@@ -219,5 +230,5 @@ def test_cjk_compounds_are_supported: ...      # JA and ZH, with nlp_registry an
 ## After the tasks
 
 1. Whole-branch review against spec and plan.
-2. Browser trial on a scratch server (`docs/scratch-server.md`), never on ports 5173 or 8000: the switch in a Japanese and a Chinese section, the note for an example sentence, a compound finding in the sidebar for each language, and an approved word that removes it.
+2. Browser trial on a scratch server (`docs/scratch-server.md`), never on ports 5173 or 8000: the switch in a Japanese and a Chinese section, the note for an example sentence, a compound finding in the sidebar for each language, and an approved word that removes it (数据 with 数据库, which is one token alone and in a sentence).
 3. Pull request with `Closes #227`, then the logbook entry on the owner's cue.
