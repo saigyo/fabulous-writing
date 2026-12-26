@@ -6161,3 +6161,24 @@ Backend 2908 passed (Postgres variants in CI), frontend 1500 passed. Rules
 were removed or changed one at a time to see their tests fail. Both
 languages were tried in a real browser on a scratch server, before the fix
 for Copilot's finding, which is covered by tests only.
+
+## 2026-12-26 — CI: cached spelling dictionaries (PR #265)
+
+Both backend jobs downloaded the Hunspell dictionaries on every run. A 503
+from GitHub failed the build several times that day before any test ran. The
+owner suggested the build cache.
+
+- **Cache.** `test` and `test-postgres` restore the dictionaries from the
+  Actions cache. The key contains the hash of `install-dictionaries.sh`, so a
+  new pinned revision is downloaded.
+- **Retries.** The script repeats a failed download up to five times. The
+  cache does not replace this: GitHub removes entries unused for seven days,
+  and the first run after a change of the script has none.
+
+**Verification**
+
+Against a local server that answers 503 twice per file, the old script fails
+and the new one installs the files; with a permanent 503 it still fails. In
+CI the first run downloaded and saved, the second restored and skipped the
+download in both jobs. When both jobs save at the same time, one of them logs
+"Failed to save"; this is harmless.
