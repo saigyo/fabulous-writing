@@ -87,3 +87,13 @@ def test_a_text_over_the_limits_of_the_tokenizer(nlp_registry, filler) -> None:
     doc = TextAnalysis(nlp_registry, text, JA).tokens()
     assert doc.text == text
     assert text[doc[-3].idx :] == "の文。"
+
+
+def test_a_pipeline_without_finer_splits(short_parts) -> None:
+    # ja_core_news_sm, the other model the settings name, reports no sub_tokens.
+    import spacy
+
+    text = "\n".join([SENTENCES] * 4)
+    doc = parts.in_parts(spacy.blank("ja").make_doc, text, "ja")
+    assert doc.text == text
+    assert "sub_tokens" not in doc.user_data
