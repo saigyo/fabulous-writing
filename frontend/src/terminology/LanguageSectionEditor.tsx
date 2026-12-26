@@ -13,7 +13,7 @@ import {
   type SectionState,
   type TermDraft,
 } from './conceptDraft'
-import { showsCompounds, showsInflections, termCheckNotes } from './termCheck'
+import { isSwitchNote, showsCompounds, showsInflections, showsSpellings, termCheckNotes } from './termCheck'
 import { TermCheckNotes } from './TermCheckNotes'
 import { useTermCheck } from './useTermCheck'
 
@@ -318,7 +318,7 @@ function TermRow({
               </select>
             </label>
             <TermCheckNotes
-              notes={notes.filter((note) => note.kind !== 'noEffect')}
+              notes={notes.filter((note) => !isSwitchNote(note))}
               text={text}
               disabled={locked}
               stale={!check.current}
@@ -347,6 +347,17 @@ function TermRow({
                   <span>{m.matchInflectionsLabel}</span>
                 </label>
               )}
+              {showsSpellings(language) && (
+                <label className="term-match-case">
+                  <input
+                    type="checkbox"
+                    checked={term.match_spellings ?? false}
+                    disabled={locked}
+                    onChange={(event) => onChange({ match_spellings: event.target.checked })}
+                  />
+                  <span>{m.matchSpellingsLabel}</span>
+                </label>
+              )}
               {showsCompounds(language) && (
                 <label className="term-match-case">
                   <input
@@ -360,7 +371,7 @@ function TermRow({
               )}
             </div>
             <TermCheckNotes
-              notes={notes.filter((note) => note.kind === 'noEffect')}
+              notes={notes.filter(isSwitchNote)}
               text={text}
               disabled={locked}
               className="term-switch-hint"

@@ -702,6 +702,8 @@ class TermHit:
     end: int
     part_of_speech: PartOfSpeech | None
     base_form: str
+    # the other spelling of the term that was found
+    spelling: str = ""
 
 
 def _span_hit(text: str, start: int, end: int, span: Any | None, language: Language) -> TermHit:
@@ -767,9 +769,39 @@ def _cjk_compound_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHi
     for match in compound_matches(matchers, doc, language):
         span = doc[match.start : match.end]
         hit = _span_hit(span.text, span.start_char, span.end_char, span, language)
-        # The tag describes the whole compound, not the term in it.
-        noun = hit.part_of_speech in (PartOfSpeech.NOUN, PartOfSpeech.PROPER_NOUN)
-        hits.append(replace(hit, part_of_speech=PartOfSpeech.NOUN if noun else None))
+        hits.append(_in_compound(hit))
+    return hits
+
+
+def _in_compound(hit: TermHit) -> TermHit:
+    # The tag describes the whole compound, not the term in it.
+    noun = hit.part_of_speech in (PartOfSpeech.NOUN, PartOfSpeech.PROPER_NOUN)
+    return replace(hit, part_of_speech=PartOfSpeech.NOUN if noun else None)
+
+
+def _spelling_term_hits(
+    analysis: TextAnalysis, term: ConceptTerm, *, inside: bool
+) -> list[TermHit]:
+    """The other spellings of a Japanese term: whole words, or those inside a word."""
+    pipeline = analysis.pipeline()
+    if pipeline is None or (inside and not _is_single_word(term.text)):
+        return []
+    index = spelling_index(pipeline, [term.text], in_units=inside)
+    doc = analysis.tokens()
+    hits = []
+    for found in spelling_hits(pipeline, index, doc):
+        span = doc[found.start : found.end]
+        if found.inside != inside or not (
+            inside
+            or found.same_form
+            or accepts_pos(
+                term.part_of_speech, head(span, analysis.language).pos_, analysis.language
+            )
+        ):
+            continue
+        hit = _span_hit(span.text, span.start_char, span.end_char, span, analysis.language)
+        hit = replace(hit, spelling=found.text)
+        hits.append(_in_compound(hit) if inside else hit)
     return hits
 
 
@@ -797,6 +829,12 @@ def find_term(
     hits.extend(_exact_hits(analysis, term))
     if hits:
         return sorted(hits, key=lambda hit: hit.start)
+    if language == Language.JA:
+        return (
+            _spelling_term_hits(analysis, term, inside=False)
+            or _cjk_compound_hits(analysis, term)
+            or _spelling_term_hits(analysis, term, inside=True)
+        )
     if language in CJK_LANGUAGES:
         return _cjk_compound_hits(analysis, term)
     dictionary = hunspell("de", dictionaries_dir) if language == Language.DE else None

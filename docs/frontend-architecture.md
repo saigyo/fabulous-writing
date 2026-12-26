@@ -862,23 +862,26 @@ the term's "Details" name as `aria-label` and `title`; ▶ closed, ▼ open, 0.7
 field; the column header has an empty first cell for it. The details panel has a fixed layout
 (grid in `App.css`): example sentence and source; below them two independent columns
 (`.term-details-column`, flex columns, so nothing in one moves the other). The left one holds
-the part-of-speech selector and, under it, the term check notes except `noEffect`. The right
-one holds the checkboxes in one block (match case, inflected forms, compounds) and, under
-them, the `noEffect` note in a small hint style (a second `TermCheckNotes`, also
+the part-of-speech selector and, under it, the term check notes except those about the
+switches. The right
+one holds the checkboxes in one block (match case, inflected forms, other spellings,
+compounds) and, under
+them, the notes about the switches (`isSwitchNote`: `noEffect`, `noEffectAdmitted`,
+`needsSpellings`, `reportsSpellings`) in a small hint style (a second `TermCheckNotes`, also
 `role="status"`). The foot with "Move…" comes last. Below 40 rem the columns stack. The
 checkboxes beside "Match case" are
-two more switches:
+three more switches:
 `match_inflections` ("Also match inflected forms"), shown for every language except
-Chinese, and `match_compounds` ("Also match inside compounds"), shown for German, Japanese
-and Chinese
-(`showsInflections`, `showsCompounds` in `termCheck.ts`). Both are fields of `TermDraft`,
+Chinese, `match_spellings` ("Also match other spellings"), shown for Japanese only, and
+`match_compounds` ("Also match inside compounds"), shown for German, Japanese and Chinese
+(`showsInflections`, `showsSpellings`, `showsCompounds` in `termCheck.ts`). All three are fields of `TermDraft`,
 so they count as changes, are sent in `termInput` and are read back by `draftOf`. The field
 the screen calls "Example sentence" (`contextLabel`) is the stored `context`.
 
 While the details are open, `useTermCheck(language, term, open)` sends
 `POST /api/terminology/term-check` (`postTermCheck`, see the
 [backend's term check](backend-architecture.md#the-term-check)) 400 ms after the last change
-of the text, part of speech, example sentence, usage status or either switch. The request
+of the text, part of speech, example sentence, usage status or one of the three switches. The request
 is aborted when a newer one starts or the details close; the last answer stays
 visible until the answer to the new input arrives (the notes do not flicker on every
 keystroke), and a late answer for older input is never applied. The hook returns
@@ -896,11 +899,16 @@ The notes are:
 
 | Note | Shown when |
 |---|---|
-| This only has an effect on forbidden and deprecated terms | a switch is on and the term is preferred or admitted (needs no answer) |
+| This only has an effect on forbidden and deprecated terms | not Japanese: the inflection or compound switch is on and the term is preferred or admitted (needs no answer) |
+| This has no effect on admitted terms | Japanese: a switch is on and the term is admitted (needs no answer) |
+| Other spellings of this term are reported | Japanese: the spelling switch is on and the term is preferred (needs no answer) |
+| On a preferred term, the switches for inflected forms and compounds only have an effect together with "Also match other spellings" | Japanese: the inflection or compound switch is on without the spelling switch and the term is preferred (needs no answer) |
 | The language model is not installed | the inflection switch is on and `inflections` is `no_model` |
 | The German dictionary is not installed | the compound switch is on and `compounds` is `no_dictionary` |
+| Other spellings cannot be matched: the language model is not installed | the spelling switch is on and `spellings` is `no_model` |
 | "X" looks like an inflected form of "Y" | `base_form` is set |
 | Found in your example as a verb (base form "file"), or not found | an example sentence was sent; a hit without a part of speech or base form gives the plain "Found in your example sentence." |
+| Found in your example in another spelling: サーバ | the hit in the example is another spelling (`example.spelling` is set); replaces the note above |
 | Recognised as noun or verb, one button each | parts of speech were recognised and none is selected; a button sets the selection |
 | In your example the term is a noun, not a verb. With this part of speech, such uses are not matched | the example was found with a part of speech, a part of speech other than `other` is selected and the two differ (noun and proper noun count as equal); shown right after the example note, and the "not known as" note is then left out |
 | "X" is not known as a verb. Inflected forms of that kind may be missed. Add an example sentence to test it | a part of speech other than `other` is selected and none of the recognised ones matches it (noun and proper noun count as equal) |

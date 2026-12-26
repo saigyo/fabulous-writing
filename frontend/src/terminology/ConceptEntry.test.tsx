@@ -30,6 +30,7 @@ function term(id: number, text: string, over: Partial<ConceptTerm> = {}): Concep
     case_sensitive: false,
     match_inflections: false,
     match_compounds: false,
+    match_spellings: false,
     revision: 1,
     created_at: null,
     created_by: null,
@@ -1120,6 +1121,55 @@ describe('ConceptEntry term details', () => {
     await user.click(button(en.termDetailsOf('登录'), region('中文')))
     expect(within(region('中文')).queryByRole('checkbox', inflections)).toBeNull()
     within(region('中文')).getByRole('checkbox', compounds)
+  })
+
+  it('offers other spellings for Japanese only, below the inflected forms, and reads and saves the switch', async () => {
+    const user = userEvent.setup()
+    const ja = section(73, 'ja', [term(731, 'サーバー', { usage_status: 'preferred', match_spellings: true })])
+    renderEntry({ concept: conceptOf({ sections: [DE, ja] }) })
+    const spellings = { name: en.matchSpellingsLabel }
+
+    await user.click(button(en.termDetailsOf('Anmeldung'), deSection()))
+    expect(within(deSection()).queryByRole('checkbox', spellings)).toBeNull()
+
+    await user.click(button(en.termDetailsOf('サーバー'), region('日本語')))
+    const box = within(region('日本語')).getByRole('checkbox', spellings) as HTMLInputElement
+    const inflections = within(region('日本語')).getByRole('checkbox', { name: en.matchInflectionsLabel })
+    expect(inflections.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(box.checked).toBe(true)
+    const hint = within(region('日本語')).getByText(en.termCheckReportsSpellings)
+    expect(box.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(hint.closest('ul')!.className).toContain('term-switch-hint')
+
+    await user.click(box)
+    await user.click(inflections)
+    within(region('日本語')).getByText(en.termCheckNeedsSpellings(en.matchSpellingsLabel))
+    answer(json(200, conceptOf()))
+    await user.click(button(en.saveLanguage('日本語')))
+
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    const terms = writes()[0].body!.terms as Record<string, unknown>[]
+    expect(terms[0]).toMatchObject({ match_inflections: true, match_spellings: false })
+  })
+
+  it('says in which spelling the example was found', async () => {
+    const user = userEvent.setup()
+    answerTermCheck(
+      json(200, {
+        recognised: [],
+        known: null,
+        base_form: null,
+        example: { found: true, matched: 'サーバ', part_of_speech: 'noun', base_form: 'サーバ', spelling: 'サーバ' },
+        needs_example: false,
+        inflections: 'supported',
+        compounds: 'supported',
+        spellings: 'supported',
+      }),
+    )
+    renderEntry({ concept: conceptOf({ sections: [section(73, 'ja', [term(731, 'サーバー')])] }) })
+    await user.click(button(en.termDetailsOf('サーバー'), region('日本語')))
+    const note = await within(region('日本語')).findByRole('status')
+    await waitFor(() => expect(note.textContent).toBe('Found in your example in another spelling: サーバ.'))
   })
 
   it('saves the switches', async () => {

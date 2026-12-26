@@ -17,6 +17,7 @@ const answer = (baseForm: string): TermCheckResult => ({
   needs_example: false,
   inflections: 'supported',
   compounds: 'supported',
+  spellings: 'unsupported',
 })
 const term = (over: Partial<TermDraft> = {}): TermDraft => ({ ...newTerm('forbidden'), text: 'file', ...over })
 
@@ -71,6 +72,7 @@ describe('useTermCheck', () => {
     ['usage status', { usage_status: 'deprecated' as const }],
     ['inflection switch', { match_inflections: true }],
     ['compound switch', { match_compounds: true }],
+    ['spelling switch', { match_spellings: true }],
   ])('calls again after a change of the %s', async (_name, change) => {
     post.mockResolvedValue(answer('file'))
     const { rerender } = renderHook(({ t }) => useTermCheck('de', t, true), { initialProps: { t: term() } })

@@ -23,6 +23,7 @@ export function useTermCheck(language: Language, term: TermDraft, enabled: boole
     usage_status: term.usage_status,
     match_inflections: term.match_inflections ?? false,
     match_compounds: term.match_compounds ?? false,
+    match_spellings: term.match_spellings ?? false,
   }
   const key = JSON.stringify(request)
   if (!active && answer !== null) setAnswer(null)

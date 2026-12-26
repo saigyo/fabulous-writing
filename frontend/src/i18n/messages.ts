@@ -209,6 +209,7 @@ export interface Messages {
   partOfSpeechNone: string
   matchCaseLabel: string
   matchInflectionsLabel: string
+  matchSpellingsLabel: string
   matchCompoundsLabel: string
   termCheckRecognised: (parts: string[]) => string
   termCheckSetPartOfSpeech: (part: string) => string
@@ -218,11 +219,16 @@ export interface Messages {
   termCheckNeedsExample: string
   termCheckExampleFound: (part: string, base: string) => string
   termCheckExampleFoundPlain: string
+  termCheckExampleSpelling: (spelling: string) => string
   termCheckExampleOtherPart: (found: string, selected: string) => string
   termCheckExampleMissing: string
   termCheckNoModel: string
   termCheckNoDictionary: string
+  termCheckNoSpellings: string
   termCheckNoEffect: string
+  termCheckNoEffectAdmitted: string
+  termCheckNeedsSpellings: (label: string) => string
+  termCheckReportsSpellings: string
   termCheckReplacementBaseForm: string
   addTerm: string
   removeTerm: string
