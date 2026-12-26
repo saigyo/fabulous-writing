@@ -42,7 +42,9 @@ def in_parts(run: Callable[[str], Any], text: str, language: str) -> Any:
     from spacy.tokens import Doc
 
     joined = Doc.from_docs(docs, ensure_whitespace=False, exclude=["user_data", "tensor"])
-    joined.user_data["sub_tokens"] = [
-        split for doc in docs for split in doc.user_data["sub_tokens"]
-    ]
+    # GiNZA reports them, ja_core_news_sm does not.
+    if "sub_tokens" in docs[0].user_data:
+        joined.user_data["sub_tokens"] = [
+            split for doc in docs for split in doc.user_data["sub_tokens"]
+        ]
     return joined
