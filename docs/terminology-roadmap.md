@@ -20,7 +20,7 @@ span milestones; the specs settle everything else.
 | # | Milestone | Issue | Result for the writer |
 |---|---|---|---|
 | T1 | Concept and status model | #205 | Warnings as well as errors; one entry per concept across languages |
-| T2 | Morphology-aware matching | #206 | Plurals, inflected forms and German, Japanese and Chinese compounds are caught; the editor helps with the part of speech |
+| T2 | Morphology-aware matching | #206 | Plurals, inflected forms, German, Japanese and Chinese compounds and other spellings of Japanese words are caught; the editor helps with the part of speech |
 | T3 | Term extraction | #207 | A termbase can be built from the writer's own texts |
 | T4 | Import and export | #208 | An existing term list can be brought in and taken out |
 | T5 | Governance and organisations | #209 | History view; later shared termbases with review |
@@ -86,7 +86,7 @@ Follow-ups, each a sub-issue of #150 with its own spec, plan and PR:
 | Issue | Content |
 |---|---|
 | #227 | Delivered: Japanese and Chinese compounds, opt-in per term with the switch of the German ones: terms inside a compound the tokenizer keeps as one token. Known limits are in the backend architecture |
-| #228 | Japanese spelling variants: one term covers all spellings of a word |
+| #228 | Delivered: Japanese spelling variants, opt-in per term: one term covers the other spellings of a word (サーバ and サーバー, 引越し and 引っ越し), also inside compounds with the compound switch. Known limits are in the backend architecture |
 | #229 | LLM-based replacements for German, French, Spanish and Italian: check of the result against the termbase, agreement of surrounding words |
 | #230 | Delivered: exact and casing matching for the western languages on cached phrase matchers over a plain word split, replacing the per-term regex scan; Japanese and Chinese on the same cached matchers. A check of 10,000 terms went from about 460 ms to about 50 ms. Known limits and the follow-ups #237 and #240 are in the backend architecture |
 | #237 | Inflected forms inside hyphenated words ("Mails" in "E-Mails", "Verträge" in "Handy-Verträge") and of multi-word terms across line breaks |
