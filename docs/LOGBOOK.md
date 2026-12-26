@@ -6123,3 +6123,41 @@ real browser on a scratch server: inflected form, compound, shared
 read-only domain, long term, deleted term, an entry with 31 terms, dark
 mode and the embed page. The layout has no unit test; it was measured in
 the browser.
+
+## 2026-12-26 — Terminology: Japanese and Chinese compounds (PR #264)
+
+The switch "Also match inside compounds" now works for Japanese and Chinese
+(#227): 委員会 is found in 選挙管理委員会, 经理 in 总经理. The issue had left
+Chinese out; the owner agreed to include it, because the problem is the same.
+
+- **Matching.** Text and terms are cut into smaller units and compared.
+  Japanese uses the finest split of the tokenizer. Chinese has none, so a
+  term counts when it lies inside a single longer token.
+- **Finding.** It marks the whole word and offers no replacement, as in
+  German.
+- **Editor.** The switch and the check of the example sentence work for both
+  languages.
+
+**Observations**
+
+Chinese is less precise: 数据 is also found in 数据库. An approved term for
+the whole word keeps it from being reported. Japanese misses compounds that
+the tokenizer treats as one unit, such as 学生 in 大学生. The test data
+records 121 word pairs, including the missed ones.
+
+The approved design ignored a Japanese hit made of whole tokens, assuming
+that the exact pass reports it. The branch review found the exception:
+正社員 is one token alone but two in 女性正社員, so nothing reported it. The
+first fix still filtered and ranked such a hit like a compound, which
+Copilot found. It now follows the rules of an exact match.
+
+Found on the way, both older than this change: Chinese terms that are missed
+although they stand alone (#262), and a server error for Japanese texts over
+about 16,000 characters (#263).
+
+**Verification**
+
+Backend 2908 passed (Postgres variants in CI), frontend 1500 passed. Rules
+were removed or changed one at a time to see their tests fail. Both
+languages were tried in a real browser on a scratch server before the last
+two fixes, which are covered by tests only.
