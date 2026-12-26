@@ -12,13 +12,14 @@ import type { Concept, ConceptTerm, Domain, Language, LanguageSection, TermTarge
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
   getDomains: vi.fn(),
+  getConcept: vi.fn(),
   getConcepts: vi.fn(),
   createDomain: vi.fn(),
   moveTerm: vi.fn(),
   postTermCheck: vi.fn(() => new Promise(() => {})),
 }))
 
-import { createDomain, getConcepts, getDomains, HttpError, moveTerm } from '../api/client'
+import { createDomain, getConcept, getConcepts, getDomains, HttpError, moveTerm } from '../api/client'
 import { TerminologyView } from './TerminologyView'
 
 const STAMPS = { created_at: null, created_by: null, modified_at: null, modified_by: null }
@@ -179,6 +180,29 @@ describe('TerminologyView opens the term of a finding', () => {
     expect(isOpen('widget')).toBe(false)
   })
 
+  it('does not open the details again after the current version was loaded', async () => {
+    const outdated: TransferOutcome = {
+      target: other,
+      source: widget,
+      moved: [],
+      dropped_terms: [],
+      dropped_definitions: [],
+      removed_languages: [],
+      dropped_domains: [],
+      added_domains: [],
+      basis: { source: { concept_id: 201, revision: 9, sections: [{ id: 2010, revision: 9 }] }, target: null },
+    }
+    vi.mocked(moveTerm).mockResolvedValue(outdated)
+    vi.mocked(getConcept).mockResolvedValue(widget)
+    render(<TerminologyView />)
+    await screen.findByRole('button', { name: back })
+    await userEvent.click(screen.getByRole('button', { name: en.termMove }))
+    await userEvent.click(await screen.findByRole('option', { name: /^gizmo/ }))
+    await userEvent.click(await screen.findByRole('button', { name: en.loadCurrentVersion }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(isOpen('widget')).toBe(false)
+  })
+
   it('does not open the details again after a move', async () => {
     const [appliance, widgetTerm] = widget.sections[0].terms
     const kept = { ...widget, revision: 2, sections: [{ ...widget.sections[0], revision: 2, terms: [widgetTerm] }] }
@@ -233,15 +257,15 @@ describe('TerminologyView without the term of a finding', () => {
     expect(note()).toBeNull()
   })
 
-  it('says so when the domain is gone', async () => {
+  it('says so when the domain is gone, even if the next domain has the term', async () => {
     vi.mocked(getDomains).mockResolvedValue([globalDomain])
     vi.mocked(getConcepts).mockImplementation((id) =>
       id === 2
         ? Promise.reject(new HttpError(404, 'Not Found', 'Domain not found'))
-        : Promise.resolve([concept(203, 1, [section(2030, 'en', [term(2031, 'shared')])])]),
+        : Promise.resolve([widget]),
     )
     render(<TerminologyView />)
-    await screen.findByRole('button', { name: 'shared' })
+    await screen.findByRole('button', { name: 'appliance' })
     expect(note()).not.toBeNull()
   })
 })
@@ -253,6 +277,7 @@ describe('TerminologyView keeps what the writer chose while the term was loading
     await selectDomain('Global Domain')
     await answer([other, widget])
     expect(screen.queryByRole('button', { name: back })).toBeNull()
+    expect(note()).toBeNull()
 
     await selectDomain('Private Domain')
     await screen.findByRole('button', { name: 'gizmo' })

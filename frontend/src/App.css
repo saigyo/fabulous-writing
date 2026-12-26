@@ -907,11 +907,27 @@ span.score-badge {
 
 /* ---- terminology ---- */
 
+/* An error and the note about a missing term take the first two rows at the
+   height of their text; the third row takes the rest. */
 .terminology {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template: auto auto minmax(max-content, 1fr) / auto minmax(0, 1fr);
   flex: 1;
   min-height: 0;
+}
+
+.terminology > .crud-error,
+.terminology > .term-note {
+  grid-column: 1 / -1;
+}
+
+.terminology > .domain-list {
+  grid-area: 3 / 1;
+}
+
+.terminology > .concept-list,
+.terminology > .concept-entry {
+  grid-area: 3 / 2;
 }
 
 .crud-error {
@@ -920,7 +936,6 @@ span.score-badge {
 }
 
 .term-note {
-  flex-basis: 100%;
   margin: 0;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--border);
