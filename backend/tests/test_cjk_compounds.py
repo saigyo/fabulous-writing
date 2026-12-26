@@ -19,7 +19,7 @@ def marked(
     groups = ([term], []) if exact else ([], [term])
     matchers = compound_matchers(pipeline, language, *groups)
     doc = pipeline.make_doc(text)
-    return [doc[start:end].text for _, _, start, end in compound_matches(matchers, doc, language)]
+    return [doc[m.start : m.end].text for m in compound_matches(matchers, doc, language)]
 
 
 @pytest.mark.parametrize(
@@ -44,12 +44,19 @@ def test_the_whole_word_around_a_term_is_marked(
     assert marked(nlp_registry, language, term, text) == expected
 
 
+def test_a_chinese_term_of_whole_tokens_is_not_found(nlp_registry) -> None:
+    assert marked(nlp_registry, ZH, "委员会", "委员会公布了结果") == []
+
+
 @pytest.mark.parametrize(
-    ("language", "term", "text"),
-    [(JA, "試験", "情報処理技術者試験"), (ZH, "委员会", "委员会公布了结果")],
+    ("text", "expected"),
+    [("限定正社員の規則", [("限定正社員", True)]), ("女性正社員の規則", [("正社員", False)])],
 )
-def test_a_whole_token_is_not_a_compound(nlp_registry, language, term, text) -> None:
-    assert marked(nlp_registry, language, term, text) == []
+def test_a_japanese_term_of_whole_tokens_is_told_apart(nlp_registry, text, expected) -> None:
+    pipeline = nlp_registry.get("ja")
+    doc = pipeline.make_doc(text)
+    found = compound_matches(compound_matchers(pipeline, JA, [], ["正社員"]), doc, JA)
+    assert [(doc[m.start : m.end].text, m.inside) for m in found] == expected
 
 
 def test_a_chinese_term_across_two_words_is_not_found(nlp_registry) -> None:

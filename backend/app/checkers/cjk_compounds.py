@@ -16,6 +16,17 @@ class Unit(NamedTuple):
     token: int
 
 
+class Match(NamedTuple):
+    """The tokens around a hit. Without `inside` they are the term itself, which the
+    tokenizer may cut differently on its own."""
+
+    group: int
+    term: int
+    start: int
+    end: int
+    inside: bool
+
+
 def _finest_split(doc: Any, index: int) -> list[str]:
     # one entry per token: None, or lists of parts, the finest first and possibly empty
     splits = doc.user_data.get("sub_tokens")
@@ -44,22 +55,18 @@ def compound_matchers(
     return TokenMatchers([("ORTH", cut(exact)), ("LOWER", cut(folded))])
 
 
-def compound_matches(
-    matchers: TokenMatchers, doc: Any, language: Language
-) -> list[tuple[int, int, int, int]]:
-    """(group, index of the term, start token, end token) of the words around each hit."""
+def compound_matches(matchers: TokenMatchers, doc: Any, language: Language) -> list[Match]:
     cut = units(doc, language)
     unit_doc = words_doc([unit.text for unit in cut])
     found = set()
     for group in (0, 1):
-        for index, start, end in matchers.matches(group, unit_doc):
+        for term, start, end in matchers.matches(group, unit_doc):
             first, last = cut[start].token, cut[end - 1].token
             begins_inside = start > 0 and cut[start - 1].token == first
             ends_inside = end < len(cut) and cut[end].token == last
-            if not (begins_inside or ends_inside):
+            inside = begins_inside or ends_inside
+            # Chinese has no finer split to confirm a hit that is not inside one word
+            if language == Language.ZH and (first != last or not inside):
                 continue
-            # Chinese has no finer split to confirm a hit across two words
-            if language == Language.ZH and first != last:
-                continue
-            found.add((group, index, first, last + 1))
+            found.add(Match(group, term, first, last + 1, inside))
     return sorted(found)

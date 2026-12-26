@@ -721,8 +721,8 @@ def _cjk_compound_hits(analysis: TextAnalysis, term: ConceptTerm) -> list[TermHi
     matchers = compound_matchers(pipeline, language, [], [term.text])
     doc = analysis.tokens()
     hits = []
-    for _, _, start, end in compound_matches(matchers, doc, language):
-        span = doc[start:end]
+    for match in compound_matches(matchers, doc, language):
+        span = doc[match.start : match.end]
         hit = _span_hit(span.text, span.start_char, span.end_char, span, language)
         # The tag describes the whole compound, not the term in it.
         noun = hit.part_of_speech in (PartOfSpeech.NOUN, PartOfSpeech.PROPER_NOUN)
@@ -1189,15 +1189,14 @@ class TerminologyChecker:
             ),
         )
         doc = analysis.tokens()
-        spans = [
-            (*groups[group][index], doc[start:end])
-            for group, index, start, end in compound_matches(matchers, doc, language)
-        ]
-        return [
-            _compound_finding(entry, term, span.text, span.start_char, span.end_char)
-            for entry, term, span in spans
-            if not _is_accepted(span.text, accepted)
-        ]
+        findings = []
+        for match in compound_matches(matchers, doc, language):
+            entry, term = groups[match.group][match.term]
+            span = doc[match.start : match.end]
+            if not _is_accepted(span.text, accepted):
+                build = _compound_finding if match.inside else _status_finding
+                findings.append(build(entry, term, span.text, span.start_char, span.end_char))
+        return findings
 
     def _check_plain(
         self, text: str, language: Language, entries: list[_Entry]
