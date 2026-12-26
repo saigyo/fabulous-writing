@@ -911,7 +911,7 @@ span.score-badge {
    height of their text; the third row takes the rest. */
 .terminology {
   display: grid;
-  grid-template: auto auto minmax(max-content, 1fr) / auto minmax(0, 1fr);
+  grid-template: auto auto minmax(0, 1fr) / auto minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
