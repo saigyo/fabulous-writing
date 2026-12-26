@@ -27,6 +27,14 @@ export interface Span {
   text: string
 }
 
+/** The term a terminology finding is about, as it was at the check. */
+export interface MatchedTerm {
+  uid: string
+  text: string
+  usage_status: UsageStatus
+  domain_id: number
+}
+
 export interface Finding {
   id: string
   category: Category
@@ -38,6 +46,16 @@ export interface Finding {
   suggestions: string[]
   suggestions_base_form?: boolean
   advice: string[]
+  /** Missing in findings saved before the field existed. */
+  term?: MatchedTerm | null
+}
+
+/** A term to open in the terminology view; the names are for the case that it is gone. */
+export interface TermTarget {
+  uid: string
+  text: string
+  domainId: number
+  domainName: string
 }
 
 export const CATEGORIES: Category[] = [

@@ -115,6 +115,7 @@ export const es: Messages = {
   suggestFix: 'Sugerir corrección',
   retrySuggestion: 'Reintentar sugerencia',
   baseFormSuggestionNote: 'Forma base. Ajusta la terminación para que encaje en la frase.',
+  matchedTerm: (text, status) => `${text} (${status})`,
   rewriting: 'reescribiendo la oración…',
   noRewrite: 'El LLM no ofreció ninguna reescritura.',
   rewriteSentence: 'Reescribir oración',

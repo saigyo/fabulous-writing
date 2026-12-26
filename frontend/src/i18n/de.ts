@@ -109,6 +109,7 @@ export const de: Messages = {
   suggestFix: 'Korrektur vorschlagen',
   retrySuggestion: 'Vorschlag wiederholen',
   baseFormSuggestionNote: 'Grundform. Passe die Endung an den Satz an.',
+  matchedTerm: (text, status) => `${text} (${status})`,
   rewriting: 'Satz wird umformuliert…',
   noRewrite: 'Das LLM hat keine Umformulierung angeboten.',
   rewriteSentence: 'Satz umformulieren',
