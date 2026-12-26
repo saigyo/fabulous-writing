@@ -45,6 +45,8 @@ interface ConceptEntryProps {
   domains: Domain[]
   concept: Concept | null
   newLanguage: Language
+  /** The term whose details are open and focused when the entry mounts. */
+  openTermId?: number
   readOnly: boolean
   candidates: Concept[]
   canCreate: boolean
@@ -73,6 +75,7 @@ export function ConceptEntry({
   domains,
   concept,
   newLanguage,
+  openTermId,
   readOnly,
   candidates,
   canCreate,
@@ -97,6 +100,10 @@ export function ConceptEntry({
   const [confirmingLeave, setConfirmingLeave] = useState(false)
   const [merging, setMerging] = useState(false)
   const [moving, setMoving] = useState<ConceptTerm | null>(null)
+  // Only for the rows of the first render: a row that mounts again later,
+  // for example after "Discard", must not take the focus.
+  const [firstOpenTermId, setFirstOpenTermId] = useState(openTermId)
+  useEffect(() => setFirstOpenTermId(undefined), [])
 
   const unsaved = hasUnsaved(state)
   useEffect(() => {
@@ -351,6 +358,7 @@ export function ConceptEntry({
         <LanguageSectionEditor
           key={section.language}
           section={section}
+          openTermId={firstOpenTermId}
           readOnly={readOnly}
           saving={busy}
           saveBlocked={isNew && blocked}

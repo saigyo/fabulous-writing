@@ -203,6 +203,7 @@ export const en: Messages = {
   changeFailed: (error) => `Change failed: ${error}`,
   couldNotLoadDomains: (error) => `Could not load domains: ${error}`,
   couldNotLoadConcepts: (error) => `Could not load concepts: ${error}`,
+  termNotInDomain: (text, domain) => `The term “${text}” is no longer in the domain “${domain}”.`,
   newConceptTitle: 'New concept',
   alsoInDomains: 'Also in domains',
   addConceptDomain: '+ Add domain',

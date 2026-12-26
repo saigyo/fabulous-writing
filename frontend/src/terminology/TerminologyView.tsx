@@ -13,7 +13,7 @@ import { useCrudError } from '../hooks/useCrudError'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { currentMessages, useLocale, useMessages } from '../i18n'
 import { useStore } from '../state/store'
-import type { Concept, Domain, Language, TransferOutcome } from '../types'
+import type { Concept, Domain, Language, TermTarget, TransferOutcome } from '../types'
 import { ConceptEntry } from './ConceptEntry'
 import { ConceptList } from './ConceptList'
 import { refreshDomains } from './refreshDomains'
@@ -23,6 +23,18 @@ interface OpenConcept {
   language: Language
   /** Where the entry was opened: shown if this domain leaves the list. */
   domain: Domain
+  /** The term whose details are open at first. */
+  termId?: number
+}
+
+function findTerm(concepts: Concept[], uid: string) {
+  for (const concept of concepts) {
+    for (const { language, terms } of concept.sections) {
+      const term = terms.find((t) => t.uid === uid)
+      if (term) return { conceptId: concept.id, language, termId: term.id }
+    }
+  }
+  return null
 }
 
 // Not bound to one catalog: `run` must keep its identity when the interface
@@ -45,7 +57,18 @@ export function TerminologyView() {
   // instead of being discarded with nothing to follow it (Copilot round-9
   // U2, same mechanism as Header's domains fetch in App.tsx).
   const authGeneration = useStore((s) => s.authGeneration)
-  const [activeDomainId, setActiveDomainId] = useState<number | null>(null)
+  // The term of a finding that the writer followed here, until the concepts of
+  // its domain have loaded or the writer goes elsewhere in this view.
+  const termToOpenRef = useRef(useStore.getState().termToOpen)
+  useEffect(() => useStore.getState().clearTermToOpen(), [])
+  const [missingTerm, setMissingTerm] = useState<TermTarget | null>(null)
+  const forgetTerm = useCallback(() => {
+    termToOpenRef.current = null
+    setMissingTerm(null)
+  }, [])
+  const [activeDomainId, setActiveDomainId] = useState(
+    () => useStore.getState().termToOpen?.domainId ?? null,
+  )
   const [concepts, setConcepts] = useState<Concept[]>([])
   // The raw error, formatted when rendered: loadConcepts must not depend on
   // the catalog, or a change of the interface language would close the entry.
@@ -54,10 +77,14 @@ export function TerminologyView() {
   // Set together with `open`, so a late answer compares against the entry
   // shown from the moment it changes, not from the next effect.
   const openRef = useRef<OpenConcept | null>(null)
-  const showEntry = useCallback((next: OpenConcept | null) => {
-    openRef.current = next
-    setOpen(next)
-  }, [])
+  const showEntry = useCallback(
+    (next: OpenConcept | null) => {
+      if (next !== null) forgetTerm()
+      openRef.current = next
+      setOpen(next)
+    },
+    [forgetTerm],
+  )
   // The entry builds its state once from the concept it is given; raised on
   // each merge or move so it starts over from the patched list.
   const [transfers, setTransfers] = useState(0)
@@ -92,10 +119,12 @@ export function TerminologyView() {
   // left the list; the next domain is selected after that.
   useEffect(() => {
     if (open !== null) return
-    const missing = activeDomainId === null || !domains.some((d) => d.id === activeDomainId)
-    if (missing && domains.length > 0) {
-      setActiveDomainId(domains[0].id)
+    if (activeDomainId !== null && domains.some((d) => d.id === activeDomainId)) return
+    if (termToOpenRef.current !== null) {
+      setMissingTerm(termToOpenRef.current)
+      termToOpenRef.current = null
     }
+    if (domains.length > 0) setActiveDomainId(domains[0].id)
   }, [domains, activeDomainId, open])
 
   // Guard policy composed of two independent checks:
@@ -127,6 +156,13 @@ export function TerminologyView() {
         if (!isCurrent()) return
         setConcepts(fetched)
         setConceptsError(null)
+        const target = termToOpenRef.current
+        if (target === null) return
+        termToOpenRef.current = null
+        const found = findTerm(fetched, target.uid)
+        const domain = useStore.getState().domains.find((d) => d.id === domainId)
+        if (found && domain) showEntry({ ...found, domain })
+        else setMissingTerm(target)
       })
       .catch((e: unknown) => {
         if (isCurrent()) setConceptsError(e instanceof Error ? e.message : String(e))
@@ -134,7 +170,7 @@ export function TerminologyView() {
       .finally(() => {
         if (conceptsRequestRef.current === requestId) conceptsPendingRef.current = false
       })
-  }, [])
+  }, [showEntry])
 
   useEffect(() => {
     // Clear immediately on domain change so the previous domain's rows never
@@ -165,7 +201,8 @@ export function TerminologyView() {
   function addDomain() {
     const name = newDomain.trim()
     if (!name || creating) return
-    leaveEntry(() =>
+    leaveEntry(() => {
+      forgetTerm()
       void run(async () => {
         const gen = sessionGeneration()
         setCreating(true)
@@ -179,8 +216,8 @@ export function TerminologyView() {
         } finally {
           setCreating(false)
         }
-      }),
-    )
+      })
+    })
   }
 
   const deleteAskRef = useRef(0)
@@ -275,7 +312,7 @@ export function TerminologyView() {
     // Unlinked from this domain between preview and run: not in the list.
     if (shown.domain_ids.includes(active)) {
       setTransfers((n) => n + 1)
-      showEntry({ ...entry, conceptId: shown.id })
+      showEntry({ ...entry, conceptId: shown.id, termId: undefined })
     } else {
       showEntry(null)
     }
@@ -305,7 +342,7 @@ export function TerminologyView() {
       const current = fresh
       setConcepts((list) => [...list.filter((c) => c.id !== id), current])
       setTransfers((n) => n + 1)
-      showEntry({ ...entry })
+      showEntry({ ...entry, termId: undefined })
     } else {
       showEntry(null)
     }
@@ -319,6 +356,11 @@ export function TerminologyView() {
   return (
     <div className="terminology">
       {error && <p className="crud-error" role="alert">{error}</p>}
+      {missingTerm && (
+        <p className="term-note" role="status">
+          {m.termNotInDomain(missingTerm.text, missingTerm.domainName)}
+        </p>
+      )}
       <aside className="domain-list">
         <h2>{m.domains}</h2>
         {domains.map((domain) => {
@@ -327,7 +369,13 @@ export function TerminologyView() {
             <div
               key={domain.id}
               className={`domain-row${domain.id === activeDomainId ? ' selected' : ''}`}
-              onClick={() => domain.id !== activeDomainId && leaveEntry(() => setActiveDomainId(domain.id))}
+              onClick={() =>
+                domain.id !== activeDomainId &&
+                leaveEntry(() => {
+                  forgetTerm()
+                  setActiveDomainId(domain.id)
+                })
+              }
             >
               {domain.id === renamingId ? (
                 <input
@@ -444,6 +492,7 @@ export function TerminologyView() {
           domains={domains}
           concept={concepts.find((c) => c.id === open.conceptId) ?? null}
           newLanguage={open.language}
+          openTermId={open.termId}
           readOnly={readOnly}
           candidates={concepts.filter((c) => c.id !== open.conceptId)}
           canCreate={canCreate}

@@ -25,6 +25,7 @@ import type {
   ProviderInfo,
   RoutingTable,
   Severity,
+  TermTarget,
   Tier,
 } from '../types'
 
@@ -68,6 +69,8 @@ interface AppStateData {
   // in pendingView; App.tsx asks before confirmPendingView() switches.
   terminologyUnsaved: boolean
   pendingView: ActiveView | null
+  // From the link under a finding; TerminologyView takes it when it mounts.
+  termToOpen: TermTarget | null
   tracked: TrackedFinding[]
   selectedId: string | null
   // Persists across checks and resolved findings by design; only explicit
@@ -207,6 +210,8 @@ interface AppStateActions {
   setRouting: (routing: RoutingTable | null) => void
   setLlmAuto: (llmAuto: boolean) => void
   setActiveView: (view: ActiveView) => void
+  openTerm: (target: TermTarget) => void
+  clearTermToOpen: () => void
   setTerminologyUnsaved: (value: boolean) => void
   confirmPendingView: () => void
   cancelPendingView: () => void
@@ -370,6 +375,7 @@ export const INITIAL_DATA: Omit<
   activeView: 'editor',
   terminologyUnsaved: false,
   pendingView: null,
+  termToOpen: null,
   tracked: [],
   selectedId: null,
   severityFilter: null,
@@ -461,6 +467,8 @@ export const useStore = create<AppState>()((set) => ({
         ? { pendingView: activeView }
         : { activeView },
     ),
+  openTerm: (termToOpen) => set({ activeView: 'terminology', termToOpen }),
+  clearTermToOpen: () => set({ termToOpen: null }),
   setTerminologyUnsaved: (terminologyUnsaved) => set({ terminologyUnsaved }),
   confirmPendingView: () =>
     set((state) =>

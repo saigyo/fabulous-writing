@@ -308,6 +308,25 @@ describe('leaving the terminology view with unsaved changes', () => {
   })
 })
 
+describe('opening the term of a finding', () => {
+  const target = { uid: 'u1', text: 'leiten', domainId: 7, domainName: 'Product docs' }
+
+  beforeEach(resetSessionState)
+
+  it('switches to the terminology view with the target', () => {
+    useStore.getState().openTerm(target)
+    expect(useStore.getState().activeView).toBe('terminology')
+    expect(useStore.getState().termToOpen).toEqual(target)
+  })
+
+  it('forgets the target and stays in the view', () => {
+    useStore.getState().openTerm(target)
+    useStore.getState().clearTermToOpen()
+    expect(useStore.getState().termToOpen).toBeNull()
+    expect(useStore.getState().activeView).toBe('terminology')
+  })
+})
+
 describe('activitySubject', () => {
   it('setActivitySubject sets both fields and resets to self/null on session reset', () => {
     useStore.getState().setActivitySubject(7, 'ada@example.com')

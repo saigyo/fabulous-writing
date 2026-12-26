@@ -29,6 +29,7 @@ import { Wordmark } from './Wordmark'
 export default function App() {
   const activeView = useStore((s) => s.activeView)
   const isAdmin = useStore((s) => s.user?.is_admin ?? false)
+  const openTerm = useStore((s) => s.openTerm)
 
   useEffect(() => {
     // Startup: replay dirty buffer, load the document list, open the last
@@ -73,7 +74,7 @@ export default function App() {
           <Editor />
           <LoadExampleButton />
         </div>
-        <Sidebar />
+        <Sidebar onOpenTerm={openTerm} />
       </main>
       {activeView === 'rules' && <RulesView />}
       {activeView === 'terminology' && <TerminologyView />}

@@ -200,6 +200,7 @@ export const zh: Messages = {
   changeFailed: (error) => `更改失败:${error}`,
   couldNotLoadDomains: (error) => `无法加载领域:${error}`,
   couldNotLoadConcepts: (error) => `无法加载概念:${error}`,
+  termNotInDomain: (text, domain) => `术语“${text}”已不在领域“${domain}”中。`,
   newConceptTitle: '新概念',
   alsoInDomains: '同时属于的领域',
   addConceptDomain: '+ 添加领域',

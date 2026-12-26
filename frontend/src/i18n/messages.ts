@@ -184,6 +184,7 @@ export interface Messages {
   changeFailed: (error: string) => string
   couldNotLoadDomains: (error: string) => string
   couldNotLoadConcepts: (error: string) => string
+  termNotInDomain: (text: string, domain: string) => string
 
   // Concept entry
   newConceptTitle: string

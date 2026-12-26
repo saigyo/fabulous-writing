@@ -217,6 +217,7 @@ export const es: Messages = {
   changeFailed: (error) => `No se pudo aplicar el cambio: ${error}`,
   couldNotLoadDomains: (error) => `No se pudieron cargar los dominios: ${error}`,
   couldNotLoadConcepts: (error) => `No se pudieron cargar los conceptos: ${error}`,
+  termNotInDomain: (text, domain) => `El término «${text}» ya no está en el dominio «${domain}».`,
   newConceptTitle: 'Nuevo concepto',
   alsoInDomains: 'También en los dominios',
   addConceptDomain: '+ Añadir dominio',

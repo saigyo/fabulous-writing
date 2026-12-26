@@ -919,6 +919,13 @@ span.score-badge {
   color: #e5484d;
 }
 
+.term-note {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
 .domain-list {
   width: 18rem;
   border-right: 1px solid var(--border);
