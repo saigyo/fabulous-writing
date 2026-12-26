@@ -20,7 +20,7 @@ export function showsInflections(language: Language): boolean {
 }
 
 export function showsCompounds(language: Language): boolean {
-  return language === 'de'
+  return language === 'de' || language === 'ja' || language === 'zh'
 }
 
 const sameKind = (part: PartOfSpeech) => (part === 'proper_noun' ? 'noun' : part)

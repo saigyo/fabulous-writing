@@ -869,7 +869,8 @@ them, the `noEffect` note in a small hint style (a second `TermCheckNotes`, also
 checkboxes beside "Match case" are
 two more switches:
 `match_inflections` ("Also match inflected forms"), shown for every language except
-Chinese, and `match_compounds` ("Also match inside compounds"), shown for German only
+Chinese, and `match_compounds` ("Also match inside compounds"), shown for German, Japanese
+and Chinese
 (`showsInflections`, `showsCompounds` in `termCheck.ts`). Both are fields of `TermDraft`,
 so they count as changes, are sent in `termInput` and are read back by `draftOf`. The field
 the screen calls "Example sentence" (`contextLabel`) is the stored `context`.

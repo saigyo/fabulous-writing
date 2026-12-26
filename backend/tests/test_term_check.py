@@ -304,10 +304,45 @@ def test_german_compound_example(nlp_registry):
 
 def test_chinese(nlp_registry):
     result = check(nlp_registry, ZH, "文件")
-    assert (result.inflections, result.compounds) == ("unsupported", "unsupported")
+    assert (result.inflections, result.compounds) == ("unsupported", "supported")
     assert recognised(result) == []
     assert (result.known, result.base_form) == (None, None)
     assert result.needs_example is False
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "context", "matched", "part", "base"),
+    [
+        (JA, "委員会", "選挙管理委員会が発表した。", "選挙管理委員会", NOUN, "選挙管理委員会"),
+        (JA, "委員会", "選挙管理委員会と委員会", "委員会", NOUN, "委員会"),
+        (JA, "管理", "在庫管理する。", "在庫管理", None, "在庫管理"),
+        (ZH, "经理", "请联系总经理。", "总经理", None, ""),
+    ],
+)
+def test_cjk_compound_example(nlp_registry, language, text, context, matched, part, base):
+    assert check(nlp_registry, language, text, context=context).example == ExampleResult(
+        found=True, matched=matched, part_of_speech=part, base_form=base
+    )
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "context", "with_model"),
+    [
+        (JA, "京都", "東京都の人口", True),
+        (JA, "メール-管理", "電子メール-管理者", True),
+        (ZH, "经理", "没有。", False),
+    ],
+)
+def test_cjk_example_without_the_term(nlp_registry, language, text, context, with_model):
+    nlp = nlp_registry if with_model else NlpRegistry({})
+    assert check(nlp, language, text, context=context).example == ExampleResult(found=False)
+
+
+@pytest.mark.parametrize("language", [JA, ZH])
+def test_cjk_compounds_need_neither_model_nor_german_dictionary(nlp_registry, tmp_path, language):
+    for nlp in (nlp_registry, NlpRegistry({})):
+        result = check(nlp, language, "委員会", dictionaries_dir=tmp_path)
+        assert result.compounds == "supported"
 
 
 def test_missing_model():

@@ -1119,7 +1119,7 @@ describe('ConceptEntry term details', () => {
 
     await user.click(button(en.termDetailsOf('登录'), region('中文')))
     expect(within(region('中文')).queryByRole('checkbox', inflections)).toBeNull()
-    expect(within(region('中文')).queryByRole('checkbox', compounds)).toBeNull()
+    within(region('中文')).getByRole('checkbox', compounds)
   })
 
   it('saves the switches', async () => {

@@ -1501,7 +1501,7 @@ least one visible), `part_of_speech`, `context` (up to 1,000 characters), `usage
 | `example` | Only when a `context` was sent: `found`, and then `matched`, `part_of_speech` and `base_form` of the first hit by offset |
 | `needs_example` | True unless `recognised` holds an entry from `dictionary` or `example` |
 | `inflections` | `supported`, `no_model` (the pipeline is not installed) or `unsupported` (Chinese) |
-| `compounds` | `supported`, `no_dictionary` or `unsupported` (every language but German) |
+| `compounds` | `supported`, `no_dictionary` (German only) or `unsupported` (every language but German, Japanese and Chinese). Japanese and Chinese are `supported` without a model as well, because the substring fallback also finds a term inside a word |
 | `replacement` | Only for a draft that is preferred or admitted, in English or Japanese: `generated` when forms of this term can be generated, `base_form` when they cannot; otherwise `null` |
 
 **Sources per language.**
@@ -1529,7 +1529,10 @@ from the same generators the checker uses: the exact hits (the term's words on t
 the whitespace rule; for Japanese and Chinese its tokens), the base-form hits
 (computed without the term-forms cache, with the dictionary as a second source) and, for
 German with the dictionary, the compound hits (part of speech noun, the candidate as base
-form). A compound hit is reported only when there is no
+form). For Japanese and Chinese the compound hits come from `compound_matches`, with the
+marked word as the match; a Japanese one is a noun when the word is tagged as a noun or proper
+noun and has no part of speech otherwise, because the tag describes the whole word and not the
+term (管理 in 在庫管理する is tagged as a verb). A compound hit is reported only when there is no
 exact or base-form hit; otherwise the first hit by offset is reported, a base-form
 hit before an exact hit at the same offset. The part of speech of a hit is the tag of its
 head mapped back (`part_of_speech_of`: `NOUN` to noun, `PROPN` to proper noun, `VERB` and
