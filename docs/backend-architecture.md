@@ -1416,8 +1416,8 @@ measurements and test pairs:
   the tokenizer reads nouns before する as verbs (ユーザ登録する). With `match_compounds` the comparison also runs on the
   units of the compound pass, for terms without whitespace and hyphen. Both searches are
   needed, because the units miss some whole words; a term gives one finding per place.
-- **What is left out.** A hit whose word, dictionary form or marked text is an approved term of
-  the domain; a hit at the place of an exact or base-form hit, whose finding carries the
+- **What is left out.** A hit whose word, dictionary form (with or without the spaces of the
+  text) or marked text is an approved term of the domain; a hit at the place of an exact or base-form hit, whose finding carries the
   writer's own reason; and a hit inside a compound where the compound pass has reported another
   term with exactly this spelling. That test asks for the finding, not for the entry: 読込み is
   cut differently on its own, so its entry does not find 再読込み.

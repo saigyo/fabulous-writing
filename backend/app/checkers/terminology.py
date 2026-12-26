@@ -1318,16 +1318,25 @@ class TerminologyChecker:
                         or accepts_pos(term.part_of_speech, head(span, language).pos_, language)
                     )
                 )
+                # with the spaces of the text, which `hit.lemma` leaves out
+                lemma = (
+                    hit.lemma
+                    if hit.inside
+                    else "".join(token.lemma_ + token.whitespace_ for token in span).strip()
+                )
                 if (
                     not fits
                     or key in seen
                     or place in taken
                     or (hit.inside and (hit.text.casefold(), *place) in own_parts)
-                    or any(_is_accepted(t, accepted) for t in (hit.text, hit.lemma, span.text))
+                    or any(
+                        _is_accepted(text, accepted)
+                        for text in (hit.text, hit.lemma, lemma, span.text)
+                    )
                 ):
                     continue
                 seen.add(key)
-                hits.lemmas[key] = hit.lemma
+                hits.lemmas[key] = lemma
                 pair = _spelling_finding(entry, term, hit, span, text=analysis.text, nlp=self.nlp)
                 if term.usage_status == UsageStatus.PREFERRED:
                     kind = hits.spelled_preferred_inside if hit.inside else hits.spelled_preferred

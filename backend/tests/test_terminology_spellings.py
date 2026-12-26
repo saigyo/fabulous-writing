@@ -188,6 +188,15 @@ def test_compound(found) -> None:
         ("ウェブサーバを使う。", [[spelled("サーバー", **IN_COMPOUNDS)], [term("サーバ", A)]]),
         ("会議を行なった。", [[spelled("行う", **INFLECTED), term("行なう", A)]]),
         ("会議を行った。", [[term("行う"), spelled("行なう", F, **INFLECTED)]]),
+        # the dictionary form, with and without the space of the text
+        (
+            "Web サーバを使った。",
+            [[spelled("Web サーバーを使う", **INFLECTED), term("Web サーバを使う", A)]],
+        ),
+        (
+            "Web サーバを使った。",
+            [[spelled("Web サーバーを使う", **INFLECTED), term("Webサーバを使う", A)]],
+        ),
         # only the text as written is the admitted term, not the word found or its dictionary form
         ("ユーザ 登録を行う。", [[spelled("ユーザー登録"), term("ユーザ 登録", A)]]),
         # only the word found is the admitted term
@@ -349,6 +358,11 @@ def test_one_finding_per_term_and_place(found) -> None:
         ("会議を行なった。", spelled("行う", F, **INFLECTED), "会議を行なう"),
         ("会議を行なってみた。", spelled("行う", **INFLECTED), "行なってみる"),
         ("ウェブサーバを使う。", spelled("サーバー", **IN_COMPOUNDS), "ウェブサーバ"),
+        (
+            "予備の Web サーバを使った。",
+            spelled("Web サーバーを使う", **INFLECTED),
+            "予備の Web サーバを使う",
+        ),
         # not judged as a hit about casing
         ("webサーバ名を使う。", spelled("Webサーバー", case_sensitive=True), "Webサーバ名"),
     ],
