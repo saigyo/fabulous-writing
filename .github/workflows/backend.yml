@@ -48,7 +48,15 @@ jobs:
       - name: Install dependencies (incl. spaCy models)
         run: uv sync --locked
 
+      - name: Cache Hunspell dictionaries
+        id: dictionaries
+        uses: actions/cache@v6
+        with:
+          path: backend/dictionaries
+          key: hunspell-en-de-fr-es-it-${{ hashFiles('backend/scripts/install-dictionaries.sh') }}
+
       - name: Install Hunspell dictionaries
+        if: steps.dictionaries.outputs.cache-hit != 'true'
         run: ./scripts/install-dictionaries.sh en de fr es it
 
       - name: Run tests
@@ -110,7 +118,15 @@ jobs:
       - name: Install dependencies (incl. spaCy models)
         run: uv sync --locked
 
+      - name: Cache Hunspell dictionaries
+        id: dictionaries
+        uses: actions/cache@v6
+        with:
+          path: backend/dictionaries
+          key: hunspell-en-de-fr-es-it-${{ hashFiles('backend/scripts/install-dictionaries.sh') }}
+
       - name: Install Hunspell dictionaries
+        if: steps.dictionaries.outputs.cache-hit != 'true'
         run: ./scripts/install-dictionaries.sh en de fr es it
 
       - name: Run tests against Postgres
