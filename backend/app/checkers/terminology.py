@@ -1022,11 +1022,15 @@ class TerminologyChecker:
             matchers = self._cjk_matchers(analysis, groups)
             hits.status = [(f, None) for f in self._check_cjk(analysis, entries, groups, matchers)]
             casing, hits.written = self._casing_cjk(analysis, groups, matchers)
+            whole, compounds = self._check_cjk_compounds(analysis, entries, sections)
+            found = {(f.rule_id, f.span.start) for f, _ in hits.status}
+            hits.status += [(f, None) for f in whole if (f.rule_id, f.span.start) not in found]
         else:
             hits.status, casing, hits.written = self._check_plain(text, language, entries)
+            compounds = self._check_compounds(analysis, entries, sections)
         hits.casing = [(f, None) for f in casing]
         hits.inflected = self._check_base_forms(analysis, entries, sections)
-        hits.compounds = [(f, None) for f in self._check_compounds(analysis, entries, sections)]
+        hits.compounds = [(f, None) for f in compounds]
         return hits
 
     def _drop_protected(
@@ -1150,12 +1154,10 @@ class TerminologyChecker:
         owners = [(entry, term) for entry in entries for term in entry.compounded]
         if not owners:
             return []
-        accepted = _accepted(sections)
-        if analysis.language in CJK_LANGUAGES:
-            return self._check_cjk_compounds(analysis, owners, accepted)
         dictionary = hunspell("de", self.dictionaries_dir)
         if dictionary is None:
             return []
+        accepted = _accepted(sections)
         entry_of = {term.uid: entry for entry, term in owners}
         hits = _compound_hits(
             analysis.text,
@@ -1172,12 +1174,14 @@ class TerminologyChecker:
     def _check_cjk_compounds(
         self,
         analysis: TextAnalysis,
-        owners: _Group,
-        accepted: tuple[frozenset[str], frozenset[str]],
-    ) -> list[Finding]:
+        entries: list[_Entry],
+        sections: list[LanguageSection],
+    ) -> tuple[list[Finding], list[Finding]]:
+        """The hits that are the term itself, and those inside a longer word."""
+        owners = [(entry, term) for entry in entries for term in entry.compounded]
         pipeline, language = analysis.pipeline(), analysis.language
-        if pipeline is None:
-            return []
+        if not owners or pipeline is None:
+            return [], []
         exact = [(entry, term) for entry, term in owners if term.case_sensitive]
         folded = [(entry, term) for entry, term in owners if not term.case_sensitive]
         groups = (exact, folded)
@@ -1188,15 +1192,18 @@ class TerminologyChecker:
                 pipeline, language, *([term.text for _, term in group] for group in groups)
             ),
         )
-        doc = analysis.tokens()
-        findings = []
+        doc, accepted = analysis.tokens(), _accepted(sections)
+        whole: list[Finding] = []
+        inside: list[Finding] = []
         for match in compound_matches(matchers, doc, language):
             entry, term = groups[match.group][match.term]
             span = doc[match.start : match.end]
-            if not _is_accepted(span.text, accepted):
-                build = _compound_finding if match.inside else _status_finding
-                findings.append(build(entry, term, span.text, span.start_char, span.end_char))
-        return findings
+            hit = (entry, term, span.text, span.start_char, span.end_char)
+            if not match.inside:
+                whole.append(_status_finding(*hit))
+            elif not _is_accepted(span.text, accepted):
+                inside.append(_compound_finding(*hit))
+        return whole, inside
 
     def _check_plain(
         self, text: str, language: Language, entries: list[_Entry]

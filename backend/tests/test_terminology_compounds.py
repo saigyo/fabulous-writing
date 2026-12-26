@@ -472,6 +472,21 @@ def test_a_japanese_term_of_whole_tokens_is_reported_as_itself(store, nlp_regist
     assert finding.suggestions == ["常勤社員"]
 
 
+@pytest.mark.parametrize("text", ["女性正社員を募集する。", "この正社員を募集する。"])
+def test_a_japanese_term_of_whole_tokens_follows_the_rules_of_an_exact_hit(
+    store, nlp_registry, text
+):
+    # one token after この: there the exact pass finds 正社員 itself
+    approved = cjk_domain(store, JA, compound("正社員"), term("正社員", P), name="Approved")
+    assert texts(check(store, approved, text, JA, nlp_registry)) == ["正社員"]
+
+
+def test_a_japanese_term_of_whole_tokens_is_not_displaced_by_a_shorter_term(store, nlp_registry):
+    d = cjk_domain(store, JA, compound("正社員"), term("社員"))
+    found = check(store, d, "女性正社員を募集する。", JA, nlp_registry)
+    assert [f.message for f in found] == ["'正社員' is forbidden.", "'社員' is forbidden."]
+
+
 def test_an_approved_word_that_is_cut_differently_alone(store, nlp_registry):
     d = cjk_domain(store, ZH, compound("数据"), term("数据包", P))
     assert check(store, d, "请查看数据包的说明。", ZH, nlp_registry) == []
