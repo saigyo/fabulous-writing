@@ -500,9 +500,9 @@ these names.
 - `concept_terms(id, uid, section_id, text, usage_status, process_status, status_reason,
   context, source, part_of_speech, case_sensitive, match_inflections, match_compounds,
   match_spellings, revision, created_*, modified_*)`. The three `match_*` columns are
-  `INTEGER NOT NULL DEFAULT 0`, listed in `TERM_COLUMNS` of `schema.py`, which both adds them to an existing
-  table and is what `manage_schema=false` verifies. They are fields of `TermInput` and
-  `ConceptTerm`, and part of `TERM_FIELDS` in `changes.py`, so a change of a switch is logged
+  `INTEGER NOT NULL DEFAULT 0`, listed in `TERM_COLUMNS` of `schema.py`, which both adds them to
+  an existing table and is what `manage_schema=false` verifies. They are fields of `TermInput`
+  and `ConceptTerm`, and part of `TERM_FIELDS` in `changes.py`, so a change of a switch is logged
   like any other field.
 - `terminology_changes`, the change log (below).
 
@@ -1448,6 +1448,13 @@ Known limits:
 - Upper and lower case do not limit the pass, also for a term marked case-sensitive: Webサーバー
   reports webサーバ. A wrongly cased preferred term inside such a word is reported separately:
   with API and APIサーバー preferred, apiサーバ gives both findings.
+- Missed for many nouns: the request お〜ください (お申込みください for 申し込み), because the tokenizer
+  reads the noun as a verb there. A forbidden term for the other spelling reports it.
+- Reported for the wrong word: a word in kana is reported for the kanji the dictionary assigns to
+  it, which can be another word (駅につく for 付く) or a helper verb (食べてみた for 見る); the
+  one-click replacement is then wrong. An admitted term in kana keeps it from being reported.
+- A reading in brackets after the term can be reported (手続き（てつづき）). An admitted term in kana
+  keeps it from being reported.
 - Without a model the pass does nothing.
 
 ### Generated replacements
@@ -1729,8 +1736,10 @@ median of 20 runs, in milliseconds, on an Apple-silicon laptop with a load avera
   alone with an analysis that was run before; preferred terms; median of 20 runs; two runs at a
   load average of 5 to 9 agreed within 4 %, the second is shown). "All" means `match_spellings`
   with `match_inflections` and `match_compounds`. The normal text has 18 other spellings (11
-  without the two other switches), the dense one has one in every sentence (521 and 313).
-  Times are first check (matcher cache cleared) / following check.
+  without the two other switches), the dense one has one in every sentence, 521 findings with all
+  switches and 313 with `match_spellings` alone. Times are first check (matcher cache cleared) /
+  following check. They exclude tokenizing, which costs about 15 ms once per check of this text,
+  with or without the switch.
 
   | Text | Terms | Switches off | `match_spellings` | All |
   |---|---|---|---|---|
