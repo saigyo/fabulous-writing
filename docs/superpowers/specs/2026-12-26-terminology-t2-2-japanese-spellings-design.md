@@ -91,8 +91,9 @@ The switch works on enforced terms:
 
 - A spelling that is a preferred or admitted term of the same domain, in any concept, is not reported. The written form and the dictionary form are both compared, so 行なった is not reported while 行なう is admitted. This holds whether or not that term has a switch on.
 - Where an exact or inflected hit of another term in the domain marks the same place, that finding stays and the spelling finding is dropped. A domain that prefers サーバー with the switch and has サーバ as deprecated still gives the warning for サーバ, with its reason.
+- The same holds inside compounds: a spelling that another forbidden or deprecated term already reports in the same word is left to that term. ウェブサーバ gives one finding when サーバー and サーバ are both forbidden with all switches on.
 
-**Overlaps.** Findings from a preferred term rank with casing findings: they are dropped where they overlap a finding of a forbidden or deprecated term. Findings from a forbidden or deprecated term rank after inflected hits and before compound hits. One place gives one finding per term. Of the findings from preferred terms, one for a whole word wins over one for a word inside it: with ウェブサーバー and サーバー both preferred, ウェブサーバ gives only the finding of the first.
+**Overlaps.** Findings from a preferred term rank with casing findings: they are dropped where they overlap a finding of a forbidden or deprecated term. Findings from a forbidden or deprecated term rank after inflected hits and before compound hits. One place gives one finding per term. Of the findings from preferred terms, one for whole words wins over one for a word inside a compound, and the longer of two whole-word findings wins over one that lies inside it. With ウェブサーバー and サーバー both preferred, ウェブサーバ gives only the finding of the first; with ユーザー登録 and ユーザー, ユーザ登録 gives only that of ユーザー登録.
 
 **Protection** is unchanged: a longer approved term of any selected domain protects its text, and there are no findings inside URLs and email addresses.
 
@@ -135,6 +136,8 @@ Existing terms get the value off. As with the two earlier switches, an installat
 - **A few words written entirely in kanji are matched although they differ in meaning:** 回復 and 快復, 皮靴 and 革靴, 足 and 脚. The remedy is an admitted term.
 - **Grammatical words are reported like any other.** A preferred 時 reports そのとき.
 - **Okurigana dropped by convention is reported:** 引越 in 引越業者, and with the compound switch 申込 in 申込書. The remedy is an approved term for the whole word.
+- **Some inflected forms get the base form as their replacement,** marked as such: the generator declines 行なわれる, among others.
+- **A noun that is read as a verb alone** also finds the verb when the inflection switch is on: 読み取り reports データを読取った. The remedy is to store the part of speech, or to leave that switch off.
 - **Without a language model** the pass does nothing. The lighter `ja_core_news_sm` was not measured; it reports no smaller units, but cuts finer to begin with.
 
 ## 10. Tests
