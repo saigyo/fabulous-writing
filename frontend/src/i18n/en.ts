@@ -103,6 +103,7 @@ export const en: Messages = {
   suggestFix: 'Suggest fix',
   retrySuggestion: 'Retry suggestion',
   baseFormSuggestionNote: 'Base form. Adjust the ending to fit the sentence.',
+  matchedTerm: (text, status) => `${text} (${status})`,
   rewriting: 'rewriting sentence…',
   noRewrite: 'The LLM offered no rewrite.',
   rewriteSentence: 'Rewrite sentence',

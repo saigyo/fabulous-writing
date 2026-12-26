@@ -106,6 +106,7 @@ export const ja: Messages = {
   suggestFix: '修正を提案',
   retrySuggestion: '提案を再試行',
   baseFormSuggestionNote: '基本形です。文に合うように語尾を調整してください。',
+  matchedTerm: (text, status) => `${text}（${status}）`,
   rewriting: '文を書き直し中…',
   noRewrite: 'LLM は書き直しを提案しませんでした。',
   rewriteSentence: '文を書き直す',

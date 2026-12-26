@@ -18,13 +18,16 @@ import { effectiveSuggestions } from '../findings/suggestions'
 import { useMessages } from '../i18n'
 import { ScoreBadge, ScorePanel } from './Score'
 import { useStore } from '../state/store'
-import type { Category, Finding } from '../types'
+import type { Category, Finding, TermTarget } from '../types'
 import { truncate, withCurrentSpans } from './findingList'
 
 const NO_HELD_BACK: never[] = []
 const NO_ADVICE: string[] = []
 
-export function Sidebar() {
+type OpenTerm = (target: TermTarget) => void
+
+/** Without `onOpenTerm` the term of a finding is plain text. */
+export function Sidebar({ onOpenTerm }: { onOpenTerm?: OpenTerm }) {
   const tracked = useStore((s) => s.tracked)
   const selectedId = useStore((s) => s.selectedId)
   const checkPhase = useStore((s) => s.checkPhase)
@@ -191,6 +194,7 @@ export function Sidebar() {
                 key={finding.id}
                 finding={finding}
                 selected={finding.id === selectedId}
+                onOpenTerm={onOpenTerm}
               />
             ))}
         </section>
@@ -222,7 +226,15 @@ function CheckStatus({ phase }: { phase: 'fast' | 'llm' }) {
   )
 }
 
-function FindingRow({ finding, selected }: { finding: Finding; selected: boolean }) {
+function FindingRow({
+  finding,
+  selected,
+  onOpenTerm,
+}: {
+  finding: Finding
+  selected: boolean
+  onOpenTerm?: OpenTerm
+}) {
   const m = useMessages()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -254,10 +266,7 @@ function FindingRow({ finding, selected }: { finding: Finding; selected: boolean
       {selected && (
         <div className="finding-detail">
           <p className="finding-message">{finding.message}</p>
-          <p className="finding-source">
-            {m.sourceName(finding.source)}
-            {finding.rule_id ? ` · ${finding.rule_id}` : ''}
-          </p>
+          <FindingSource finding={finding} onOpenTerm={onOpenTerm} />
           <SuggestionArea
             finding={finding}
             applyPending={applyPending}
@@ -271,6 +280,44 @@ function FindingRow({ finding, selected }: { finding: Finding; selected: boolean
         </div>
       )}
     </div>
+  )
+}
+
+function FindingSource({ finding, onOpenTerm }: { finding: Finding; onOpenTerm?: OpenTerm }) {
+  const m = useMessages()
+  const { source, rule_id, term } = finding
+  const domain = useStore((s) => s.domains.find((d) => d.id === term?.domain_id))
+  const name = m.sourceName(source)
+  if (!term) {
+    // The rule id of a terminology finding holds a unique id, nothing to read.
+    const readable = source === 'terminology' ? null : rule_id
+    return <p className="finding-source">{readable ? `${name} · ${readable}` : name}</p>
+  }
+  const matched = m.matchedTerm(truncate(term.text, 60), m.statusName(term.usage_status))
+  const label = domain ? `${matched} · ${domain.name}` : matched
+  return (
+    <p className="finding-source">
+      {name} ·{' '}
+      {domain && onOpenTerm ? (
+        <button
+          type="button"
+          className="link-button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onOpenTerm({
+              uid: term.uid,
+              text: term.text,
+              domainId: domain.id,
+              domainName: domain.name,
+            })
+          }}
+        >
+          {label}
+        </button>
+      ) : (
+        label
+      )}
+    </p>
   )
 }
 

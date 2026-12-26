@@ -401,6 +401,13 @@ a word replaces a symbol that stands directly beside a letter or digit) shows "â
 mark is hidden from screen readers, so the button's accessible name is the word alone, and a
 click inserts the suggestion with its space.
 
+The line under the message (`FindingSource`) names what caused the finding. For a rule that is
+the rule id. For a terminology finding it is `Finding.term`: the matched term, its usage status
+and the domain, whose current name comes from the store's `domains`. A finding saved before the
+field existed shows only the source. The term is a link when the domain is in the list and the
+caller passes `onOpenTerm`. `App` does; the embed page does not, as it has no terminology view.
+`Sidebar.tsx` therefore imports nothing from `terminology/`.
+
 ## Embed surface (B43 C1)
 
 Design source: `docs/superpowers/specs/2026-08-22-b43-embeddable-clients-design.md`

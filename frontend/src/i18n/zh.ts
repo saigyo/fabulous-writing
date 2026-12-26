@@ -104,6 +104,7 @@ export const zh: Messages = {
   suggestFix: '建议修改',
   retrySuggestion: '重试建议',
   baseFormSuggestionNote: '这是基本形式。请调整词尾，使其适合句子。',
+  matchedTerm: (text, status) => `${text}（${status}）`,
   rewriting: '正在重写句子…',
   noRewrite: 'LLM 未提供重写。',
   rewriteSentence: '重写句子',

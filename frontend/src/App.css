@@ -691,6 +691,11 @@
   margin: 0.2rem 0;
   color: var(--text-dim);
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.finding-source .link-button {
+  text-align: left;
 }
 
 .suggestions {

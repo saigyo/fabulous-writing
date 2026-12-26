@@ -115,6 +115,7 @@ export const fr: Messages = {
   suggestFix: 'Suggérer une correction',
   retrySuggestion: 'Réessayer la suggestion',
   baseFormSuggestionNote: 'Forme de base. Adapte la terminaison à la phrase.',
+  matchedTerm: (text, status) => `${text} (${status})`,
   rewriting: 'réécriture de la phrase…',
   noRewrite: "Le LLM n'a proposé aucune réécriture.",
   rewriteSentence: 'Réécrire la phrase',

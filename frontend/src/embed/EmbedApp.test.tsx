@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MeResponse } from '../api/client'
+import { getDomains, type MeResponse } from '../api/client'
 
 // Only the catalog fetches useHeaderData()'s mount effects fire are
 // replaced — everything else in api/client stays real but unused here
@@ -24,6 +24,7 @@ import type { ApplyResult, DocumentPort } from '../checking/documentPort'
 import { setDocumentPort } from '../checking/documentPort'
 import { en } from '../i18n/en'
 import { useStore } from '../state/store'
+import type { Finding } from '../types'
 import { EmbedApp } from './EmbedApp'
 import { setEmbedOutbound } from './embedRef'
 import type { HostDocOutbound } from './hostDoc'
@@ -125,6 +126,29 @@ describe('EmbedApp', () => {
     render(<EmbedApp />)
 
     expect(screen.getByText('f1')).toBeTruthy()
+  })
+
+  it('names the term of a finding without a link', async () => {
+    vi.mocked(getDomains).mockResolvedValueOnce([
+      { id: 7, name: 'Product docs', description: '', is_global: false },
+    ])
+    const finding: Finding = {
+      id: 'f1',
+      category: 'terminology',
+      severity: 'warning',
+      source: 'terminology',
+      rule_id: 'terminology.u1',
+      message: 'Use "führen".',
+      span: { start: 0, end: 7, text: 'Leitung' },
+      suggestions: [],
+      advice: [],
+      term: { uid: 'u1', text: 'leiten', usage_status: 'forbidden', domain_id: 7 },
+    }
+    useStore.setState({ tracked: [{ finding, from: 0, to: 7 }], selectedId: 'f1' })
+    render(<EmbedApp />)
+
+    const line = await screen.findByText('terminology · leiten (forbidden) · Product docs')
+    expect(within(line).queryByRole('button')).toBeNull()
   })
 
   it('Check button calls runCheck(true)', () => {

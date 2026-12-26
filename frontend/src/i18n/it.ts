@@ -111,6 +111,7 @@ export const it: Messages = {
   suggestFix: 'Suggerisci correzione',
   retrySuggestion: 'Riprova suggerimento',
   baseFormSuggestionNote: 'Forma base. Adatta la desinenza alla frase.',
+  matchedTerm: (text, status) => `${text} (${status})`,
   rewriting: 'riscrittura della frase…',
   noRewrite: 'Il LLM non ha proposto alcuna riscrittura.',
   rewriteSentence: 'Riscrivi frase',
