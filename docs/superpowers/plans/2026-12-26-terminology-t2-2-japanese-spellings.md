@@ -38,18 +38,18 @@
 
 **Files:**
 - Modify: `backend/app/services/terminology/model.py` (`ConceptTerm`, `TermInput`, `from_term`), `schema.py` (`SCHEMA`, `TERM_COLUMNS`), `rows.py` (`_term_from_row`, `_keeping_unset_switches`), `changes.py` (`TERM_FIELDS`)
-- Test: `backend/tests/test_terminology_store.py`, `test_terminology_model.py`, `test_terminology_transfer.py`, `test_concept_api.py`
+- Test: `backend/tests/test_terminology_store.py`, `test_terminology_model.py`, `test_terminology_transfer.py`, `test_concept_api.py`, `test_terminology_changes.py`
 - Modify: `docs/backend-architecture.md` (term fields about line 500, "Saving the switches" about 1174)
 
 **Interfaces:**
 - Produces: `match_spellings: bool = False` on `ConceptTerm` and `TermInput`, after `match_compounds` everywhere; column `match_spellings INTEGER NOT NULL DEFAULT 0`.
 
-- [ ] **Step 1: Extend the existing tests** that cover `match_compounds` (`grep -n match_compounds` in the four files) by the third field:
+- [ ] **Step 1: Extend the existing tests** that cover `match_compounds` (`grep -n match_compounds` in the first four files) by the third field, and raise the number of logged fields in `test_terminology_changes.py:64` from 10 to 11:
   - a term stored with it on reads back on, one without it off;
   - a database without the column gets it on start, and its terms read `False`;
   - a request without the field keeps the stored `True`; an explicit `False` switches off and is logged as `{"field": "match_spellings", "old": True, "new": False}`;
   - moving and merging keep it; the API returns it.
-- [ ] **Step 2: Run them.** `uv run pytest tests/test_terminology_store.py tests/test_terminology_model.py tests/test_terminology_transfer.py tests/test_concept_api.py -q`. Expected: failures about `match_spellings`.
+- [ ] **Step 2: Run them.** `uv run pytest tests/test_terminology_store.py tests/test_terminology_model.py tests/test_terminology_transfer.py tests/test_concept_api.py tests/test_terminology_changes.py -q`. Expected: failures about `match_spellings` and the number of fields.
 - [ ] **Step 3: Implement** the field at the places listed above.
 - [ ] **Step 4: Run** the backend suite. Expected: all pass.
 - [ ] **Step 5: Commit** `feat(terminology): store the switch for other spellings (#228)`.
@@ -161,6 +161,7 @@ def test_inflected_replacement: ...           # spelled("行う", match_inflecti
     # "会議を行なった。" -> 行っ, "会議を行なって、" -> 行っ, "会議を行なわない。" -> 行わ;
     # base_form False; without match_inflections no finding, but "行なうこと" is found
     # 行う also with part_of_speech NOUN: no finding
+    # 行う forbidden + spelled + inflections, 読む preferred, "本を行なって、": span 行なって, suggestion 読んで
 
 def test_existing_replacements_do_not_change: ...
     # 行なう forbidden with match_inflections, 行う preferred,
@@ -179,13 +180,25 @@ def test_accepted_spellings: ...               # no finding in each case
     # 行なう forbidden + spelled + inflections, 行う preferred, "会議を行った。"
 
 def test_own_entries_win: ...
-    # サーバー spelled, サーバ forbidden: the findings equal those with the switch off
+    # サーバー spelled, サーバ forbidden: the same findings after the switch of サーバー is turned off
+    # (compare without `id`, which is new for every finding)
     # サーバー spelled, サーバ deprecated with a reason: one finding, WARNING, with the reason
     # サーバー forbidden + spelled, サーバ deprecated in another concept: one finding, WARNING
+    # 行う forbidden + spelled + inflections; 行なう deprecated + inflections with a reason, in another
+    #   concept; "会議を行なった。": one finding, WARNING, with the reason
+    # "ウェブサーバを使う。", ホスト preferred, サーバー and サーバ both forbidden + spelled + compounds: one finding
+    # the same text, サーバー forbidden + spelled + compounds, サーバ deprecated + compounds with a reason,
+    #   in another concept: one finding, WARNING, with the reason
+    # "設定を再読込みする。", 読み込み forbidden + spelled + compounds, 読込み forbidden + compounds in another
+    #   concept: one finding, "'再読込み' contains '読込み'."
 
-def test_whole_word_wins_over_part: ...
-    # ウェブサーバー and サーバー preferred, both spelled + compounds, "ウェブサーバを使う。":
-    # one finding, suggestion ["ウェブサーバー"]
+def test_overlaps: ...                         # one finding in each case; two terms are in two concepts
+    # preferred, spelled + compounds: ウェブサーバー and サーバー, "ウェブサーバを使う。" -> ["ウェブサーバー"]
+    # preferred, spelled: ユーザー登録 and ユーザー, "ユーザ登録を行う。" -> ["ユーザー登録"]
+    # forbidden: ウェブサーバー spelled, サーバー spelled + compounds: "'ウェブサーバ' is forbidden."
+    # ウェブサーバー forbidden + spelled, サーバー preferred + spelled + compounds: "'ウェブサーバ' is forbidden."
+    # 会議を行なう forbidden + inflections, 行う forbidden + spelled + inflections, "会議を行なった。":
+    #   the finding marks 会議を行なっ
 
 def test_one_finding_per_term_and_place: ...   # spelled("メモリー", match_compounds=True), "共有メモリを使う。"
 
@@ -198,13 +211,14 @@ def test_switch_has_no_effect: ...
     # admitted term; candidate term; Chinese and German terms; NlpRegistry({}) (same findings on and off)
 
 def test_index_is_built_once_and_only_when_needed: ...
-    # monkeypatch terminology.spelling_index: no call without a switched-on term, one call for two checks
+    # MATCHERS.clear() first; monkeypatch terminology.spelling_index; a term without match_compounds:
+    # no call without the switch, one call for two checks with it
 ```
 
 - [ ] **Step 2: Run them.** Expected: failures, no import errors.
 - [ ] **Step 3: Implement.**
-  - **Pass** (`_check_spellings`), next to the compound pass in `_find`. Whole words for all `spelled` terms (`in_units=False`), and units for those with `match_compounds` and `_is_single_word`. A unit hit with `inside` false counts as a whole-word hit; one hit per term and place remains. The two indexes come from `MATCHERS` under keys of their own (`_matcher_key` with the sources `"<model> spellings"` and `"<model> spelling units"`). No pipeline, no pass.
-  - **Dropped:** hits not in the term's form when `match_inflections` is off; with it on, whole-word hits whose last token does not fit the stored part of speech (`accepts_pos`); hits whose `text`, `lemma` or marked text is accepted in the domain (`_accepted`); hits at the place of an exact or inflected finding of the same domain.
+  - **Pass** (`_check_spellings`), last in `_find`, because it needs the exact and inflected hits. Whole words for all `spelled` terms (`in_units=False`), and units for those with `match_compounds` and `_is_single_word`. A unit hit with `inside` false counts as a whole-word hit; one hit per term and place remains. The two indexes come from `MATCHERS` under keys of their own (`_matcher_key` with the sources `"<model> spellings"` and `"<model> spelling units"`). No pipeline, no pass.
+  - **Dropped:** hits not in the term's form when `match_inflections` is off; with it on, whole-word hits whose last token does not fit the stored part of speech (`accepts_pos`); hits whose `text`, `lemma` or marked text is accepted in the domain (`_accepted`); hits at the place of an exact or inflected finding of the same domain (its original span, `fallback or finding`); inside hits where a compound finding of another term of the domain marks the same place and that term's text equals `hit.text`, ignoring case. It must be the finding and not merely the entry: 読込み is cut differently on its own, so its entry does not find 再読込み. The check of the marked text cannot be mutation-verified: an equal approved term already protects a compound hit in `_cover_test`.
   - **Findings:**
 
     | Term | Whole word | Inside |
@@ -213,8 +227,8 @@ def test_index_is_built_once_and_only_when_needed: ...
     | Forbidden, deprecated | `same_form`: `_status_finding`. Otherwise `_base_form_finding`, with the dictionary forms of the tokens as `sequence` | `_compound_finding`, naming `hit.text` as the contained word |
 
   - **`_DomainHits`:** new lists for whole-word hits of forbidden and deprecated terms, whole-word hits of preferred terms and inside hits of preferred terms; inside hits of the others go into `compounds`. `keep` treats them all, with the compound flag for inside hits and never as hits about casing.
-  - **`_needles`:** for these hits also `hit.lemma` and the marked text, as parts of words. Without the lemma, 会議を行なう does not protect 会議を行なった.
-  - **`_findings`:** whole-word hits of forbidden and deprecated terms have rank 2, compounds move to 3. Hits of preferred terms join the casing findings, after inside ones that overlap a whole-word one are dropped. Whole-word hits go through `_taken_back` like inflected ones, because a generated form can cover the following particle.
+  - **`_needles`:** for these hits also `hit.lemma` and the marked text, as parts of words. The lemma is kept in a dictionary on `_DomainHits`, from rule id and original span to the lemma, because the lists hold findings only. Without the lemma, 会議を行なう does not protect 会議を行なった.
+  - **`_findings`:** whole-word hits of forbidden and deprecated terms have rank 2, compounds move to 3. Hits of preferred terms join the casing findings, after two kinds are dropped: inside ones that overlap a whole-word one, and whole-word ones that lie within a longer whole-word one. Whole-word hits go through `_taken_back` like inflected ones, because a generated form can cover the following particle.
 - [ ] **Step 4: Run** the backend suite. Expected: all pass, golden data unchanged.
 - [ ] **Step 5: Documentation** as listed under Files. Known limits from spec section 9.
 - [ ] **Step 6: Commit** `feat(terminology): report other spellings of Japanese terms (#228)`.
@@ -301,8 +315,11 @@ def test_index_is_built_once_and_only_when_needed: ...
 **Files:**
 - Modify: `backend/scripts/measure_terminology_check.py`, `docs/backend-architecture.md` (measurements about line 1600), `docs/terminology-roadmap.md` (row #228, result of T2)
 
-- [ ] **Step 1: Add a table "spellings"** to the script: a Japanese text of 5,000 characters and 0, 10 and 1,000 preferred terms, with the switch off, on, and on together with inflections and compounds; the first check (cache cleared) and a following one, as in the table of exact terms.
-- [ ] **Step 2: Run it** and record the medians in the architecture document. Expected: a following check with 1,000 switched-on terms adds less than 20 ms to the same check with the switch off. If it adds more, stop and report the figures instead of tuning.
+- [ ] **Step 1: Add a table "spellings"** to the script, with data of its own, because the existing tables cover German and English only:
+  - **Texts** of 5,000 characters, repeated from sentences like those of Task 2: a normal one with 10 to 20 hits, and a dense one in which every sentence has a hit.
+  - **Terms:** 0, 10 and 1,000 preferred terms: サーバー, 行う, 引っ越し and メモリー, then `用語{i}サーバー`. One concept per term, because a concept takes one active preferred term per language.
+  - **Columns:** the switch off, on, and on together with inflections and compounds; the first check (`MATCHERS.clear()`) and a following one.
+- [ ] **Step 2: Run it** and record the medians in the architecture document. Expected for the normal text: a following check with 1,000 terms and all switches on adds less than 20 ms to the same check with the switch off. If it adds more, stop and report the figures instead of tuning. The dense text has no limit; a prototype added about 26 ms there with 417 findings.
 - [ ] **Step 3: Compare the suite's run time** with `main` (about 19 s locally). Report an increase of more than 2 s.
 - [ ] **Step 4: Roadmap:** the row of #228 begins with "Delivered:", and the T2 result names Japanese spellings.
 - [ ] **Step 5: Commit** `docs(terminology): cost of matching other spellings (#228)`.
@@ -313,4 +330,4 @@ def test_index_is_built_once_and_only_when_needed: ...
 
 1. Whole-branch review against spec and plan.
 2. Browser trial on a scratch server (`docs/scratch-server.md`), never on ports 5173 or 8000: the checkbox and each note in a Japanese section; サーバー preferred with サーバ in the text and its one-click replacement; 行なって replaced by 行って; ウェブサーバ with the compound switch; an admitted サーバ that removes the finding.
-3. Pull request with `Closes #228`, then the logbook entry on the owner's cue. The pull request says that an installation without schema management needs `init-db` once.
+3. Pull request with `Closes #228`, then the logbook entry on the owner's cue. The pull request says that an installation without schema management needs `init-db` once; the upgrade note in `docs/fly-deployment.md` is extended at the rollout, as for the two earlier columns.
