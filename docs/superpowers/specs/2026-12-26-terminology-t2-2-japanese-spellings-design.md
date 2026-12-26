@@ -22,7 +22,7 @@ Many Japanese words have several accepted spellings: サーバ and サーバー,
 **Anti-goals**
 
 - Any change in the findings for a term without the switch.
-- Reporting a correct choice between two verbs, such as 音楽を聴く where 聞く is preferred.
+- Reporting a correct choice between two words that differ in meaning, such as 音楽を聴く where 聞く is preferred.
 - A new dependency.
 
 ## 2. Approaches
@@ -37,7 +37,7 @@ Measured on 2026-12-26 with `ja_ginza` and a prototype of section 3, on the pair
 |---|---|---|
 | Final and inner long-vowel mark | 30 | 29 |
 | Other loan-word spellings | 16 | 16 |
-| Okurigana | 49 | 47 |
+| Okurigana | 49 | 46 |
 | Kanji and kana | 49 | 39 |
 
 The pairs are hand-picked. They show that the rules work, not how often a real text is affected.
@@ -49,7 +49,9 @@ The comparison is made token by token; a term of several tokens needs a match fo
 1. **Same word.** The tokenizer's normalized forms are equal. Before the comparison, a final ー is removed from a normalized form that is entirely katakana, if at least three characters remain. カバ and カバー therefore stay apart.
 2. **Same Latin letters and digits,** ignoring case. Webサーバ matches Webサーバー; "server" does not match サーバー, and 一 does not match 1.
 3. **Same reading.** The readings of the two dictionary forms are equal, ignoring ー. Two words written entirely in katakana are exempt (インタフェース, インターフェイス). This keeps 見れる apart from 見る, 書ける from 書く and やっぱり from やはり, which all share a normalized form.
-4. **No other kanji in a verb or い-adjective.** If either token is a verb or い-adjective, the kanji of one dictionary form must all occur in the other, in the same order. 引っ越す and 引越す match, as do 分かる and わかる; 聴く and 聞く do not, because there the kanji usually carries meaning. Other words are not limited: 附属 matches 付属.
+4. **Different kanji only in words written entirely in kanji.** 附属 matches 付属 and 稀少 matches 希少. If either dictionary form contains anything but kanji (々 counts as one), the kanji of one form must all occur in the other, in the same order: 引っ越す and 引越す match, as do 分かる and わかる, but 聴く and 聞く do not. The rule is the same for every part of speech.
+
+Condition 4 rests on the source word lists of the installed dictionary (SudachiDict 20260428), from which all pairs with the same normalized form and reading but different kanji were extracted. Pairs written entirely in kanji are nearly always one word. Pairs with kana often differ in meaning, and not only verbs and い-adjectives: 温か/暖か, 早め/速め, 思い/想い, 聞き手/聴き手.
 
 **A hit** is a matching run of tokens whose text and whose dictionary form both differ from the term's, apart from case.
 
@@ -129,7 +131,8 @@ Existing terms get the value off. As with the two earlier switches, an installat
 - **Pairs the dictionary treats as different words are missed:** ごみ and ゴミ, 鍵 and カギ, 事 and こと, 様 and よう.
 - **Pairs with different readings in the dictionary are missed:** 若しくは and もしくは, 私 and わたし.
 - **Some okurigana spellings are still missed,** because the dictionary reads one side differently: 貼付け and 貼り付け, 割込 and 割り込み, 受取り and 受け取り.
-- **Verbs and い-adjectives with different kanji are missed on purpose,** including the harmless 淋しい and 寂しい. For nouns the opposite holds: 脚 is reported where 足 is preferred. The remedy is an admitted term.
+- **Words with kana and different kanji are missed on purpose,** including harmless ones: 総て and 全て, 永らく and 長らく, 切換え and 切り替え, 淋しい and 寂しい. The remedy is a forbidden term for the other spelling.
+- **A few words written entirely in kanji are matched although they differ in meaning:** 回復 and 快復, 皮靴 and 革靴, 足 and 脚. The remedy is an admitted term.
 - **Grammatical words are reported like any other.** A preferred 時 reports そのとき.
 - **Okurigana dropped by convention is reported:** 引越 in 引越業者, and with the compound switch 申込 in 申込書. The remedy is an approved term for the whole word.
 - **Without a language model** the pass does nothing. The lighter `ja_core_news_sm` was not measured; it reports no smaller units, but cuts finer to begin with.
@@ -151,7 +154,7 @@ Existing terms get the value off. As with the two earlier switches, an installat
 
 One pull request, including the roadmap, both architecture documents, the README paragraph on Japanese matching and the logbook.
 
-**My calls, not discussed:** the severity for a preferred term (section 4), no one-click replacement in compounds (section 5), the wording of the notes (section 7), the three-character minimum, the second reading (section 3), the exception in the generator (section 5), and treating な-adjectives, adverbs and conjunctions like nouns in condition 4.
+**My calls, not discussed:** the severity for a preferred term (section 4), no one-click replacement in compounds (section 5), the wording of the notes (section 7), the three-character minimum, the second reading (section 3), and the exception in the generator (section 5).
 
 **Left to the builder:** names, where the comparison lives, how the search over many terms is organised, and the cache.
 
@@ -165,16 +168,16 @@ Recognised means that each of the two, as the term, finds the other as a text of
 
 **Loan words, recognised (16):** インタフェース/インターフェース, インタフェース/インターフェイス, ウィンドウ/ウインドウ, ソフトウェア/ソフトウエア, ハードウェア/ハードウエア, バイオリン/ヴァイオリン, ダイアログ/ダイヤログ, シミュレーション/シュミレーション, デジタル/ディジタル, レポート/リポート, ウェブ/ウエブ, アイデア/アイディア, スマートフォン/スマートホン, ベネチア/ヴェネツィア, ダイヤモンド/ダイアモンド, フィルム/フイルム
 
-**Okurigana, recognised (47):** 読込み/読み込み, 切換え/切り替え, 引越し/引っ越し, 引越/引っ越し, 打合せ/打ち合わせ, 打合わせ/打ち合わせ, 行なう/行う, 表わす/表す, 現われる/現れる, 申込み/申し込み, 申込/申し込み, 取扱い/取り扱い, 取扱/取り扱い, 問合せ/問い合わせ, 問合わせ/問い合わせ, 受付け/受付, 受付/受け付け, 手続/手続き, 売上/売り上げ, 売上げ/売り上げ, 見積/見積もり, 見積り/見積もり, 締切/締め切り, 締切り/締め切り, 組合せ/組み合わせ, 組合わせ/組み合わせ, 書込み/書き込み, 割当て/割り当て, 切替え/切り替え, 振込/振り込み, 支払/支払い, 払戻し/払い戻し, 取消/取り消し, 取消し/取り消し, 繰返し/繰り返し, 立上げ/立ち上げ, 落着く/落ち着く, 終る/終わる, 変る/変わる, 起る/起こる, 断わる/断る, 生れる/生まれる, 押える/押さえる, 当る/当たる, 呼出し/呼び出し, 引継ぎ/引き継ぎ, 引落し/引き落とし
+**Okurigana, recognised (46):** 読込み/読み込み, 引越し/引っ越し, 引越/引っ越し, 打合せ/打ち合わせ, 打合わせ/打ち合わせ, 行なう/行う, 表わす/表す, 現われる/現れる, 申込み/申し込み, 申込/申し込み, 取扱い/取り扱い, 取扱/取り扱い, 問合せ/問い合わせ, 問合わせ/問い合わせ, 受付け/受付, 受付/受け付け, 手続/手続き, 売上/売り上げ, 売上げ/売り上げ, 見積/見積もり, 見積り/見積もり, 締切/締め切り, 締切り/締め切り, 組合せ/組み合わせ, 組合わせ/組み合わせ, 書込み/書き込み, 割当て/割り当て, 切替え/切り替え, 振込/振り込み, 支払/支払い, 払戻し/払い戻し, 取消/取り消し, 取消し/取り消し, 繰返し/繰り返し, 立上げ/立ち上げ, 落着く/落ち着く, 終る/終わる, 変る/変わる, 起る/起こる, 断わる/断る, 生れる/生まれる, 押える/押さえる, 当る/当たる, 呼出し/呼び出し, 引継ぎ/引き継ぎ, 引落し/引き落とし
 
-**Okurigana, not recognised (2):** 貼付け/貼り付け, 並替え/並べ替え
+**Okurigana, not recognised (3):** 切換え/切り替え, 貼付け/貼り付け, 並替え/並べ替え
 
 **Kanji and kana, recognised (39):** 子供/子ども, 出来る/できる, 下さい/ください, 頂く/いただく, 致す/いたす, 有る/ある, 無い/ない, 時/とき, 為/ため, 更に/さらに, 及び/および, 又は/または, 既に/すでに, 殆ど/ほとんど, 是非/ぜひ, 予め/あらかじめ, 全て/すべて, 総て/すべて, 沢山/たくさん, 一緒/いっしょ, 分かる/わかる, 良い/よい, 我々/われわれ, 綺麗/きれい, 奇麗/綺麗, 煙草/たばこ, 林檎/りんご, 珈琲/コーヒー, 眼鏡/メガネ, 又/また, 但し/ただし, 但/ただし, 直ぐ/すぐ, 易い/やすい, 難しい/むずかしい, 嬉しい/うれしい, 障害/障がい, 障害/障碍, 障害者/障がい者
 
 **Kanji and kana, not recognised (10):** 事/こと, 様/よう, 若しくは/もしくは, 解る/分かる, 判る/分かる, 癌/がん, がん/ガン, ごみ/ゴミ, 鍵/かぎ, カギ/鍵
 
-**Different kanji, recognised:** 付属/附属, 寄付/寄附, 慶応/慶應, 国/國, 年齢/年令
+**Different kanji, recognised:** 付属/附属, 寄付/寄附, 慶応/慶應, 国/國, 年齢/年令, 希少/稀少, 率直/卒直, 的確/適確, 状況/情況, 総合/綜合, 奇麗/綺麗
 
-**Different kanji, kept apart:** 聞く/聴く, 見る/観る, 見る/診る, 作る/創る, 作る/造る, 計る/測る, 取る/採る, 固い/硬い, 飲む/呑む, 制作/製作, 保証/保障, 回答/解答, 意志/意思, 町/街
+**Different kanji, kept apart:** 聞く/聴く, 見る/観る, 見る/診る, 作る/創る, 作る/造る, 計る/測る, 取る/採る, 固い/硬い, 飲む/呑む, 制作/製作, 保証/保障, 回答/解答, 意志/意思, 町/街, 温か/暖か, 柔らか/軟らか, 早め/速め, 思い/想い, 聞き手/聴き手, 作り手/造り手, 総て/全て
 
 **Different forms or scripts, kept apart:** 見れる/見る, 食べれる/食べる, 書ける/書く, 行ける/行く, やはり/やっぱり, すごい/すげえ, こちら/こっち, 明日/あした, server/サーバー, Web/ウェブ, 1/一, カバ/カバー
