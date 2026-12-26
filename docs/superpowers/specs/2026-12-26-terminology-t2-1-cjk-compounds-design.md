@@ -54,10 +54,11 @@ The term is cut in the same way as the text. 委員会 becomes 委員 + 会 on b
 **A hit counts when**
 
 - the units of the term follow each other in the text, and
-- the hit does not consist of whole tokens: it begins or ends inside a token, and
-- for Chinese, it lies inside a single token. This keeps 和服 (kimono) from being found in 产品和服务 (products and services).
+- for Chinese, it lies inside a single longer token. This keeps 和服 (kimono) from being found in 产品和服务 (products and services).
 
 A Japanese hit may cross a token edge: 処理技術者 is found in 情報処理 + 技術者 + 試験.
+
+A Japanese hit may also consist of whole tokens. 正社員 is one token alone, but 正 + 社員 in 女性正社員, so the exact pass misses it there. Such a hit is the term itself: it gets the finding of the exact pass, with its replacement. Where the exact pass has found the same word, one finding remains. (Added after the final review; the first version dropped these hits.)
 
 | Text | Term | Result |
 |---|---|---|
@@ -74,7 +75,7 @@ A Japanese hit may cross a token edge: 処理技術者 is found in 情報処理 
 
 ## 4. Finding
 
-As for German compounds (T2, 6.5):
+As for German compounds (T2, 6.5), except for a Japanese hit of whole tokens (section 3):
 
 - It marks the whole tokens the hit touches, not only the term.
 - The message is `'選挙管理委員会' contains '委員会'.`, followed by the preferred wording, the reason and the definition. There is no one-click replacement; "Suggest fix" remains.

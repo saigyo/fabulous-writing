@@ -461,6 +461,17 @@ def test_an_approved_word_of_another_domain_protects_a_cjk_compound(
     assert texts(found) == expected
 
 
+@pytest.mark.parametrize("text", ["女性正社員を募集する。", "正社員を募集する。"])
+def test_a_japanese_term_of_whole_tokens_is_reported_as_itself(store, nlp_registry, text):
+    # one token alone, two (正 + 社員) after 女性
+    d = domain(store)
+    add_concept(store, d, language=JA, terms=[term("常勤社員", P), compound("正社員")])
+    [finding] = check(store, d, text, JA, nlp_registry)
+    assert finding.span.text == "正社員"
+    assert finding.message == "Use '常勤社員' instead of '正社員'."
+    assert finding.suggestions == ["常勤社員"]
+
+
 def test_an_approved_word_that_is_cut_differently_alone(store, nlp_registry):
     d = cjk_domain(store, ZH, compound("数据"), term("数据包", P))
     assert check(store, d, "请查看数据包的说明。", ZH, nlp_registry) == []

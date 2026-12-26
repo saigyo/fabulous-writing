@@ -1353,10 +1353,12 @@ the phrase matcher and reports the tokens around a hit. Design and measurements:
 | Japanese | the finest split the tokenizer reports for a token, `doc.user_data["sub_tokens"][i][0]`; the token itself where that is missing or empty |
 | Chinese | one character; a run of letters and digits outside the East Asian scripts is one unit, so "app" is not found in "WhatsApp" |
 
-A hit counts when it begins or ends inside a token; a hit of whole tokens is left to the exact
-pass. A Chinese hit must also lie inside a single token, because nothing else keeps 和服 from
-being found in 产品和服务. A Japanese hit may cross a token edge: 処理技術者 is found in
-情報処理 + 技術者. A term is reported once per marked word. Unlike in German, `case_sensitive`
+A Chinese hit counts when it lies inside a single longer token, because nothing else keeps 和服
+from being found in 产品和服务. A Japanese hit may cross a token edge (処理技術者 is found in
+情報処理 + 技術者) and may consist of whole tokens (`Match.inside` is false): 正社員 is one token
+alone but 正 + 社員 after 女性, so the exact pass misses it there. Such a hit is the term itself
+and gets the finding of the exact pass, with its replacement; where the exact pass has found the
+same word, its finding wins by rank. A term is reported once per marked word. Unlike in German, `case_sensitive`
 applies (it matters for Latin letters only). The finding, the accepted-wordings rule,
 protection and overlaps are those of the German pass. Without a pipeline the pass does nothing;
 the substring fallback finds the term inside longer words with or without the switch.
