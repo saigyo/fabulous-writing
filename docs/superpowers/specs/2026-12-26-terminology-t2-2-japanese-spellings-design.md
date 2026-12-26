@@ -60,7 +60,7 @@ Condition 4 rests on the source word lists of the installed dictionary (SudachiD
 **Inflected forms** depend on the existing inflection switch:
 
 - Off: each token must stand in the form in which the term is written, which means that the readings of the written tokens are equal under condition 3. ください finds 下さい; 行う finds 行なう but not 行なった.
-- On: any inflected form counts. 行う finds 行なった. The part of speech stored with the term limits the hits as it does for inflected forms today.
+- On: any inflected form counts. 行う finds 行なった. The part of speech stored with the term limits the hits that are not in the term's own form. A hit in that form counts whatever the part of speech, like an exact hit today: ユーザー登録, stored as a noun, finds ユーザ登録 in ユーザ登録する, which the tokenizer reads as a verb.
 
 | Term | Text | Result |
 |---|---|---|
@@ -135,6 +135,7 @@ Existing terms get the value off. As with the two earlier switches, an installat
 - **Words with kana and different kanji are missed on purpose,** including harmless ones: 総て and 全て, 永らく and 長らく, 切換え and 切り替え, 淋しい and 寂しい. The remedy is a forbidden term for the other spelling.
 - **A few words written entirely in kanji are matched although they differ in meaning:** 回復 and 快復, 皮靴 and 革靴, 足 and 脚. The remedy is an admitted term.
 - **Grammatical words are reported like any other.** A preferred 時 reports そのとき.
+- **Upper and lower case do not limit the search,** also for a term marked case-sensitive: Webサーバー reports webサーバ. A wrongly cased preferred term inside such a word is reported separately: with API and APIサーバー preferred, apiサーバ gives both findings.
 - **Okurigana dropped by convention is reported:** 引越 in 引越業者, and with the compound switch 申込 in 申込書. The remedy is an approved term for the whole word.
 - **Some inflected forms get the base form as their replacement,** marked as such: the generator declines 行なわれる, among others.
 - **A noun that is read as a verb alone** also finds the verb when the inflection switch is on: 読み取り reports データを読取った. The remedy is to store the part of speech, or to leave that switch off.
